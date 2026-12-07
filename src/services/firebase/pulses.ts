@@ -201,6 +201,17 @@ export const getMyEvents = async (uid: string): Promise<Pulse[]> =>
         orderBy('createdAt', 'desc'),
     ))).docs.map(mapPulse);
 
+// Every offering a being has authored, at any level (ring 2026-12-08, the gardens): the feeds ask
+// only for the levels provable for every document, so a node-, members- or private-level
+// offering reaches its own author through this door. The same index the events' door reads.
+export const getMyOfferings = async (uid: string): Promise<Pulse[]> =>
+    (await getDocs(query(
+        pulsesCollection,
+        where('type', '==', 'offering'),
+        where('authorId', '==', uid),
+        orderBy('createdAt', 'desc'),
+    ))).docs.map(mapPulse);
+
 export const fetchEventPulses = async (lastD?: PulsePageCursor, domainFilter?: string, levels?: PulseVisibility[], anchorUid?: string) => {
     // Server-side type filter (the composite indexes exist since ring 2026-08-28): every
     // page is pure events, so pagination is real instead of a widened window's leftovers.

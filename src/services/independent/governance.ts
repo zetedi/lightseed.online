@@ -13,6 +13,7 @@ import { createBlock } from '../../utils/crypto';
 import { uuidv7 } from '../../utils/id';
 import { toBase62 } from '../../domain/lid62';
 import { HELD_FOR, gatheringsOf } from '../../domain/offeringEvent';
+import { OFFERED_IN } from '../../domain/offeringGardens';
 import { type Pulse, type Decision, type DecisionMode, type ConsensusStance, type Position, votesRequired } from '../../types';
 import { DECISION_EPOCH_DOMAIN, decisionIdentity, decisionEnacted, decisionAuthoritative, decisionEpochSignaturePayload, verifiedDecisionSigners, decisionDeletable } from '../../domain/decision';
 import { signatureFromDoc } from '../../domain/covenant';
@@ -258,6 +259,23 @@ export const setOfferingActive: typeof F.setOfferingActive = async (id, active) 
 export const updateOffering: typeof F.updateOffering = async (id, data) => {
     await docCommand({ action: 'update', collection: 'pulses', id, patch: { ...data, updatedAt: serverTime() } as Record<string, unknown> });
     announce('pulses', id, data as Record<string, unknown>);
+};
+// THE GARDENS AN OFFERING STANDS IN (ring 2026-12-08, the gardens): the origin's offered_in link,
+// made and ended through the node's own door (migration 073, seed.offering_garden_command).
+export const standOfferingInCommunity: typeof F.standOfferingInCommunity = async (offeringId, communityId) => {
+    await graphStore.link(offeringId, OFFERED_IN, communityId);
+    announce('pulses'); // a plain refetch whisper: an id without a patch would read as a removal
+};
+export const withdrawOfferingFromCommunity: typeof F.withdrawOfferingFromCommunity = async (offeringId, communityId) => {
+    await graphStore.unlink(offeringId, OFFERED_IN, communityId);
+    announce('pulses'); // a plain refetch whisper: an id without a patch would read as a removal
+};
+export const communitiesOfferingStandsIn: typeof F.communitiesOfferingStandsIn = async (offeringId) =>
+    (await graphStore.linksFrom(offeringId, OFFERED_IN)).map(l => l.to);
+export const offeringsStandingIn: typeof F.offeringsStandingIn = async (communityId) => {
+    const edges = (await graphStore.linksTo(communityId, OFFERED_IN)).slice(0, 96);
+    const read = await Promise.all(edges.map(edge => docGet<Pulse>('pulses', edge.from).catch(() => null)));
+    return read.filter((p): p is Pulse => !!p && p.type === 'offering');
 };
 export const createCommunityEvent: typeof F.createCommunityEvent = async (community, data) =>
     bornStandalone('COMMUNITY_EVENT', { ...data, type: 'event', domain: normalizeDomain(community.domain), communityId: community.id, communityName: community.name, visibility: data.visibility || 'public' });

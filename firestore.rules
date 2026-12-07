@@ -275,6 +275,43 @@ service cloud.firestore {
                  && (isTreeCircle(resource.data.get('treeId', '')) || isTreeCircle(resource.data.get('lifetreeId', ''))))
            ));
     }
+    // AN OFFERING SHARED WITH THE MEMBERS OF ITS GARDENS (ring 2026-12-08, the gardens; domain/
+    // offeringGardens gardenMembersMayRead). Rules cannot enumerate links, so the offering NAMES
+    // the gardens to ask about (membersOf: the author's own statement, at most three), and each
+    // is asked in turn: is this reader inside that garden, AND does the offering stand there
+    // (the offered_in link, made through the garden's door)? Neither alone opens it.
+    // THE BOUND IS THE BUDGET: one read may look up ten documents. Staff costs two; each garden
+    // costs two (the member link, then the garden's anchor — read with one get, not
+    // isCommunityMember's exists-then-get, which the engine counts twice); the edge costs one.
+    // The costliest reader, the founder of the third garden named, spends nine.
+    function gardenMemberReads(g) {
+      return g is string && g != ''
+        && (hasLink('member', g)
+            || get(/databases/$(database)/documents/communities/$(g)).data.get('anchorUid', '') == request.auth.uid)
+        && exists(/databases/$(database)/documents/links/$(resource.id + '__offered_in__' + g));
+    }
+    function offeringGardenMembersRead() {
+      return resource.data.get('type', '') == 'offering'
+        && resource.data.get('membersOf', []) is list
+        && resource.data.get('membersOf', []).size() <= 3
+        && ((resource.data.get('membersOf', []).size() > 0 && gardenMemberReads(resource.data.membersOf[0]))
+         || (resource.data.get('membersOf', []).size() > 1 && gardenMemberReads(resource.data.membersOf[1]))
+         || (resource.data.get('membersOf', []).size() > 2 && gardenMemberReads(resource.data.membersOf[2])));
+    }
+    // The statement's shape at every write that may carry it: only an offering names gardens,
+    // at most three, each a non-empty string.
+    function membersOfInShape() {
+      return !('membersOf' in request.resource.data)
+        || (request.resource.data.get('type', '') == 'offering'
+            && request.resource.data.membersOf is list
+            && request.resource.data.membersOf.size() <= 3
+            && (request.resource.data.membersOf.size() < 1
+                || (request.resource.data.membersOf[0] is string && request.resource.data.membersOf[0] != ''))
+            && (request.resource.data.membersOf.size() < 2
+                || (request.resource.data.membersOf[1] is string && request.resource.data.membersOf[1] != ''))
+            && (request.resource.data.membersOf.size() < 3
+                || (request.resource.data.membersOf[2] is string && request.resource.data.membersOf[2] != '')));
+    }
     function canReadPulse() {
       // Private reaches are NEVER public: only the author, the addressed recipient, the
       // people in the thread, and staff may read them — regardless of any visibility field.
@@ -292,6 +329,7 @@ service cloud.firestore {
              || resource.data.authorId == request.auth.uid
              || resource.data.get('visibility', 'public') == 'node'
              || (resource.data.get('visibility', 'public') == 'community' && isCommunityMember(resource.data.get('communityId', '')))
+             || (resource.data.get('visibility', 'public') == 'community' && offeringGardenMembersRead())
              || (resource.data.get('visibility', 'public') == 'circle'
                  && (isTreeCircle(resource.data.get('treeId', '')) || isTreeCircle(resource.data.get('lifetreeId', ''))))
            )));
@@ -1054,6 +1092,7 @@ service cloud.firestore {
         && (isStaff() || request.resource.data.get('authorId', '') == request.auth.uid)
         && clientBornStandalone()
         && webLinksInShape()
+        && membersOfInShape()
         && (request.resource.data.type != 'event'
             || !('communityId' in request.resource.data)   // standalone event — anyone may plant one
             || isStaff()
@@ -1270,7 +1309,9 @@ service cloud.firestore {
              && resource.data.get('offeringStatus', 'open') != 'accepted'   // the agreed words stand
              && request.resource.data.diff(resource.data).affectedKeys()
                   .hasOnly(['title', 'body', 'content', 'imageUrl', 'imageUrls',
-                            'offeringAppreciationLight', 'offeringUrl', 'visibility', 'updatedAt'])
+                            'offeringAppreciationLight', 'offeringUrl', 'visibility', 'membersOf', 'updatedAt'])
+             // …and the gardens whose members it names (ring 2026-12-08, the gardens), in shape.
+             && membersOfInShape()
            )
 
         // (i3) WITHDRAW — the offering of care's author takes an OPEN offering back (domain/
@@ -1841,6 +1882,22 @@ service cloud.firestore {
     // 'participant' edge — so it is safe as a self-serve, owner-gated membership marker.
     match /links/{linkId} {
       allow read: if true;
+      // AN OFFERING STANDS IN A GARDEN (ring 2026-12-08, the gardens; domain/offeringGardens
+      // mayStandOffering). Only a LISTING stands in a garden (one made to a being waits on its
+      // leaf). Its AUTHOR stands it where the door is open, or where the author is already
+      // inside or keeps the door; a DOOR KEEPER welcomes another's offering only while it is
+      // public — a welcome never widens who may read (a members-level read also needs the
+      // author's own membersOf statement, canReadPulse above).
+      function offeringStandsByDoor(offeringId, communityId) {
+        return exists(/databases/$(database)/documents/pulses/$(offeringId))
+          && get(/databases/$(database)/documents/pulses/$(offeringId)).data.get('type', '') == 'offering'
+          && !(get(/databases/$(database)/documents/pulses/$(offeringId)).data.get('offeredToKind', '') in ['tree', 'vision'])
+          && exists(/databases/$(database)/documents/communities/$(communityId))
+          && ((get(/databases/$(database)/documents/pulses/$(offeringId)).data.get('authorId', '') == request.auth.uid
+               && (communityDoor(communityId) == 'open' || isCommunityMember(communityId) || isCommunityKeeper(communityId)))
+              || (isCommunityKeeper(communityId)
+                  && get(/databases/$(database)/documents/pulses/$(offeringId)).data.get('visibility', 'public') == 'public'));
+      }
       // AN EVENT HELD FOR AN OFFERING (ring 2026-12-08, the link; domain/offeringEvent
       // mayRecordHeldFor). The edge is minted only WITH the event's birth: the event must not
       // exist before this write and must exist after it (one batch), so no hand ties an old
@@ -1879,9 +1936,14 @@ service cloud.firestore {
         // one, staff's mint included.
         && ((staffHand('link_mint') && request.resource.data.rel != 'grows_in' && request.resource.data.rel != 'descends_from'
              && request.resource.data.rel != 'grounded_in' && request.resource.data.rel != 'ground_request'
-             && request.resource.data.rel != 'held_for')
+             && request.resource.data.rel != 'held_for'
+             // …and except offered_in (ring 2026-12-08, the gardens): an offering enters a garden
+             // through its door (offeringStandsByDoor above), by its author or the door's keeper.
+             && request.resource.data.rel != 'offered_in')
         || (isSignedIn() && request.resource.data.rel == 'held_for'
             && heldForAtBirth(request.resource.data.from, request.resource.data.to))
+        || (isSignedIn() && request.resource.data.rel == 'offered_in'
+            && offeringStandsByDoor(request.resource.data.from, request.resource.data.to))
         || (isSignedIn() && request.resource.data.from == request.auth.uid
             && request.resource.data.rel == 'joined')
         || (isSignedIn() && request.resource.data.from == request.auth.uid
@@ -2003,6 +2065,8 @@ service cloud.firestore {
           // An event's id is its author's to choose at birth: one named after its own author
           // must not make the record of what it was held for deletable by this clause.
           && resource.data.get('rel', '') != 'held_for'
+          // An offering's garden edge is ended by its own clause below (the author, the door keeper).
+          && resource.data.get('rel', '') != 'offered_in'
           // A ground's `from` is a VISION's id, and a vision's id is its author's to choose: one
           // named after its own author must not make the ground deletable by this clause.
           && resource.data.get('rel', '') != 'grounded_in')
@@ -2018,6 +2082,11 @@ service cloud.firestore {
         // grows_in: a tree carer withdraws their tree, or the keeper curates their garden.
         || (resource.data.get('rel', '') == 'grows_in'
             && (isTreeCarer(resource.data.from) || isCommunityKeeper(resource.data.to)))
+        // offered_in: the offering's author withdraws it, or the door keeper curates the garden.
+        || (resource.data.get('rel', '') == 'offered_in'
+            && (isCommunityKeeper(resource.data.to)
+                || (exists(/databases/$(database)/documents/pulses/$(resource.data.from))
+                    && get(/databases/$(database)/documents/pulses/$(resource.data.from)).data.get('authorId', '') == request.auth.uid)))
         // Either community's owner/keeper circle may change only its OWN attestation. Removing one direction turns
         // reciprocal recognition back into a one-sided proposal; it never edits the other hand.
         || (resource.data.get('rel', '') in ['collaborates_with', 'recognises', 'shares_resources_with', 'accepts_coin_of']

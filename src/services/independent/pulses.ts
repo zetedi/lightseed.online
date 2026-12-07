@@ -111,6 +111,7 @@ export const getMyPulseCount: typeof F.getMyPulseCount = async (uid) => (await g
 export const fetchPulses: typeof F.fetchPulses = async (lastD, domainFilter) =>
     page(domainFilter ? { domain: domainFilter.replace(/^www\./, '') } : {}, lastD, 24, p => !NON_FEED_PULSE_TYPES.has(String(p.type)));
 export const getMyEvents: typeof F.getMyEvents = async (uid) => newestFirst(await pulsesWhere({ author: uid, type: 'event' }));
+export const getMyOfferings: typeof F.getMyOfferings = async (uid) => newestFirst(await pulsesWhere({ author: uid, type: 'offering' }));
 export const fetchEventPulses: typeof F.fetchEventPulses = async (lastD, domainFilter, _levels, anchorUid) => {
     const res = await page({ type: 'event', ...(domainFilter ? { domain: domainFilter.replace(/^www\./, '') } : {}) }, lastD, 24, p => p.type === 'event');
     const mine = (anchorUid && !lastD) ? await getMyEvents(anchorUid).catch(() => [] as Pulse[]) : [];

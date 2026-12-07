@@ -260,6 +260,7 @@ export const AppOverlays: React.FC<{
       {doors.showOfferModal && (
         <OfferModal
           to={doors.offerTo ?? undefined}
+          host={place}
           onClose={doors.closeOffer}
           onCreated={() => { announce('pulses'); if (tab === 'offerings') loadContent(true); }}
         />

@@ -115,6 +115,9 @@ export interface Pulse extends Being {
   // An optional door to more detail (the offerer's page, a booking form, a menu); for a CODE
   // offering, the pull request itself.
   offeringUrl?: string;
+  // The gardens whose MEMBERS read a members-level offering (domain/offeringGardens: the author's
+  // statement, at most three; the offering must also stand there by an offered_in link).
+  membersOf?: string[];
   // THE OFFERING OF CARE (ring 2026-09-06): an offering made TO a being. Absent = a standalone
   // listing. Born 'open'; withdrawn by its author or declined by the receiver's hand (rules
   // flips); ACCEPTED only by functions/acceptOffering, which mints twin blocks on both chains.

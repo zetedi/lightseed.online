@@ -1755,6 +1755,47 @@ another's name, staff and a visitor refused; withdrawn, declined, missing and no
 ends refused; only a birth and only of an event; the link command and the role's own
 withdrawal policy both leave the edge standing. Not proved: a browser against a live node.
 
+### An offering in gardens, read at its level (migration 073)
+
+An offering stands in gardens through a link, `offered_in`, from the offering to the
+community. The link command routes that relation to `seed.offering_garden_command`:
+
+- `link`: only a listing (an offering made to no being). Its author, where the garden's door
+  is `open`, or where the author is already inside (a `member` link or the founding anchor) or
+  keeps the door (the anchor, a `keeper`, a `steward`). A door keeper may welcome another's
+  offering only while it is public. Staff stand no one's offering.
+- `unlink`: the author, a door keeper of that garden, or staff. An edge whose offering is gone
+  stays until a door keeper or staff clears it.
+
+The offering's level is its `visibility`: `public`, `node` (signed in), `community` (members),
+`private`. At the members' level the offering names the gardens whose members may read it in
+`membersOf` (a list of at most three community ids, written by the author alone — at birth, or
+by an edit while the offering is not accepted). A member reads it only when the offering names
+their garden AND stands there; `seed.can_read_pulse(id, doc)` asks both. That gate now stands
+behind the `pulses_visible` policy and the document door, so lists, single reads, love and the
+seen-mark all follow it. The one-argument `seed.can_read_pulse(doc)` remains for callers that
+have no id and answers as before.
+
+`seed.rule_pulses` is now a short law that speaks first and hands the rest to the law of
+migration 051, kept whole as `seed.rule_pulses_051`. A later migration that changes the
+pulses' law must change the right one of the two.
+
+The policy `links_own_withdraw` no longer releases `offered_in` or `grounded_in`: each has its
+own command.
+
+The runtime role needs `EXECUTE` on `seed.offering_garden_command(jsonb,text)` and
+`seed.can_read_pulse(text,jsonb)`: provision again after migrating (`npm run seed:provision`).
+Until then readiness reports `missing_garden_permissions` or `pulse_reads_unavailable`, and
+every read of `pulses` by the runtime role fails, because the table's policy calls the new
+gate. Migrate and provision in one maintenance step, then start the API, then the shell.
+
+Proved against real PostgreSQL through the API as the runtime role
+(`tests/seed/offering-gardens.postgres-test.ts`, eight cases): the door for the author, for a
+door keeper and for everyone else; only listings, only real gardens; who ends the edge; the
+members' read in every combination of named / standing / inside, in single reads and in
+lists; love and the seen-mark; a keeper's welcome that does not widen the read; the
+statement's shape at birth and edit. Not proved: a browser against a live node.
+
 ### Portable-name lookup (migration 049)
 
 `GET /v1/beings?lid=<UUIDv7>` resolves a local visible being to

@@ -13,6 +13,8 @@ export const documentsRepository=withSession=>repositoryOf(withSession,{
   love:(c,kind,id)=>run(c,'SELECT seed.love_toggle($1,$2) AS result',[kind,id]),
   participation:(c,command,lid)=>run(c,'SELECT seed.participation_command($1::jsonb,$2) AS result',[JSON.stringify(command),lid]),
   garden:(c,command,lid)=>run(c,'SELECT seed.garden_command($1::jsonb,$2) AS result',[JSON.stringify(command),lid]),
+  // An offering stands in a garden, or is withdrawn from it (migration 073).
+  offeringGarden:(c,command,lid)=>run(c,'SELECT seed.offering_garden_command($1::jsonb,$2) AS result',[JSON.stringify(command),lid]),
   attestation:(c,command,lid)=>run(c,'SELECT seed.community_attestation($1::jsonb,$2) AS result',[JSON.stringify(command),lid]),
   link:(c,command,lid)=>run(c,'SELECT seed.link_command($1::jsonb,$2) AS result',[JSON.stringify(command),lid]),
   keepsSecretTree:(c,id)=>c.query('SELECT seed.keeps_secret_tree($1) AS allowed',[id]).then(r=>r.rows[0].allowed===true),

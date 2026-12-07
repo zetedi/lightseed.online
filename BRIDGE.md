@@ -110,6 +110,17 @@ What a being LOOKS like: `src/components/sections/BeingProfile.tsx` + `src/compo
   on both soils: `createEvent(data, { heldFor })`, `getEventOffering`, `getOfferingEvents`. The
   event's About (`EventProfile`) wears the offering's door; the offering's details
   (`OfferingProfile`) list its gatherings. No field on the event.
+- **An offering in gardens, read at its level** (ring 2026-12-08, the gardens): `offered_in`
+  (offering → community) and the `membersOf` statement, law in `src/domain/offeringGardens.ts`
+  (`mayStandOffering`, `mayWithdrawOffering`, `gardenMembersMayRead`, `membersOfFor`) ↔
+  `firestore.rules` (`offeringStandsByDoor`, `offeringGardenMembersRead`, `membersOfInShape`;
+  `tests/rules`) ↔ `seed/schema/073_offering_gardens.sql` (`seed.offering_garden_command`,
+  `seed.can_read_pulse(text,jsonb)`, `seed.rule_pulses`;
+  `tests/seed/offering-gardens.postgres-test.ts`). Hands: `standOfferingInCommunity`,
+  `withdrawOfferingFromCommunity`, `communitiesOfferingStandsIn`, `offeringsStandingIn`,
+  `getMyOfferings`. Faces: `OfferModal` (level + gardens), `OfferingGardens` / `GardenPicker`
+  (through `hooks/useOfferingGardens`), the Offerings tab (`useForestFeed`) and the home banner
+  (`useHeroOfferings`).
 - **The event circle:** `src/domain/eventCircle.ts` (law) ↔ `functions/src/eventCircle.ts`
   (mirror, `tests/eventCircle.test.ts`) ↔ `functions/src/circles.ts` (`formCircleFromEvent`, the
   one hand: form at the root, gather thereafter). The panel lives under the event's

@@ -106,6 +106,8 @@ export function createNode(config) {
     async linkCommand(uid,command) {
       if(command.rel==='participant')return db.documents.participation(uid,command,uuidv7());
       if(command.rel==='grows_in')return db.documents.garden(uid,command,uuidv7());
+      // AN OFFERING STANDS IN A GARDEN (ring 2026-12-08, the gardens): its own door (migration 073).
+      if(command.rel==='offered_in')return db.documents.offeringGarden(uid,command,uuidv7());
       if(SEED_INTERBEING_RELATIONS.includes(command.rel))return db.documents.attestation(uid,command,uuidv7());
       return db.documents.link(uid,command,uuidv7());
     },

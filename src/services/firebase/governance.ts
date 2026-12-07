@@ -14,6 +14,8 @@ import {
 import { signatureFromDoc } from '../../domain/covenant';
 import { linkId } from '../../domain/link';
 import { HELD_FOR, gatheringsOf } from '../../domain/offeringEvent';
+import { OFFERED_IN } from '../../domain/offeringGardens';
+import { graphStore } from '../../services/store';
 import { ensureSigningKey, publishSigningKey, isKeyInLineage, getPublishedSigningKey, sign as signWithKey, verify as verifyWithKey } from './keys';
 import { functions, auth, db, toMillis, mapDoc, pulsesCollection } from './core';
 import { normalizeDomain } from './trees';
@@ -657,10 +659,30 @@ export const setOfferingActive = async (id: string, active: boolean): Promise<vo
 // bed it stands for stay frozen (the rules refuse them), so a service never becomes a bed.
 export const updateOffering = async (
     id: string,
-    data: Partial<Pick<Pulse, 'title' | 'body' | 'content' | 'imageUrl' | 'imageUrls' | 'offeringAppreciationLight' | 'offeringUrl' | 'visibility'>>,
+    data: Partial<Pick<Pulse, 'title' | 'body' | 'content' | 'imageUrl' | 'imageUrls' | 'offeringAppreciationLight' | 'offeringUrl' | 'visibility' | 'membersOf'>>,
 ): Promise<void> => {
     await updateDoc(doc(pulsesCollection, id), { ...data, updatedAt: serverTimestamp() });
     announce('pulses', id, data as Record<string, unknown>);
+};
+
+// THE GARDENS AN OFFERING STANDS IN (ring 2026-12-08, the gardens; domain/offeringGardens). The
+// relation is the `offered_in` link; the rules judge the door (offeringStandsByDoor). The links
+// are world-readable; each offering is read by its own law, so one this reader may not see —
+// or one that is gone — reads as nothing and is passed over.
+export const standOfferingInCommunity = async (offeringId: string, communityId: string): Promise<void> => {
+    await graphStore.link(offeringId, OFFERED_IN, communityId);
+    announce('pulses'); // a plain refetch whisper: an id without a patch would read as a removal
+};
+export const withdrawOfferingFromCommunity = async (offeringId: string, communityId: string): Promise<void> => {
+    await graphStore.unlink(offeringId, OFFERED_IN, communityId);
+    announce('pulses'); // a plain refetch whisper: an id without a patch would read as a removal
+};
+export const communitiesOfferingStandsIn = async (offeringId: string): Promise<string[]> =>
+    (await graphStore.linksFrom(offeringId, OFFERED_IN)).map(l => l.to);
+export const offeringsStandingIn = async (communityId: string): Promise<Pulse[]> => {
+    const edges = (await graphStore.linksTo(communityId, OFFERED_IN)).slice(0, 96);
+    const read = await Promise.all(edges.map(edge => readPulseQuietly(edge.from)));
+    return read.filter((p): p is Pulse => !!p && p.type === 'offering');
 };
 
 export const createCommunityEvent = async (community: Community, data: Partial<Pulse> & { title: string }) => {

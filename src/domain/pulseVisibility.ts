@@ -3,6 +3,7 @@ import type { Community } from './community';
 import { reflectsInstancePublic } from './communityDoor';
 import { isPastEvent } from './calendar';
 import { eventLastIso, type EventSpan } from './eventSpan';
+import { gardenMembersMayRead } from './offeringGardens';
 
 // The visibility generator — the single source of truth for "who may see a pulse".
 // The Firestore rules (firestore.rules → canReadPulse) mirror canView() exactly, and the
@@ -14,7 +15,7 @@ export type PulseScope = 'tree' | 'community' | 'node';
 export const PULSE_VISIBILITIES: PulseVisibility[] = ['public', 'node', 'community', 'circle', 'private'];
 
 // A pulse just enough to reason about its audience — works for partial/raw docs too.
-type ScopedPulse = Pick<Pulse, 'lifetreeId' | 'communityId' | 'authorId' | 'visibility'>;
+type ScopedPulse = Pick<Pulse, 'lifetreeId' | 'communityId' | 'authorId' | 'visibility'> & Partial<Pick<Pulse, 'type' | 'membersOf'>>;
 
 const treeIdOf = (p: ScopedPulse): string | undefined => p.lifetreeId;
 const visOf = (p: ScopedPulse): PulseVisibility => p.visibility || 'public';
@@ -49,13 +50,17 @@ export interface Viewer {
 }
 
 // THE generator: may this viewer see that this pulse exists? Firestore's canReadPulse mirrors this.
-export function canView(pulse: ScopedPulse, viewer: Viewer): boolean {
+// `standsIn` (ring 2026-12-08, the gardens): the gardens an OFFERING stands in, as its
+// offered_in links say — a members-level offering is read by a member of a garden its author
+// names AND it stands in (domain/offeringGardens gardenMembersMayRead).
+export function canView(pulse: ScopedPulse, viewer: Viewer, standsIn: readonly string[] = []): boolean {
   if (viewer.isStaff) return true;
   if (viewer.uid && pulse.authorId === viewer.uid) return true; // the author always sees their own
   switch (visOf(pulse)) {
     case 'public': return true;
     case 'node': return !!viewer.uid;
-    case 'community': return !!pulse.communityId && (viewer.communityIds || []).includes(pulse.communityId);
+    case 'community': return (!!pulse.communityId && (viewer.communityIds || []).includes(pulse.communityId))
+      || (!!viewer.uid && gardenMembersMayRead(pulse, { memberOf: viewer.communityIds || [], standsIn }));
     case 'circle': { const t = treeIdOf(pulse); return !!t && (viewer.guardedTreeIds || []).includes(t); }
     case 'private': return false; // author/staff already handled above
     default: return true;

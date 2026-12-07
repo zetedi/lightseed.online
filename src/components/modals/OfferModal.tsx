@@ -11,7 +11,11 @@ import { normalizeWebLink, webLinkProblem } from '../../domain/webLink';
 import { formatLight, RAY_UNITS } from '../../domain/light';
 import { useCoin } from '../../hooks/useCoin';
 import { tabTone } from '../../utils/tabTheme';
-import type { Lifetree, Pulse } from '../../types';
+import type { Community, Lifetree, Pulse } from '../../types';
+import type { PulseVisibility } from '../../domain/pulse';
+import { OFFERING_VISIBILITIES, membersOfFor, gardenSuggestions } from '../../domain/offeringGardens';
+import { GardenPicker } from '../offerings/OfferingGardens';
+import { useGardenKnowledge, useOfferingStandsIn, standOfferingInGardens } from '../../hooks/useOfferingGardens';
 import { speak, spokenLine, say } from '../../utils/translations';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { FieldLabel } from '../ui/Field';
@@ -22,7 +26,12 @@ import { FieldLabel } from '../ui/Field';
 // heart's green (the offerings destination tone); only the light itself stays golden.
 // `offering` puts the form in EDIT mode: the same words, face, appreciation and door, retold.
 // The kind (and any bed it stands for) is frozen there, in the form and in the rules alike.
-export const OfferModal = ({ onClose, onCreated, offering, onSaved, to }: {
+// A LISTING also chooses its LEVEL and its GARDENS (ring 2026-12-08, the gardens; domain/
+// offeringGardens): who may read it (public first), and which gardens show it. At birth the
+// gardens are a draft, stood in one by one once the offering is born; on an offering that
+// already stands they are tended on its own page, and this form retells only the level.
+// `host` is the place being viewed — suggested among the gardens, never chosen for the hand.
+export const OfferModal = ({ onClose, onCreated, offering, onSaved, to, host }: {
     onClose: () => void;
     onCreated?: () => void;
     offering?: Pulse | null;
@@ -31,6 +40,7 @@ export const OfferModal = ({ onClose, onCreated, offering, onSaved, to }: {
     // answered on its own leaf, and on acceptance minted on both chains. It stands on one of
     // the offerer's own trees (fromTreeId), chosen below.
     to?: OfferedTo;
+    host?: Community | null;
 }) => {
     const { lightseed, myTrees, activeTree, publicName } = useSession();
     const standing = (myTrees || []).filter(tr => !(to?.kind === 'tree' && tr.id === to.id));
@@ -49,6 +59,15 @@ export const OfferModal = ({ onClose, onCreated, offering, onSaved, to }: {
     const [saving, setSaving] = useState(false);
     const [beds, setBeds] = useState<Lifetree[]>([]);
     const [bedId, setBedId] = useState('');
+    // The level and the gardens belong to a listing; an offering made to a being is read by
+    // that being's hands and waits on its leaf.
+    const listing = !to && !(offering && offering.offeredToKind);
+    const [visibility, setVisibility] = useState<PulseVisibility>((offering?.visibility as PulseVisibility) || 'public');
+    // A draft's gardens are the form's own; an offering that already stands reads its links.
+    const [gardenIds, setGardenIds] = useOfferingStandsIn(listing ? offering?.id : undefined);
+    const known = useGardenKnowledge(listing ? lightseed?.uid : undefined, listing && !editing ? activeTree?.id : undefined);
+    // The members' level speaks to the members of its gardens: without a garden there is no one.
+    const needsGarden = listing && visibility === 'community' && gardenIds.length === 0;
 
     const HEART = tabTone('offerings');
 
@@ -89,7 +108,7 @@ export const OfferModal = ({ onClose, onCreated, offering, onSaved, to }: {
 
     const submit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!lightseed || problem || saving) return;
+        if (!lightseed || problem || needsGarden || saving) return;
         const urlProblem = webLinkProblem(url);
         if (urlProblem) { showAlert(urlProblem); return; }
         setSaving(true);
@@ -104,6 +123,8 @@ export const OfferModal = ({ onClose, onCreated, offering, onSaved, to }: {
                 ...picturesToStore(images),
                 offeringAppreciationLight: suggestedAppreciationLight,
                 offeringUrl: detailUrl,
+                // The level, and the gardens whose members it names (those it stands in).
+                ...(listing ? { visibility, membersOf: membersOfFor(visibility, gardenIds) } : {}),
             };
             try {
                 await updateOffering(offering.id, updates);
@@ -114,7 +135,8 @@ export const OfferModal = ({ onClose, onCreated, offering, onSaved, to }: {
         }
         try {
             const bed = beds.find(b => b.id === bedId);
-            await createOffering({
+            const membersOf = listing ? membersOfFor(visibility, gardenIds) : [];
+            const born = await createOffering({
                 title: title.trim(),
                 body: description.trim(),
                 content: description.trim(),
@@ -122,6 +144,7 @@ export const OfferModal = ({ onClose, onCreated, offering, onSaved, to }: {
                 offeringKind: kind,
                 offeringAppreciationLight: suggestedAppreciationLight,
                 offeringActive: true,
+                ...(listing ? { visibility, ...(membersOf.length ? { membersOf } : {}) } : {}),
                 ...(detailUrl ? { offeringUrl: detailUrl } : {}),
                 ...(kind === 'bed' && bed ? { offeringBedId: bed.id, offeringBedName: bed.name } : {}),
                 // The offering of care: whom it is made to, and the tree it stands on. Born open.
@@ -139,6 +162,10 @@ export const OfferModal = ({ onClose, onCreated, offering, onSaved, to }: {
                 authorName: publicName || t('someone'),
                 authorPhoto: lightseed.photoURL || undefined,
             });
+            // The gardens, one by one, now that the offering stands: each door answers for itself,
+            // and a door that stays shut leaves the offering standing everywhere else.
+            const shut = await standOfferingInGardens(born.id, listing ? gardenIds : []);
+            if (shut.length) showAlert(say('offer_gardens_partly', { names: shut.map(id => known.all.find(c => c.id === id)?.name || id).join(', ') }));
             onCreated?.();
             onClose();
         } catch (err: any) { showAlert(err?.message || 'err_offering_create'); setSaving(false); }
@@ -193,6 +220,29 @@ export const OfferModal = ({ onClose, onCreated, offering, onSaved, to }: {
                         className={`${field} h-11 px-3`} />
                 </label>
 
+                {/* Who may read it, and the gardens that show it (a listing's; ring 2026-12-08). */}
+                {listing && (
+                    <label className="block">
+                        <FieldLabel>{t('visibility')}</FieldLabel>
+                        <select value={visibility} onChange={e => setVisibility(e.target.value as PulseVisibility)} className={`${field} h-11 px-3`}>
+                            {OFFERING_VISIBILITIES.map(v => <option key={v} value={v}>{t(`vis_${v}` as 'vis_public')}</option>)}
+                        </select>
+                    </label>
+                )}
+                {listing && !editing && (
+                    <GardenPicker
+                        known={known}
+                        chosenIds={gardenIds}
+                        suggested={gardenSuggestions(known.all, { treeGardens: known.treeGardens, memberOf: known.memberOf, hostId: host?.id }, gardenIds)}
+                        canAdd
+                        canRemove={() => true}
+                        onAdd={c => setGardenIds(gardenIds.includes(c.id) ? gardenIds : [...gardenIds, c.id])}
+                        onRemove={c => setGardenIds(gardenIds.filter(id => id !== c.id))}
+                        hint={t('offering_gardens_hint')}
+                    />
+                )}
+                {needsGarden && <p className="text-xs font-medium text-amber-700 dark:text-amber-300">{t(editing ? 'offer_members_need_garden_edit' : 'offer_members_need_garden')}</p>}
+
                 {/* Suggested appreciation: trust admits first; light may follow afterward.
                     The light itself keeps its golden voice inside the green form. */}
                 <label className="block">
@@ -212,7 +262,7 @@ export const OfferModal = ({ onClose, onCreated, offering, onSaved, to }: {
                 <ImageStrip images={images} onChange={setImages} onAdd={pickImage} uploading={uploading} cover />
 
                 {problem && <p className="text-xs font-medium text-rose-600 dark:text-rose-300">{speak(problem)}</p>}
-                <button type="submit" disabled={!!problem || saving || uploading}
+                <button type="submit" disabled={!!problem || needsGarden || saving || uploading}
                     className={modalButton('primary', { extra: 'hover:brightness-110' })}
                     style={{ backgroundColor: HEART, boxShadow: '0 10px 15px -3px rgba(41,132,66,0.25)' }}>
                     {saving ? t('saving') : editing ? t('offer_save') : t('offer_post')}

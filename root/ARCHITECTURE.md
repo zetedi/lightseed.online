@@ -1024,6 +1024,31 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   About shows the offering's door) and `getOfferingEvents` (the offering's details list its
   gatherings, ordered by `gatheringsOf`). Each end is read by its own visibility law, so a
   reader who may not see the offering sees no mention of it.
+- **An offering stands in gardens, and is shared at a level** (ring 2026-12-08, the gardens;
+  `domain/offeringGardens`). WHERE it stands is a link: `offered_in`, from = the offering, to =
+  the community — as a tree stands in many forests (`grows_in`), an offering stands in many
+  gardens. The garden's door decides (`mayStandOffering`): only a LISTING stands in a garden; its
+  author stands it where the door is open or where the author is already inside (a member) or
+  keeps the door; a door keeper welcomes another's offering only while it is public. The author
+  or the door keeper ends it. WHO may read it is the pulse's level: public, node (signed in),
+  community (members), private. At the members' level a member of a garden reads it only when
+  BOTH hold (`gardenMembersMayRead`): the author NAMES that garden in `membersOf` (the author's
+  own statement, at most three gardens) AND the offering stands there. The field exists because
+  the origin's rules cannot enumerate links — they can only ask whether one named link exists —
+  so the offering names the gardens to ask about; the link remains the relation, and neither
+  alone opens anything (a keeper's welcome never widens who may read). The origin:
+  `firestore.rules` `offeringStandsByDoor` (the links' create law), `offeringGardenMembersRead`
+  (in `canReadPulse`), `membersOfInShape` (birth and the author's edit). The node: migration 073
+  — `seed.offering_garden_command` behind the link command, `seed.can_read_pulse(id, doc)`
+  behind the table's policy and the document door, the statement's shape in `seed.rule_pulses`.
+  Hands of one name: `standOfferingInCommunity`, `withdrawOfferingFromCommunity`,
+  `communitiesOfferingStandsIn`, `offeringsStandingIn`, `getMyOfferings`. The faces: the offer
+  form chooses the level and the gardens (`OfferModal`, `GardenPicker`); the offering's page
+  shows where it stands and holds the gestures (`OfferingGardens`, through
+  `hooks/useOfferingGardens`); a place's Offerings tab and its home banner show the place's own
+  offerings, those standing in its garden, and the viewer's own (`offeringsOfPlace`). On the
+  origin a members-level offering is reached by its id — through the garden's links or its own
+  door — never by a list query.
 
 ## Known debts (kept honestly)
 

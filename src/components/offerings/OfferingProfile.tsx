@@ -33,6 +33,7 @@ import { useLanguage } from '../../contexts/LanguageContext';
 import { DETAIL_PAGE } from '../ui/DetailPage';
 import { Switch } from '../ui/Switch';
 import { Caption } from '../ui/Field';
+import { OfferingGardens } from './OfferingGardens';
 
 // THE OFFERING'S OWN FACE — an offering is a being (it carries a lid, a QR, a heart), so it
 // wears the shared BeingProfile like a tree or a bed. It opens on its DETAILS, laid out as an
@@ -240,6 +241,13 @@ export const OfferingProfile: React.FC<OfferingProfileProps> = ({ offering, onCl
       key: 'details', label: t('details'), icon: <Icons.Info />, render: () => (
         <div>
           <SectionTitle title={t('offering_details')} sub={t('offering_details_sub')} />
+          {/* The level it is shared at, when it is not the whole world's (ring 2026-12-08, the gardens). */}
+          {offering.visibility && offering.visibility !== 'public' && offeringStatusOf(offering) === null && (
+            <p className="mb-4 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+              <span className="[&>svg]:h-3.5 [&>svg]:w-3.5"><Icons.Eye /></span>
+              {offering.visibility === 'node' ? t('vis_node_chip') : offering.visibility === 'community' ? t('vis_community_chip') : t('vis_private_chip')}
+            </p>
+          )}
           {/* Every picture, seen whole — the frame follows the picture, as on an event. */}
           <PictureGallery images={pictures} alt={offering.title} className="mb-6" fit="contain" eager />
           <div className="mb-6 grid gap-4 rounded-2xl border border-slate-100 bg-slate-50 p-4 sm:grid-cols-2 dark:bg-slate-900 dark:border-slate-800">
@@ -295,6 +303,9 @@ export const OfferingProfile: React.FC<OfferingProfileProps> = ({ offering, onCl
           {words && (
             <p dir="auto" className="whitespace-pre-wrap font-serif text-lg leading-relaxed text-slate-600 dark:text-slate-300">{words}</p>
           )}
+
+          {/* The gardens that show it (ring 2026-12-08, the gardens): where it stands, and the hands' gestures. */}
+          <OfferingGardens offering={offering} onUpdate={onUpdate} />
 
           {/* The gatherings it has been held as, the latest first; each opens the event's own face. */}
           {gatherings.length > 0 && (

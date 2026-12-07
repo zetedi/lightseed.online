@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import type { Community, Lightseed, Pulse } from '../types';
-import { fetchOfferingPulses } from '@backend';
+import { fetchOfferingPulses, offeringsStandingIn } from '@backend';
 import { feedLevels } from '../domain/pulseVisibility';
 import { offeringsOnHero } from '../domain/offeringEvent';
+import { offeringsOfPlace } from '../domain/offeringGardens';
 import { useRefreshSignal } from './useRefreshSignal';
 
 const NONE: Pulse[] = [];
@@ -16,6 +17,8 @@ const NONE: Pulse[] = [];
 // breath on another's home. Re-fetches on the 'pulses' whisper (an offering made, retold,
 // paused, answered). Like the events' banner it waits for the host community to answer: until
 // then the place's scope is unknown.
+// THE GARDEN'S OFFERINGS stand here too (ring 2026-12-08, the gardens): the offerings held in
+// this place by an offered_in link join the place's own, each once, the newest first.
 export function useHeroOfferings(params: {
   hostCommunityResolved: boolean;
   authLoading: boolean;
@@ -34,9 +37,18 @@ export function useHeroOfferings(params: {
     if (!uid || !hostCommunityResolved || authLoading) return;
     const seq = ++seqRef.current;
     const levels = feedLevels({ uid, isStaff: isSuperAdmin || isAdmin }, { reflectsPublic: activeCommunity?.reflectsPublic });
-    fetchOfferingPulses(undefined, activeDataDomain, levels)
-      .then(r => { if (seq === seqRef.current) setReading({ uid, items: offeringsOnHero(r.items) }); })
+    // …and the offerings standing in this garden (ring 2026-12-08, the gardens): each read by its
+    // own law, so a members-level one reaches a member of the garden and no one else.
+    const gardenId = activeCommunity?.id;
+    Promise.all([
+      fetchOfferingPulses(undefined, activeDataDomain, levels),
+      gardenId ? offeringsStandingIn(gardenId).catch(() => [] as Pulse[]) : Promise.resolve([] as Pulse[]),
+    ])
+      .then(([r, standing]) => {
+        if (seq !== seqRef.current) return;
+        setReading({ uid, items: offeringsOnHero(offeringsOfPlace(r.items as Pulse[], standing, [], p => p.createdAt?.toMillis?.() || 0)) });
+      })
       .catch(() => {});
-  }, [lightseed?.uid, isSuperAdmin, isAdmin, refresh, activeDataDomain, activeCommunity?.reflectsPublic, hostCommunityResolved, authLoading]);
+  }, [lightseed?.uid, isSuperAdmin, isAdmin, refresh, activeDataDomain, activeCommunity?.reflectsPublic, activeCommunity?.id, hostCommunityResolved, authLoading]);
   return reading && reading.uid === lightseed?.uid ? reading.items : NONE;
 }

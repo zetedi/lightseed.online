@@ -531,6 +531,136 @@ describe("descends_from — a gathering's lineage is made, never claimed (ring 2
   });
 });
 
+describe('offered_in — an offering stands in gardens, and is read at its level (ring 2026-12-08, the gardens)', () => {
+  // ALICE authors the offerings; BOB founded the gardens (their door keeper). The same sentences
+  // domain/offeringGardens states and the node is asked (tests/seed/offering-gardens).
+  const sealed = <T,>(work: (d: ReturnType<typeof db>) => Promise<T>) => env.withSecurityRulesDisabled(async (ctx) => { await work(ctx.firestore() as unknown as ReturnType<typeof db>); });
+  const garden = (id: string, door?: string, anchorUid = BOB) => sealed(d => setDoc(doc(d, 'communities', id), { anchorUid, name: id, domain: `${id}.online`, loveCount: 0, ...(door ? { door } : {}) }));
+  const holds = (uid: string, rel: 'member' | 'steward' | 'keeper', gardenId: string) => sealed(d => setDoc(doc(d, 'links', `${uid}__${rel}__${gardenId}`), { from: uid, rel, to: gardenId }));
+  const offering = (over: Record<string, unknown> = {}) => ({ authorId: ALICE, type: 'offering', title: 'Sound bath', previousHash: 'OFFERING', hash: 'of', visibility: 'public', ...over });
+  const seedOffering = (id: string, over: Record<string, unknown> = {}) => sealed(d => setDoc(doc(d, 'pulses', id), offering(over)));
+  const edge = (from: string, to: string) => ({ lid: 'x', type: 'link', rel: 'offered_in', from, to, createdAt: 1 });
+  const stand = (uid: string, from: string, to: string) => setDoc(doc(db(uid), 'links', `${from}__offered_in__${to}`), edge(from, to));
+  const stood = (from: string, to: string) => sealed(d => setDoc(doc(d, 'links', `${from}__offered_in__${to}`), edge(from, to)));
+  const read = (uid: string | undefined, id: string) => getDoc(doc(db(uid), 'pulses', id));
+
+  it('an OPEN door: the author steps in; another hand may not stand it for them', async () => {
+    await garden('garden1', 'open'); await seedOffering('bowls');
+    await assertFails(stand(MALLORY, 'bowls', 'garden1'));
+    await assertSucceeds(stand(ALICE, 'bowls', 'garden1'));
+    await assertSucceeds(getDoc(doc(db(), 'links', 'bowls__offered_in__garden1'))); // world-readable, like every edge
+  });
+  it('a door that is not open: the author steps in only from inside (a member, a steward)', async () => {
+    await garden('garden1'); await garden('garden2', 'closed'); await garden('garden3', 'invite');
+    await seedOffering('bowls', { visibility: 'private' });
+    await assertFails(stand(ALICE, 'bowls', 'garden1'));       // outside an invite door
+    await holds(ALICE, 'member', 'garden1');
+    await assertSucceeds(stand(ALICE, 'bowls', 'garden1'));    // inside: at any level
+    await holds(ALICE, 'member', 'garden2');
+    await assertSucceeds(stand(ALICE, 'bowls', 'garden2'));    // a closed door admits no one new; she is already in
+    await holds(ALICE, 'steward', 'garden3');
+    await assertSucceeds(stand(ALICE, 'bowls', 'garden3'));    // she keeps that door
+  });
+  it("a door keeper welcomes another's offering only while it is public", async () => {
+    await garden('garden1'); await holds(MALLORY, 'member', 'garden1');
+    await seedOffering('open');
+    await sealed(d => setDoc(doc(d, 'pulses', 'legacy'), { authorId: ALICE, type: 'offering', title: 'Legacy', previousHash: 'OFFERING', hash: 'lg' })); // absent = public
+    await seedOffering('signedIn', { visibility: 'node' });
+    await seedOffering('members', { visibility: 'community', membersOf: ['garden1'] });
+    await seedOffering('quiet', { visibility: 'private' });
+    await assertSucceeds(stand(BOB, 'open', 'garden1'));
+    await assertSucceeds(stand(BOB, 'legacy', 'garden1'));
+    await assertFails(stand(BOB, 'signedIn', 'garden1'));
+    await assertFails(stand(BOB, 'members', 'garden1'));
+    await assertFails(stand(BOB, 'quiet', 'garden1'));
+    await assertFails(stand(MALLORY, 'open', 'garden1'));      // a member keeps no door
+    await assertFails(stand(STAFF, 'open', 'garden1'));        // staff's link mint does not reach this edge
+  });
+  it('only a listing stands in a garden, and only in a garden that exists', async () => {
+    await garden('garden1', 'open');
+    await seedOffering('care', { offeredToKind: 'tree', offeredToId: 'bobsTree', offeringStatus: 'accepted' });
+    await sealed(d => setDoc(doc(d, 'pulses', 'gathering'), { authorId: ALICE, type: 'event', title: 'e', previousHash: 'EVENT', hash: 'ev', visibility: 'public' }));
+    await seedOffering('bowls');
+    await assertFails(stand(ALICE, 'care', 'garden1'));
+    await assertFails(stand(ALICE, 'gathering', 'garden1'));
+    await assertFails(stand(ALICE, 'missing', 'garden1'));
+    await assertFails(stand(ALICE, 'bowls', 'nowhere'));
+  });
+  it('the author withdraws it, the door keeper curates it out; no one else, and the edge is never rewritten', async () => {
+    await garden('garden1', 'open'); await holds(MALLORY, 'member', 'garden1'); await seedOffering('bowls');
+    const link = (uid: string) => doc(db(uid), 'links', 'bowls__offered_in__garden1');
+    await stood('bowls', 'garden1');
+    await assertFails(deleteDoc(link(MALLORY)));
+    await assertFails(updateDoc(link(ALICE), { to: 'garden2' }));
+    await assertSucceeds(deleteDoc(link(ALICE)));
+    await stood('bowls', 'garden1');
+    await assertSucceeds(deleteDoc(link(BOB)));
+    // An offering whose id is another being's uid gives that being no hand over its edge.
+    await seedOffering(MALLORY); await stood(MALLORY, 'garden1');
+    await assertFails(deleteDoc(doc(db(MALLORY), 'links', `${MALLORY}__offered_in__garden1`)));
+  });
+
+  it("the members' level: a member reads it only where the author names the garden AND it stands there", async () => {
+    // Three gardens named — the bound. CAROL founded the third (the costliest reader to prove).
+    await garden('garden1'); await garden('garden2'); await garden('garden3', undefined, 'carol-uid'); await garden('garden4');
+    await holds(MALLORY, 'member', 'garden2'); await holds('dora-uid', 'member', 'garden4'); await holds('erin-uid', 'member', 'garden1');
+    await seedOffering('bowls', { visibility: 'community', membersOf: ['garden1', 'garden2', 'garden3'] });
+    await stood('bowls', 'garden2'); await stood('bowls', 'garden3'); await stood('bowls', 'garden4');
+    await assertSucceeds(read(MALLORY, 'bowls'));        // inside garden2: named, and it stands there
+    await assertSucceeds(read('carol-uid', 'bowls'));    // the founder of the third garden
+    await assertFails(read('erin-uid', 'bowls'));        // inside garden1: named, but it does not stand there
+    await assertFails(read('dora-uid', 'bowls'));        // inside garden4: it stands there, but the author did not name it
+    await assertFails(read('stranger-uid', 'bowls'));
+    await assertFails(read(undefined, 'bowls'));
+    await assertSucceeds(read(ALICE, 'bowls'));          // its author
+    await assertSucceeds(read(STAFF, 'bowls'));
+    // A member may love what they may read; one who may not read it may not.
+    await sealed(d => updateDoc(doc(d, 'pulses', 'bowls'), { loveCount: 0 }));
+    await assertSucceeds(toggleLove(MALLORY, 'pulses', 'bowls'));
+    await assertFails(toggleLove('erin-uid', 'pulses', 'bowls'));
+    // The door keeper curates it out of garden2: its members no longer read it.
+    await assertSucceeds(deleteDoc(doc(db(BOB), 'links', 'bowls__offered_in__garden2')));
+    await assertFails(read(MALLORY, 'bowls'));
+  });
+  it("a keeper's welcome never widens who may read", async () => {
+    await garden('garden1'); await garden('garden2', 'open'); await holds(MALLORY, 'member', 'garden1');
+    await seedOffering('bowls');
+    await assertSucceeds(stand(BOB, 'bowls', 'garden1'));   // welcomed while public
+    await assertSucceeds(stand(ALICE, 'bowls', 'garden2'));
+    // The author narrows it to the members of garden2 alone: garden1's members do not read it…
+    await assertSucceeds(updateDoc(doc(db(ALICE), 'pulses', 'bowls'), { visibility: 'community', membersOf: ['garden2'] }));
+    await assertFails(read(MALLORY, 'bowls'));
+    // …until the author names their garden too.
+    await assertSucceeds(updateDoc(doc(db(ALICE), 'pulses', 'bowls'), { membersOf: ['garden2', 'garden1'] }));
+    await assertSucceeds(read(MALLORY, 'bowls'));
+  });
+  it('the other levels: node for the signed-in, private for the author', async () => {
+    await seedOffering('signedIn', { visibility: 'node' }); await seedOffering('quiet', { visibility: 'private' });
+    await assertSucceeds(read(MALLORY, 'signedIn'));
+    await assertFails(read(undefined, 'signedIn'));
+    await assertSucceeds(read(ALICE, 'quiet'));
+    await assertFails(read(MALLORY, 'quiet'));
+  });
+  it('the statement is in shape at birth, and only an offering carries one', async () => {
+    const born = (id: string, data: Record<string, unknown>) => setDoc(doc(db(ALICE), 'pulses', id), data);
+    await assertSucceeds(born('o1', offering({ visibility: 'community', membersOf: ['a', 'b', 'c'] })));
+    await assertSucceeds(born('o2', offering({ visibility: 'node' })));
+    await assertFails(born('o3', offering({ membersOf: ['a', 'b', 'c', 'd'] })));
+    await assertFails(born('o4', offering({ membersOf: ['a', 7] })));
+    await assertFails(born('o5', offering({ membersOf: ['a', ''] })));
+    await assertFails(born('o6', offering({ membersOf: 'a' })));
+    await assertFails(born('e1', { authorId: ALICE, type: 'event', title: 'e', previousHash: 'EVENT', hash: 'ev', visibility: 'public', membersOf: ['a'] }));
+  });
+  it("the statement is the author's to retell, in shape; no reader writes it", async () => {
+    await seedOffering('bowls');
+    await assertSucceeds(updateDoc(doc(db(ALICE), 'pulses', 'bowls'), { visibility: 'community', membersOf: ['garden1'] }));
+    await assertFails(updateDoc(doc(db(ALICE), 'pulses', 'bowls'), { membersOf: ['a', 'b', 'c', 'd'] }));
+    await assertFails(updateDoc(doc(db(MALLORY), 'pulses', 'bowls'), { membersOf: ['mallorys'] }));
+    await seedOffering('open');
+    await assertFails(updateDoc(doc(db(MALLORY), 'pulses', 'open'), { membersOf: ['mallorys'] }));
+  });
+});
+
 describe('held_for — an event is held for an offering, recorded at its birth (ring 2026-12-08, the link)', () => {
   // The edge from a newborn event to the offering it is held for travels in ONE batch with the
   // event's birth; the hand authors both. The same sentence the node's birth hand speaks

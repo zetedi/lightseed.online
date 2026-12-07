@@ -2,7 +2,7 @@
 // request — probed once at boot, as a stranger. A missing grant fails the start, not a hand's first ask.
 export const readiness=withSession=>()=>withSession(null,async c=>{
   if(!(await c.query("SELECT has_function_privilege(current_user,'seed.person_lid_candidates(text)','EXECUTE') AS allowed")).rows[0].allowed)throw new Error('being_lookup_unavailable');
-  if(!(await c.query("SELECT has_table_privilege(current_user,'public.pulses','SELECT') AND has_function_privilege(current_user,'seed.can_read_pulse(jsonb)','EXECUTE') AS allowed")).rows[0].allowed)throw new Error('pulse_reads_unavailable');
+  if(!(await c.query("SELECT has_table_privilege(current_user,'public.pulses','SELECT') AND has_function_privilege(current_user,'seed.can_read_pulse(jsonb)','EXECUTE') AND has_function_privilege(current_user,'seed.can_read_pulse(text,jsonb)','EXECUTE') AS allowed")).rows[0].allowed)throw new Error('pulse_reads_unavailable');
   if(!(await c.query("SELECT has_function_privilege(current_user,'seed.offering_birth_context(jsonb)','EXECUTE') AND has_function_privilege(current_user,'seed.apply_offering_birth(jsonb,jsonb,jsonb,jsonb)','EXECUTE') AND has_function_privilege(current_user,'seed.offering_recipient(jsonb)','EXECUTE') AND has_function_privilege(current_user,'seed.offering_lifecycle(jsonb)','EXECUTE') AS allowed")).rows[0].allowed)throw new Error('offering_creation_unavailable');
   if(!(await c.query("SELECT has_function_privilege(current_user,'seed.offering_context(text)','EXECUTE') AND has_function_privilege(current_user,'seed.apply_offering_acceptance(text,jsonb,jsonb,bigint,bigint)','EXECUTE') AS allowed")).rows[0].allowed)throw new Error('offering_acceptance_unavailable');
   if(!(await c.query("SELECT has_function_privilege(current_user,'seed.event_circle_context(text)','EXECUTE') AND has_function_privilege(current_user,'seed.apply_event_circle(text,jsonb,jsonb)','EXECUTE') AND has_function_privilege(current_user,'seed.event_draft_context(jsonb)','EXECUTE') AND has_function_privilege(current_user,'seed.apply_event_write(jsonb,jsonb,jsonb,text)','EXECUTE') AND has_function_privilege(current_user,'seed.event_copy_context(text)','EXECUTE') AND has_function_privilege(current_user,'seed.apply_event_copy(text,jsonb,jsonb,text)','EXECUTE') AS allowed")).rows[0].allowed)throw new Error('event_duplication_unavailable');
@@ -42,7 +42,7 @@ export const readiness=withSession=>()=>withSession(null,async c=>{
   if(!graphWrites.rows[0].writable)throw new Error('missing_graph_write_permissions');
   const attestations=await c.query("SELECT has_function_privilege(current_user, 'seed.community_attestation(jsonb,text)', 'EXECUTE') AS writable");
   if(!attestations.rows[0].writable)throw new Error('missing_attestation_permissions');
-  const gardens=await c.query("SELECT has_function_privilege(current_user, 'seed.garden_command(jsonb,text)', 'EXECUTE') AS writable");
+  const gardens=await c.query("SELECT has_function_privilege(current_user, 'seed.garden_command(jsonb,text)', 'EXECUTE') AND has_function_privilege(current_user, 'seed.offering_garden_command(jsonb,text)', 'EXECUTE') AS writable");
   if(!gardens.rows[0].writable)throw new Error('missing_garden_permissions');
   const treeRequests=await c.query("SELECT has_function_privilege(current_user, 'seed.tree_keeper_request(jsonb,text,text,text[])', 'EXECUTE') AS writable");
   if(!treeRequests.rows[0].writable)throw new Error('missing_tree_request_permissions');

@@ -3,11 +3,12 @@ import { getMyPrivateTreesAt } from '@backend/trees';
 import type { Alignment, Lightseed, Pulse } from '../types';
 import {
   fetchAllLifetrees, fetchLifetrees, fetchPulses, fetchEventPulses, fetchOfferingPulses, fetchReachPulses, fetchVisions,
-  getPendingAlignments, treesStandingIn, fetchMemberEvents,
+  getPendingAlignments, treesStandingIn, fetchMemberEvents, offeringsStandingIn, getMyOfferings,
 } from '@backend';
 import { feedLevels as feedLevelsOf, eventFeedScope, ownMergeUid, mergeMemberEvents } from '../domain/pulseVisibility';
 import { dataDomainFor, reflectsInstancePublic } from '../domain/communityDoor';
 import { excludeBedTrees } from '../domain/bed';
+import { offeringsOfPlace } from '../domain/offeringGardens';
 
 // The paginated forest / pulse / vision / event / reach feed and its infinite scroll. Owns `data`
 // plus the cursor / loading / hasMore machinery; loadContent(reset) (re)loads the current tab,
@@ -166,11 +167,17 @@ export function useForestFeed(params: {
       }
       else if (tab === 'offerings') {
         const res = await fetchOfferingPulses(currentLastDoc, currentDomain, feedLevels);
+        // THE PLACE'S OFFERINGS (ring 2026-12-08, the gardens; domain/offeringGardens offeringsOfPlace),
+        // on the first page: the offerings standing in this garden (each read by its own law, so
+        // a members-level one reaches a member and no one else), and the viewer's own at every
+        // level — the same courtesy and the same strict silence as the trees and the events.
+        const standingHere = (reset && hostCommunityId) ? await offeringsStandingIn(hostCommunityId).catch(() => [] as Pulse[]) : [];
+        const mine = (reset && feedAnchorUid) ? await getMyOfferings(feedAnchorUid).catch(() => [] as Pulse[]) : [];
         if (stale()) return;
         setData(prev => {
           // A paused offering leaves the shared feed but stays visible to its own author
           // (who sees it wearing the PAUSED chip and may rewake it from its profile).
-          const newItems = res.items.filter(
+          const newItems = offeringsOfPlace(res.items as Pulse[], standingHere, mine, (p: Pulse) => p.createdAt?.toMillis?.() || 0).filter(
             (p: Pulse) => p.offeringActive !== false || p.authorId === lightseed?.uid,
           );
           if (reset) return newItems;

@@ -44,7 +44,7 @@ import type { Being } from './being';
 // proposal; the matching reverse edge is the other community's own attestation. Reciprocity is
 // derived, never stored as status and never read for authority. The first vocabulary is limited
 // to mutual meanings so reversing an edge cannot silently change the statement.
-export type LinkRel = 'guardian' | 'keeper' | 'steward' | 'observer' | 'member' | 'joined' | 'participant' | 'join_request' | 'rooted' | 'shelters' | 'invited_by' | 'welcomed_by' | 'party' | 'keeper' | 'keeper_request' | 'grows_in' | 'collaborates_with' | 'recognises' | 'shares_resources_with' | 'accepts_coin_of' | 'descends_from' | 'held_for' | 'grounded_in' | 'ground_request';
+export type LinkRel = 'guardian' | 'keeper' | 'steward' | 'observer' | 'member' | 'joined' | 'participant' | 'join_request' | 'rooted' | 'shelters' | 'invited_by' | 'welcomed_by' | 'party' | 'keeper' | 'keeper_request' | 'grows_in' | 'collaborates_with' | 'recognises' | 'shares_resources_with' | 'accepts_coin_of' | 'descends_from' | 'held_for' | 'offered_in' | 'grounded_in' | 'ground_request';
 // 'grounded_in' / 'ground_request' (domain/grounding, 2026-11-17): a VISION stands in a tree — from =
 // the vision's id, to = the tree's. The request is the author's knock; the ground is minted only by
 // the server (functions/acceptGround) after a carer of the tree says yes, and let go only by
@@ -57,6 +57,12 @@ export type LinkRel = 'guardian' | 'keeper' | 'steward' | 'observer' | 'member' 
 // event, to = the offering. Minted only with the event's birth, in the same atomic write, by the
 // hand that authors both (the origin's rules prove the pair; the node's birth hand mints it);
 // append-only; grants nothing — no rule reads it.
+// 'offered_in' (ring 2026-12-08, the gardens, domain/offeringGardens): an OFFERING stands in a
+// garden — from = the offering, to = the community. Made through the garden's door (the author
+// where the door is open or the author is inside; a door keeper for a public offering), ended by
+// the author or the door keeper. It widens which gardens SHOW the offering, and for a
+// members-level offering it is one of the two things a member's read needs (the other is the
+// author's membersOf statement).
 
 export interface Link extends Being {
   type: 'link';

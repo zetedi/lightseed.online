@@ -7014,3 +7014,88 @@ never listed `grounded_in`, whose start is a vision's id (the origin's rule exce
 exactly that reason). No client reaches the table but through the node's commands, so nothing
 is open today; it is one word for the ring that next touches the policy. Nothing here is
 deployed.
+
+### 2026-12-08 — An offering stands in gardens, and is shared at a level
+
+WHAT WAS ASKED. Zoltán: make it possible to share an offering public, at membership level, or
+with the signed in; and to offer it in gardens, as trees can have many communities they are
+rooted in. Asked how, he agreed: four levels (public first); "members" means the members of
+any garden the offering stands in; the author picks the gardens, the tree's gardens suggested
+first; the trees' door law; the offering then shows in each garden's Offerings and on its home
+banner, and nothing else moves.
+
+WHAT CHANGED. Two laws over one offering (`domain/offeringGardens`).
+
+Where it stands is a link: `offered_in`, from the offering to the community. Only a listing
+stands in a garden (an offering made to a being waits on that being's leaf). Its author stands
+it where the door is open, or where the author is already inside (a member) or keeps the door.
+A door keeper (the anchor, a keeper, a steward) welcomes another's offering only while it is
+public. The author or the door keeper ends it.
+
+Who may read it is the pulse's level: public, node, community, private. At the members' level
+a member of a garden reads the offering only when BOTH hold: the author names that garden in
+`membersOf` (at most three), AND the offering stands there.
+
+- the origin: `firestore.rules` — `offeringStandsByDoor` in the links' create law; a delete
+  clause for the author and the door keeper; `offeringGardenMembersRead` in `canReadPulse`;
+  `membersOfInShape` at birth and in the author's edit (i2). No functions change, no index.
+- the node: migration 073 — `seed.offering_garden_command` behind the link command;
+  `seed.can_read_pulse(id, doc)` behind the pulses' policy and the document door;
+  `seed.rule_pulses` now speaks first (the read by id, the statement's shape and author) and
+  hands the rest to the law of 051, kept whole as `seed.rule_pulses_051`.
+- the faces: the offer form chooses the level and, at birth, the gardens (stood in one by one
+  once the offering is born; a door that stays shut is named and the offering stands
+  elsewhere). The offering's page shows where it stands and holds the gestures. A place's
+  Offerings tab and home banner show its own offerings, those standing in its garden and the
+  viewer's own, each once (`offeringsOfPlace`).
+
+WHY `membersOf` IS A FIELD. "Relationships are links, never arrays" — and the relation here IS
+the link. But the origin's rules cannot enumerate links; they can only ask whether one named
+link exists. So the offering must name the gardens to ask about. Named by the author alone, the
+field also closes a hole the link alone would open: a keeper who welcomed a public offering
+would otherwise widen its readers the day its author narrowed it. Read needs both, so neither
+a welcome nor a bare statement opens anything. It is a parameter of the visibility level, as
+`participantUids` is of a thread — bounded, author-written, and never the relation itself.
+This is a judgement about the root's law, and it is Zoltán's to accept or refuse.
+
+Plain contract. Guaranteed, on both soils (`tests/offeringGardens.test.ts`, seventeen cases;
+ten in `tests/rules/firestore.rules-test.ts`; eight in
+`tests/seed/offering-gardens.postgres-test.ts`, through the API as the runtime role; the gate
+green at 1546, the rules suite at 278, the node's suite at 203; the independent application
+builds): the door as stated above, for the author, the door keeper and everyone else; only
+listings, only real gardens; the members' read in every combination of named, standing and
+inside; a curated-out edge ends the read; a keeper's welcome never widens it; node for the
+signed in, private for the author; the statement in shape at birth and edit, written by the
+author alone; a member may love what they may read.
+
+Not guaranteed, and where this differs from what was agreed.
+- THREE GARDENS, not "any": the members' level reaches the members of at most three named
+  gardens. One read on the origin may look up ten documents; the costliest reader (the founder
+  of the third garden) spends nine. A fourth garden still shows the offering to those who may
+  read it by another level. The offering's page says so when it stands in more than three.
+- THE DOOR IS NOT EXACTLY THE TREES': an author who is already a member steps in at any door
+  (a tree's carer needs an open door); a door keeper welcomes only a public offering (a
+  keeper welcomes any tree); staff stand no one's offering. The first because the default door
+  is `invite` and a member could otherwise never share with their own community; the second
+  because an edge is half of a read.
+- ON THE ORIGIN a members-level offering is reached by its id (through the garden's links, or
+  its own `/b/` door), never by a list query; the node's lists carry it. The faces show the
+  same things on both.
+- An offering made to a being keeps no level choice and stands in no garden.
+- The edge is not removed when the offering is deleted; the faces pass over it and a door
+  keeper or staff may clear it.
+- The links are world-readable: that an offering (an id) stands in a garden is public even
+  when the offering is not.
+
+Mended on the way. The node's `links_own_withdraw` policy now keeps `grounded_in` as well —
+the word the ring above left for "the ring that next touches the policy".
+
+Not walked. No browser, on either soil: `npm run devui` still speaks to production. The form,
+the picker, the page's chips and the merged feed are proved by typecheck, the laws and the two
+soils' suites, not by eyes.
+
+Order of release, when it is released. The origin: the rules before the shell (an older rule
+refuses `membersOf` at birth and the `offered_in` edge). A node: the migration and a fresh
+provision TOGETHER, in one maintenance step — the pulses' policy calls the new gate, so
+between the two every read of `pulses` by the runtime role fails — then the API, then the
+shell. Nothing here is deployed.
