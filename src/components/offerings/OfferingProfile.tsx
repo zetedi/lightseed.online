@@ -8,11 +8,15 @@ import { PictureGallery } from '../ui/PictureGallery';
 import { picturesOf } from '../../domain/pictures';
 import { linkLabel } from '../../domain/webLink';
 import { BeingQr } from '../ui/BeingQr';
+import { SharePill } from '../ui/SharePill';
+import { SectionTitle } from '../ui/SectionTitle';
 import { LoveButton } from '../ui/LoveButton';
 import { mintBeingQr } from '@backend/beings';
 import { setOfferingActive, acceptOffering, declineOffering, withdrawOffering } from '@backend';
 import { offeringStatusOf, canWithdrawOffering, canAnswerOffering } from '../../domain/offering';
 import { giftsWaiting } from '../../domain/gift';
+import { canHostOfferingEvent } from '../../domain/offeringEvent';
+import { announce } from '../../services/refreshBus';
 import { appreciateOffering, hasAppreciated } from '@backend/light';
 import { say, speak } from '../../utils/translations';
 import { BeingProfile, type BeingSection } from '../sections/BeingProfile';
@@ -29,19 +33,24 @@ import { Switch } from '../ui/Switch';
 import { Caption } from '../ui/Field';
 
 // THE OFFERING'S OWN FACE — an offering is a being (it carries a lid, a QR, a heart), so it
-// wears the shared BeingProfile like a tree or a bed. Its tree view is its LIFECYCLE: the
-// offering stands as the chain's root today, and the acts of its life (stays, appreciations,
-// renewals) will grow the chain above it as those rungs arrive. The author may pause and
-// rewake it here; a paused offering leaves the shared feed but never loses its history.
+// wears the shared BeingProfile like a tree or a bed. It opens on its DETAILS, laid out as an
+// event's are (ring 2026-12-08): every picture seen whole, what is asked and by whom, then the
+// offering's own words. Its tree view is its LIFECYCLE: the offering stands as the chain's root
+// today, and the acts of its life (stays, appreciations, renewals) will grow the chain above it
+// as those rungs arrive. The author may pause and rewake it here; a paused offering leaves the
+// shared feed but never loses its history. Share rides beside the name, as on an event; and the
+// author may open the event form from it (domain/offeringEvent).
 
 interface OfferingProfileProps {
   offering: Pulse;
   onClose: () => void;
   onUpdate?: (u: Partial<Pulse>) => void;
   onEdit?: () => void;
+  // Opens the event form laid out from this offering (the shell holds the form).
+  onCreateEvent?: () => void;
 }
 
-export const OfferingProfile: React.FC<OfferingProfileProps> = ({ offering, onClose, onUpdate, onEdit }) => {
+export const OfferingProfile: React.FC<OfferingProfileProps> = ({ offering, onClose, onUpdate, onEdit, onCreateEvent }) => {
     const { t } = useLanguage();
     const coin = useCoin();
   const { lightseed, myTrees, tendedTrees } = useSession();
@@ -187,6 +196,8 @@ export const OfferingProfile: React.FC<OfferingProfileProps> = ({ offering, onCl
       await setOfferingActive(offering.id, next);
       setActive(next);
       onUpdate?.({ offeringActive: next });
+      // The open lists and the home's banner hear it: a resting offering leaves them.
+      announce('pulses', offering.id, { offeringActive: next });
       notify(next ? '🌿 ' + t('offering_stands_again') : t('offering_rests'));
     } catch {
       showAlert('err_offering_change');
@@ -206,7 +217,83 @@ export const OfferingProfile: React.FC<OfferingProfileProps> = ({ offering, onCl
     hash: offering.hash,
   };
 
+  // The author's hand alone, and never from an offering taken back or declined.
+  const mayHostEvent = !!onCreateEvent && canHostOfferingEvent({ ...offering, offeringStatus: status ?? undefined }, uid);
+  const words = offering.content || offering.body;
+
   const sections: BeingSection[] = [
+    {
+      key: 'details', label: t('details'), icon: <Icons.Info />, render: () => (
+        <div>
+          <SectionTitle title={t('offering_details')} sub={t('offering_details_sub')} />
+          {/* Every picture, seen whole — the frame follows the picture, as on an event. */}
+          <PictureGallery images={pictures} alt={offering.title} className="mb-6" fit="contain" eager />
+          <div className="mb-6 grid gap-4 rounded-2xl border border-slate-100 bg-slate-50 p-4 sm:grid-cols-2 dark:bg-slate-900 dark:border-slate-800">
+            <div>
+              <Caption>{t('offer_suggested')}</Caption>
+              <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-700 dark:text-slate-200">
+                <span className="text-amber-500 [&>svg]:h-4 [&>svg]:w-4"><Icons.Sun /></span>
+                {formatLight(offering.offeringAppreciationLight || 0, coin)}
+                <span className="text-xs text-slate-400">{t('offer_after_receiving')}</span>
+              </p>
+              {suspended > 0 && (
+                <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                  {say('light_waiting', { light: formatLight(suspended, coin), n: waiting })}
+                </p>
+              )}
+            </div>
+
+            {offering.authorName && (
+              <div>
+                <Caption>{t('offered_by')}</Caption>
+                <p className="mt-1 flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+                  {offering.authorPhoto
+                    ? <Picture src={offering.authorPhoto} alt="" className="h-6 w-6 rounded-full object-cover" referrerPolicy="no-referrer" />
+                    : <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 [&>svg]:h-3.5 [&>svg]:w-3.5 dark:bg-emerald-950/40 dark:text-emerald-300"><Icons.Tree /></span>}
+                  {offering.authorName}
+                </p>
+              </div>
+            )}
+
+            {offering.offeringBedName && (
+              <div>
+                <Caption>{t('offering_bed_label')}</Caption>
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-700 dark:text-slate-200">
+                  <span className="text-indigo-400 [&>svg]:h-4 [&>svg]:w-4"><Icons.Moon /></span>
+                  {offering.offeringBedName}
+                </p>
+              </div>
+            )}
+
+            {offering.offeringUrl && (
+              <div className="min-w-0">
+                <Caption>{t('more_detail')}</Caption>
+                <OutwardLink href={offering.offeringUrl}
+                  className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+                  <span className="[&>svg]:h-3.5 [&>svg]:w-3.5"><Icons.Globe /></span>
+                  <span className="truncate">{linkLabel(offering.offeringUrl)}</span>
+                </OutwardLink>
+              </div>
+            )}
+          </div>
+
+          {/* The offering's own words, in an event's voice. */}
+          {words && (
+            <p dir="auto" className="whitespace-pre-wrap font-serif text-lg leading-relaxed text-slate-600 dark:text-slate-300">{words}</p>
+          )}
+
+          {isAuthor && (
+            <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{active ? t('offering_standing') : t('offering_resting')}</p>
+                <p className="text-xs text-slate-500">{active ? t('offering_standing_note') : t('offering_resting_note')}</p>
+              </div>
+              <Switch on={active} onChange={() => toggleActive()} disabled={busy} />
+            </div>
+          )}
+        </div>
+      ),
+    },
     {
       key: 'lifecycle', label: t('lifecycle'), icon: <Icons.Leaf />, render: () => (
         <ChainTree
@@ -216,77 +303,6 @@ export const OfferingProfile: React.FC<OfferingProfileProps> = ({ offering, onCl
           emptyText={t('offering_lifecycle_empty')}
           root={chainRoot}
         />
-      ),
-    },
-    {
-      key: 'details', label: t('details'), icon: <Icons.Info />, render: () => (
-        <div className="space-y-4 rounded-2xl border border-slate-100 bg-white p-6 dark:bg-slate-900 dark:border-slate-800">
-          {/* Several pictures: the gallery (the hero already wears the first). */}
-          {pictures.length > 1 && <PictureGallery images={pictures} alt={offering.title} className="h-64" />}
-          {(offering.content || offering.body) && (
-            <div>
-              <Caption>{t('the_offering')}</Caption>
-              <p dir="auto" className="mt-1 whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300">{offering.content || offering.body}</p>
-            </div>
-          )}
-
-          <div>
-            <Caption>{t('offer_suggested')}</Caption>
-            <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-700 dark:text-slate-200">
-              <span className="text-amber-500 [&>svg]:h-4 [&>svg]:w-4"><Icons.Sun /></span>
-              {formatLight(offering.offeringAppreciationLight || 0, coin)}
-              <span className="text-xs text-slate-400">{t('offer_after_receiving')}</span>
-            </p>
-            {suspended > 0 && (
-              <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
-                {say('light_waiting', { light: formatLight(suspended, coin), n: waiting })}
-              </p>
-            )}
-          </div>
-
-          {offering.offeringBedName && (
-            <div>
-              <Caption>{t('offering_bed_label')}</Caption>
-              <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-700 dark:text-slate-200">
-                <span className="text-indigo-400 [&>svg]:h-4 [&>svg]:w-4"><Icons.Moon /></span>
-                {offering.offeringBedName}
-              </p>
-            </div>
-          )}
-
-          {offering.offeringUrl && (
-            <div>
-              <Caption>{t('more_detail')}</Caption>
-              <OutwardLink href={offering.offeringUrl}
-                className="mt-1 inline-flex max-w-full items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition-colors hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
-                <span className="[&>svg]:h-3.5 [&>svg]:w-3.5"><Icons.Globe /></span>
-                <span className="truncate">{linkLabel(offering.offeringUrl)}</span>
-              </OutwardLink>
-            </div>
-          )}
-
-          {offering.authorName && (
-            <div>
-              <Caption>{t('offered_by')}</Caption>
-              <p className="mt-1 flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
-                {offering.authorPhoto
-                  ? <Picture src={offering.authorPhoto} alt="" className="h-6 w-6 rounded-full object-cover" referrerPolicy="no-referrer" />
-                  : <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 [&>svg]:h-3.5 [&>svg]:w-3.5 dark:bg-emerald-950/40 dark:text-emerald-300"><Icons.Tree /></span>}
-                {offering.authorName}
-              </p>
-            </div>
-          )}
-
-          {isAuthor && (
-            <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{active ? t('offering_standing') : t('offering_resting')}</p>
-                <p className="text-xs text-slate-500">{active ? t('offering_standing_note') : t('offering_resting_note')}</p>
-              </div>
-              <Switch on={active} onChange={() => toggleActive()} disabled={busy} />
-            </div>
-          )}
-        </div>
       ),
     },
   ];
@@ -299,6 +315,13 @@ export const OfferingProfile: React.FC<OfferingProfileProps> = ({ offering, onCl
       backLabel={t('back_forest')}
       hero={{
         imageUrl: img,
+        // The author's hand: hold this offering as a gathering (the event form, laid out from it).
+        actions: mayHostEvent ? (
+          <button type="button" onClick={onCreateEvent} title={t('offering_create_event_title')} aria-label={t('offering_create_event_title')}
+            className="flex items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-2 text-xs font-bold text-white shadow-sm transition-colors hover:bg-white/25 dark:bg-slate-900/10">
+            <Icons.Plus size={16} /> <span>{t('create_event')}</span>
+          </button>
+        ) : undefined,
         avatar: (
           <div className="relative">
             {img
@@ -310,6 +333,10 @@ export const OfferingProfile: React.FC<OfferingProfileProps> = ({ offering, onCl
         subtitle: <p className="mt-1 text-sm text-white/60">{isBed ? t('offering_bed_trust') : isProduct ? t('offering_product_trust') : t('offering_service_trust')}</p>,
         chips: (
           <>
+            {/* Share + QR ride beside the name, exactly like an event's. */}
+            <SharePill lid={offering.lid} name={offering.title} title={t('share_this_offering')} />
+            <BeingQr lid={offering.lid} name={offering.title} savedHref={offering.qr?.href} canMint={isAuthor}
+              onMint={(href) => mintBeingQr('pulses', offering.id, href)} className="h-7 w-7 bg-white/15 text-white hover:bg-white/25 dark:bg-slate-900/15" />
             <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white" style={{ backgroundColor: HEART }}>
               {isBed ? t('offering_kind_bed') : isProduct ? t('offering_kind_product') : t('offering_kind_service')}
             </span>
@@ -327,8 +354,6 @@ export const OfferingProfile: React.FC<OfferingProfileProps> = ({ offering, onCl
                 <span className="[&>svg]:h-3 [&>svg]:w-3"><Icons.Pencil /></span> {t('edit')}
               </button>
             )}
-            <BeingQr lid={offering.lid} name={offering.title} savedHref={offering.qr?.href} canMint={isAuthor}
-              onMint={(href) => mintBeingQr('pulses', offering.id, href)} className="text-white/70" />
             <LoveButton collection="pulses" id={offering.id} initialCount={offering.loveCount || 0} className="rounded-full bg-white/15 px-2 py-0.5 text-white hover:bg-white/25 dark:bg-slate-900/15" />
           </>
         ),

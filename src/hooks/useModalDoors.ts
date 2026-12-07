@@ -32,7 +32,13 @@ export function useModalDoors() {
   const openVisionGrowth = (vision: Vision) => { setPulseTargetVision(vision); setPulseTargetTree(null); setShowPulseModal(true); };
   const closePulseModal = () => { setShowPulseModal(false); setPulseTargetTree(null); setPulseTargetVision(null); };
 
-  const [showEventModal, setShowEventModal] = useState(false);
+  const [showEventModal, setShowEventModalRaw] = useState(false);
+  // AN EVENT FROM AN OFFERING (ring 2026-12-08; domain/offeringEvent): the offering the event
+  // form was opened from, when it was — the form is laid out with its words and pictures.
+  // Closing the form, or opening it anywhere else, forgets the offering.
+  const [eventFromOffering, setEventFromOffering] = useState<Pulse | null>(null);
+  const setShowEventModal = (open: boolean) => { setEventFromOffering(null); setShowEventModalRaw(open); };
+  const openEventFromOffering = (offering: Pulse) => { setEventFromOffering(offering); setShowEventModalRaw(true); };
   const [showOfferModal, setShowOfferModal] = useState(false);
   // The offering of care (ring 2026-09-06): the being the offer form is pointed at, when it is.
   const [offerTo, setOfferTo] = useState<OfferedTo | null>(null);
@@ -73,7 +79,7 @@ export function useModalDoors() {
     showAuthModal, setShowAuthModal,
     showPlantModal, setShowPlantModal, plantInit, openPlant,
     showPulseModal, setShowPulseModal, pulseTargetTree, pulseTargetVision, openPulseModal, openVisionGrowth, closePulseModal,
-    showEventModal, setShowEventModal,
+    showEventModal, setShowEventModal, eventFromOffering, openEventFromOffering,
     showOfferModal, setShowOfferModal, offerTo, openOffer, closeOffer,
     editingOffering, setEditingOffering,
     showVisionModal, setShowVisionModal, visionGroundTree, openVisionFromTree,

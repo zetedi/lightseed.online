@@ -6877,3 +6877,77 @@ the film keeps 16:9 at half the row. A swipe steps the quotes and not the films:
 player belongs to the player. The videos stand only where the quote carousel stands (signed
 out, or signed in with no events); a custom landing does not show them. Nothing here is
 deployed.
+
+### 2026-12-08 — An offering stands on the home, and may be held as a gathering
+
+WHAT WAS ASKED. Zoltán: a share button on offerings, the same way as on events; a details page
+for an offering as an event has, with the description and the images; a card with the offerings
+on the hero, similar to the events'; and that an event can be created from an offering.
+
+WHAT CHANGED. The share pill an event wears beside its name became one component
+(`components/ui/SharePill`) and the offering's face wears it too: the being door `/b/<lid>`,
+through the device's share sheet where there is one, copied where there is not. The door
+already opened an offering on both soils, and the share card already read a public pulse; on a
+custom-landing face a shared offering now opens its own face where it opened the generic pulse
+view.
+
+An offering's face opens on its DETAILS, laid out as an event's: every picture in the gallery,
+seen whole; what is asked after receiving, by whom it is offered, its bed and its door; then its
+own words in the event's voice. Before, it opened on the lifecycle tree, and the gallery stood
+only where there were two pictures or more. The lifecycle is the second section.
+
+The signed-in home carries a second banner beneath the events', in the same frame (the events'
+frame, lifted out unchanged as `components/app/HeroBanner`) with a card that is the event
+card's sibling (`components/offerings/OfferingCard`: what is offered, the offerer's face, the
+loves, the suggested appreciation). `hooks/useHeroOfferings` reads the first page of the feed
+the Offerings tab reads and `domain/offeringEvent` `offeringsOnHero` keeps the LISTINGS that
+stand. An offering made to a being is left out: it is addressed to one tree or vision and
+waits on its leaf, and the home shows what a visitor could take up. The levels a broad feed
+asks for are now said once (`domain/pulseVisibility` `feedLevels`); the events' scope and the
+pulses, offerings and reaches tabs read that sentence, where the tabs kept a hand-copy.
+
+The offering's author may open the event form from its face. `eventSeedOf` lays the form out
+with the offering's title, words, pictures and door, at the offering's own level where the
+event's place offers it and private otherwise; every field stays free. The event is born by
+the ordinary birth and opens where the offering stood. An offering withdrawn or declined
+offers no such hand; a paused one may be prepared for, an accepted one may be held.
+
+A birth now whispers: a new event announces `events` and a new offering `pulses` (id-less, so
+a refetch and never a prune), and pausing an offering announces its patch — so the home's
+banners and the open lists follow without a reload.
+
+Plain contract. Guaranteed (`tests/offeringEvent.test.ts`, `tests/pulseVisibility.test.ts`;
+the gate green at 1521 tests; the independent application builds): the home shows only
+offering pulses that are not paused and not made to a being, to a signed-in reader, read at
+the levels the Offerings tab reads; only the offering's author is offered the event form,
+never from an offering withdrawn or declined; the form's level is never wider than the
+offering's unless the hand widens it; the door carried is a web door in the form the event's
+own law stores. Both soils: the banner reads through `fetchOfferingPulses` and the event is
+born through `createEvent`, hands both soils already had; no rule, migration, command, index
+or field was added, and neither soil knows the feature by name.
+
+Walked in a browser, read-only, on the origin's live data in Zoltán's own session (see the
+finding below): the home with both banners at desktop width and in a 371 px frame with no sideways
+scroll; an offering opened from its card onto its details, the picture whole; the share pill
+and the Create Event pill on its face; the event form laid out with the offering's title and
+picture at Public. Nothing was created, shared, loved or paused.
+
+Not guaranteed, not walked: the birth of an event from the form, the newborn opening, and the
+toast; the share sheet and the copied link; a paused offering leaving the banner; a reader who
+is not the author; a custom-landing face; the dark theme and a right-to-left tongue; the
+independent node in a browser. THE RELATION IS NOT RECORDED: the event does not name its
+offering and the offering does not name its events, so neither face can show the other. If it
+should be remembered it is a link (LIN: where a relation is kept, it is an entity), minted on
+both soils with its own law — a ring of its own, not a field slipped onto the event.
+
+Named and not mended. THE OFFLINE FOREST IS NOT OFFLINE: `npm run devui` starts the emulators,
+but `VITE_USE_EMULATORS` never reaches the page — `getEnv` reads the build's static list
+(`vite.config.ts` `clientEnv`, which does not carry it) and then `import.meta.env` through an
+alias Vite does not fill — so the shell binds to PRODUCTION Firestore and Auth under whatever
+session the browser holds. Found on this walk, older than this ring; the walk was kept
+read-only because of it. The home's two cards (Home, Forest) now stand below two banners: on
+a laptop screen they begin under the fold when a place has both events and offerings. An
+offering with no suggested appreciation reads "0 light" in its details (as it did). The
+Offerings tab still draws the general pulse card at every density; the new card stands on the
+home alone. The tree's own share button keeps its hand-written copy (its older `?tree=` door).
+Nothing here is deployed.

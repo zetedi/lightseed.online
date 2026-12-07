@@ -33,7 +33,7 @@ export const LoveButton = ({
     inline?: boolean;            // render a <span role=button> (nests inside a clickable card)
     // WHAT is loved, as a KEY (never a word): the whole label is one key per kind, because a
     // sentence assembled from an English verb and a translated noun is a sentence in no language.
-    noun?: 'love_this' | 'love_this_event' | 'love_this_reach';
+    noun?: 'love_this' | 'love_this_event' | 'love_this_offering' | 'love_this_reach';
 }) => {
     const { lightseed } = useSession();
     const { t } = useLanguage();

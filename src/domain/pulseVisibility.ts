@@ -103,11 +103,18 @@ export function eventFeedScope(
   viewer: Viewer,
   host: { reflectsPublic?: boolean | null; strictScope?: boolean | null },
 ): { levels: PulseVisibility[]; anchorUid: string | undefined } {
-  const reflects = reflectsInstancePublic(host.reflectsPublic);
   return {
-    levels: reflects ? queryableLevels({}) : queryableLevels(viewer),
+    levels: feedLevels(viewer, host),
     anchorUid: ownMergeUid(viewer.uid, host),
   };
+}
+
+// THE LEVELS A BROAD FEED ASKS FOR, said once (ring 2026-12-08): a reflecting place requests
+// PUBLIC only — reflection must never carry another place's node-visible records — and a scoped
+// place the viewer's ordinary readable levels. The events' scope above, the pulses, offerings and
+// reaches tabs (hooks/useForestFeed) and the home's offerings (hooks/useHeroOfferings) read it here.
+export function feedLevels(viewer: Viewer, host: { reflectsPublic?: boolean | null }): PulseVisibility[] {
+  return reflectsInstancePublic(host.reflectsPublic) ? queryableLevels({}) : queryableLevels(viewer);
 }
 
 // THE HOST'S EVENTS ARE THE PLACE'S (ring 2026-09-07). A community that IS a domain's host

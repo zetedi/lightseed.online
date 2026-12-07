@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { canView, queryableLevels, mergeAuthored, pulseScope, eventFeedScope, eventsOnView, ownMergeUid, domainWideLevels, placeOfRecordDomain, memberEventsPlace, eventBirthScope, mergeMemberEvents, canAdoptEvent, eventEditScope } from '../src/domain/pulseVisibility';
+import { canView, queryableLevels, mergeAuthored, pulseScope, eventFeedScope, feedLevels, eventsOnView, ownMergeUid, domainWideLevels, placeOfRecordDomain, memberEventsPlace, eventBirthScope, mergeMemberEvents, canAdoptEvent, eventEditScope } from '../src/domain/pulseVisibility';
 
 describe('members-only events on a face (ring 2026-09-21)', () => {
   const stamp = (ms: number) => ({ toMillis: () => ms });
@@ -165,6 +165,23 @@ describe('eventFeedScope — the one sentence both event surfaces speak', () => 
     const { levels, anchorUid } = eventFeedScope({}, { reflectsPublic: false });
     expect(levels).toEqual(['public']);
     expect(anchorUid).toBeUndefined();
+  });
+});
+
+describe('feedLevels — what a broad feed asks for, said once (ring 2026-12-08)', () => {
+  it('a reflecting place asks for public only, whoever looks', () => {
+    expect(feedLevels({ uid: 'zoltan' }, { reflectsPublic: true })).toEqual(['public']);
+    expect(feedLevels({ uid: 'staff', isStaff: true }, { reflectsPublic: true })).toEqual(['public']);
+  });
+  it('a scoped place asks for the viewer\'s ordinary readable levels', () => {
+    expect(feedLevels({}, { reflectsPublic: false })).toEqual(['public']);
+    expect(feedLevels({ uid: 'zoltan' }, {})).toEqual(['public', 'node']); // absent flag = scoped
+    expect(feedLevels({ uid: 'staff', isStaff: true }, {})).toEqual(['public', 'node', 'community', 'circle']);
+  });
+  it('is the sentence the events\' scope speaks', () => {
+    for (const host of [{ reflectsPublic: true }, { reflectsPublic: false }, {}]) {
+      expect(eventFeedScope({ uid: 'zoltan' }, host).levels).toEqual(feedLevels({ uid: 'zoltan' }, host));
+    }
   });
 });
 

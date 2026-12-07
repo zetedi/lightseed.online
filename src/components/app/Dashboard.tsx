@@ -1,5 +1,5 @@
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useSession } from '../../contexts/SessionContext';
 import { getNetworkStats, getLightHousesByDomain, getAllLightHouses, getRootedTrees } from '@backend';
@@ -8,14 +8,14 @@ import { headerSurface } from '../../domain/themeSurface';
 import { treeCoordinates } from '../../domain/views/forest';
 import { PlantCTA } from './PlantCTA';
 import { Icons } from '../ui/Icons';
-import { ScrollChevrons } from '../ui/ScrollChevrons';
 import { QuoteCarousel } from './QuoteCarousel';
 import { VideoCarousel } from './VideoCarousel';
 import { featuredVideosOf } from '../../domain/featuredVideo';
 import { quotesFor } from '../../content/quotes';
-import { useScrollEdges } from '../../hooks/useScrollEdges';
 import { MiniForestMap, type MapPoint } from '../forest/MiniForestMap';
 import { EventCard } from '../event/EventCard';
+import { OfferingCard } from '../offerings/OfferingCard';
+import { HeroBanner } from './HeroBanner';
 import { fetchMyRays } from '@backend/light';
 import { formatLight } from '../../domain/light';
 import { useCoin } from '../../hooks/useCoin';
@@ -33,6 +33,9 @@ export interface DashboardProps {
     hostCommunity?: Community | null;
     events?: Pulse[];
     onViewEvent?: (event: Pulse) => void;
+    // The offerings standing at this place (hooks/useHeroOfferings), and the door to one.
+    offerings?: Pulse[];
+    onViewOffering?: (offering: Pulse) => void;
     onViewCommunity?: (community: Community) => void;
     onSetTab: (tab: string) => void;
     onPlant: () => void;
@@ -45,7 +48,7 @@ export interface DashboardProps {
 
 
 
-export const Dashboard = ({ stats, hostCommunity, events, onViewEvent, onViewCommunity, onSetTab, onPlant, onLogin, theme, isDark = false }: DashboardProps) => {
+export const Dashboard = ({ stats, hostCommunity, events, onViewEvent, offerings, onViewOffering, onViewCommunity, onSetTab, onPlant, onLogin, theme, isDark = false }: DashboardProps) => {
     // Themed domains colour the planting CTAs from Appearance (hub default stays emerald).
     const ctaPrimary = theme?.primary || '#059669';
     // The events banner wears the HEADER's actual surface — light where the header is
@@ -79,7 +82,6 @@ export const Dashboard = ({ stats, hostCommunity, events, onViewEvent, onViewCom
             .catch(() => {});
         return () => { alive = false; };
     }, [lightseed?.uid, coin]);
-    const eventsScrollRef = useRef<HTMLDivElement>(null);
     // The event card's community door. Events are fetched BY DOMAIN, and older event pulses
     // carry no communityId — those belong to the domain's home, the host community, so the
     // door falls back to it rather than vanishing. With an id: the host opens from the doc in
@@ -87,15 +89,8 @@ export const Dashboard = ({ stats, hostCommunity, events, onViewEvent, onViewCom
     // The face on the card is the EVENT'S OWN community (hooks/useEventCommunity, ring
     // 2026-09-16); the host is only a hint the card wears when the event is its own.
     const eventCommunityFace = (): Community | null => hostCommunity ?? null;
-    // (The card owns its own countdown + participant read now — see components/EventCard.)
-    // Fade only the side(s) that hide a card — the same source the nav arrows read, so a fade
-    // shows exactly where an arrow does (and neither when everything fits).
-    const { canPrev: evPrev, canNext: evNext } = useScrollEdges(eventsScrollRef, 'x');
-    const eventsMask = evPrev && evNext
-        ? 'linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent)'
-        : evPrev ? 'linear-gradient(to right, transparent, #000 2rem)'
-        : evNext ? 'linear-gradient(to right, #000 calc(100% - 2rem), transparent)'
-        : undefined;
+    // (The card owns its own countdown + participant read now — see components/EventCard; the
+    // banner's frame, its edge fades and its arrows are HeroBanner's.)
     const [networkStats, setNetworkStats] = useState({ trees: 0, pulses: 0, visions: 0 });
 
     // The Forest card shows a live mini-map of just the node's lighthouses + the mother trees they
@@ -168,45 +163,39 @@ export const Dashboard = ({ stats, hostCommunity, events, onViewEvent, onViewCom
             ) : <QuoteCarousel quotes={carouselQuotes} />)}
 
             {/* Events banner — logged-in only. Full width (home card → plant card), half a card
-                tall. A distorted node/community hero, a living leaf texture, and an oversized
-                EVENTS wordmark running behind the cards. Looks special with or without a hero. */}
+                tall: the place's coming gatherings, each a card (HeroBanner holds the frame). */}
             {lightseed && events && events.length > 0 && (
-                // Outer wrapper does NOT clip, so the nav arrows can overhang the banner's border;
-                // the inner banner keeps overflow-hidden for its rounded corners + wordmark wash.
-                <div className="relative w-full">
-                {/* The header-colour fill stays (the appearance setting), framed by ONLY the
-                    amber border — the old amber GLOW shadow is gone (that faint shadow, half
-                    hidden by the box's own edge, was the "white strip over the event shadow"). */}
-                <div className="relative w-full overflow-hidden rounded-2xl h-80 md:h-96 border border-amber-300/70"
-                     style={{ backgroundColor: banner.background }}>
-                    {/* Cards float over the wash, under an explicit Events label. */}
-                    <div className="relative z-10 flex h-full flex-col px-4 py-3">
-                        <div className="mb-2 flex items-baseline gap-2">
-                            <span className="text-sm sm:text-lg font-bold uppercase tracking-widest" style={{ color: banner.text }}>{t('events')}</span>
-                            <span className="truncate text-[11px]" style={{ color: banner.muted }}>{t('events_sub')}</span>
-                        </div>
-                        {/* A half-seen card at a scrollable edge dissolves into the wash rather than
-                            being hard-cut — but only on the side that actually hides a card. The
-                            vertical padding gives each card's drop-shadow room to breathe instead of
-                            being clipped by the scroller's edge. */}
-                        <div ref={eventsScrollRef} className="scroll-hide-bar flex flex-1 items-stretch gap-7 overflow-x-auto py-3"
-                             style={{ maskImage: eventsMask, WebkitMaskImage: eventsMask }}>
-                        {events.map(ev => (
-                            <EventCard
-                                key={ev.id}
-                                event={ev}
-                                onOpen={() => onViewEvent?.(ev)}
-                                community={eventCommunityFace()}
-                                onOpenCommunity={onViewCommunity ? (c) => onViewCommunity(c) : undefined}
-                                className="w-48 shrink-0 md:w-60"
-                                isDark={isDark}
-                            />
-                        ))}
-                        </div>
-                    </div>
-                </div>
-                <ScrollChevrons scrollRef={eventsScrollRef} axis="x" />
-                </div>
+                <HeroBanner title={t('events')} sub={t('events_sub')} surface={banner}>
+                    {events.map(ev => (
+                        <EventCard
+                            key={ev.id}
+                            event={ev}
+                            onOpen={() => onViewEvent?.(ev)}
+                            community={eventCommunityFace()}
+                            onOpenCommunity={onViewCommunity ? (c) => onViewCommunity(c) : undefined}
+                            className="w-48 shrink-0 md:w-60"
+                            isDark={isDark}
+                        />
+                    ))}
+                </HeroBanner>
+            )}
+
+            {/* Offerings banner (ring 2026-12-08) — logged-in only, the events banner's sibling
+                beneath it: the listings standing at this place (domain/offeringEvent
+                offeringsOnHero), each a card that opens the offering's own face. With none
+                standing, nothing is drawn. */}
+            {lightseed && offerings && offerings.length > 0 && (
+                <HeroBanner title={t('offerings')} sub={t('offerings_sub')} surface={banner}>
+                    {offerings.map(o => (
+                        <OfferingCard
+                            key={o.id}
+                            offering={o}
+                            onOpen={() => onViewOffering?.(o)}
+                            className="w-48 shrink-0 md:w-60"
+                            isDark={isDark}
+                        />
+                    ))}
+                </HeroBanner>
             )}
 
             <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:gap-8">

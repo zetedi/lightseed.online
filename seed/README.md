@@ -1718,6 +1718,19 @@ The disposable Docker test also exercises formation and repeat gathering through
 authenticated API, then restart and database restore. Browser controls and original-app
 integration remain unfinished.
 
+### An offering on the home, and an event from an offering (the shell, 2026-12-08)
+
+Nothing was added to this node for it, and nothing needed to be. The home's offerings banner
+reads `GET /v1/pulses` through the hand the Offerings tab already uses (`fetchOfferingPulses`:
+type `offering`, the place's domain), and the row policy alone decides what the reader sees;
+the shared law (`domain/offeringEvent` `offeringsOnHero`) then keeps the listings that stand.
+An event made from an offering is born through the document door exactly as any standalone
+event is (`createEvent` → `POST /v1/docs/command`, the rule of migration 051): the form is
+laid out in the browser from the offering's words, pictures and door, and the record that
+arrives carries no trace of the offering. The share pill is the being door (`/b/<lid>`,
+migration 049 and the face of migration 059). The application builds for this node with it
+(`npm run build:independent`); it has not been walked in a browser against a live node.
+
 ### Portable-name lookup (migration 049)
 
 `GET /v1/beings?lid=<UUIDv7>` resolves a local visible being to

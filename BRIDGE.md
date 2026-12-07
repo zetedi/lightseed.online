@@ -97,6 +97,12 @@ What a being LOOKS like: `src/components/sections/BeingProfile.tsx` + `src/compo
   lineage says is `src/domain/eventLineage.ts` (root, generation, refinement, reach;
   `tests/eventLineage.test.ts`). The Duplicate pill on `EventProfile` and the copy icon in
   `EventsSection` open the copy's edit form at once; the About section shows the lineage strip.
+- **An event from an offering** (ring 2026-12-08): `src/domain/offeringEvent.ts` — whose hand
+  (`canHostOfferingEvent`: the offering's author, never from one withdrawn or declined), what the
+  form starts from (`eventSeedOf`), and which offerings the home shows (`offeringsOnHero`);
+  `tests/offeringEvent.test.ts`. The Create Event pill on `OfferingProfile` opens `EventModal`
+  with its `seed` (`useModalDoors` `openEventFromOffering`; the birth in `AppOverlays` is the
+  ordinary `createEvent`, and the newborn event opens). No lineage: no link, no field.
 - **The event circle:** `src/domain/eventCircle.ts` (law) ↔ `functions/src/eventCircle.ts`
   (mirror, `tests/eventCircle.test.ts`) ↔ `functions/src/circles.ts` (`formCircleFromEvent`, the
   one hand: form at the root, gather thereafter). The panel lives under the event's

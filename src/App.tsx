@@ -43,6 +43,7 @@ import { useHostNode } from './hooks/useHostNode';
 import { useDoorArrivals } from './hooks/useDoorArrivals';
 import { useCarrying } from './hooks/useCarrying';
 import { useHeroEvents } from './hooks/useHeroEvents';
+import { useHeroOfferings } from './hooks/useHeroOfferings';
 import { usePathwayInput } from './hooks/usePathwayInput';
 import { setActiveCoin } from './hooks/useCoin';
 import { useHostStanding } from './hooks/useHostStanding';
@@ -90,6 +91,7 @@ import { MainContent, type OfferingsSub } from './components/app/MainContent';
 // Detail overlays and modals are code-split: each becomes its own chunk that loads only when
 // first shown, so the initial bundle no longer ships them on first paint.
 const EventProfile = lazy(() => import('./components/event/EventProfile').then(m => ({ default: m.EventProfile })));
+const OfferingProfile = lazy(() => import('./components/offerings/OfferingProfile').then(m => ({ default: m.OfferingProfile })));
 const PulseDetail = lazy(() => import('./components/pulse/PulseDetail').then(m => ({ default: m.PulseDetail })));
 const AuthModal = lazy(() => import('./components/modals/AuthModal').then(m => ({ default: m.AuthModal })));
 const DataModelCrystal = lazy(() => import('./components/about/DataModelCrystal').then(m => ({ default: m.DataModelCrystal })));
@@ -208,6 +210,8 @@ const AppContent = () => {
     }, [tab]);
 
     const dashboardEvents = useHeroEvents({ hostCommunityResolved, authLoading, lightseed, isSuperAdmin, isAdmin, activeCommunity, activeDataDomain, memberEventsOf });
+    // The offerings standing at this place, for the home's second banner (ring 2026-12-08).
+    const dashboardOfferings = useHeroOfferings({ hostCommunityResolved, authLoading, lightseed, isSuperAdmin, isAdmin, activeCommunity, activeDataDomain });
 
     // Browser back closes overlays LAYER BY LAYER instead of leaving the app. Ordered base-first;
     // the last open layer is topmost (closed first on Back). See useHistoryLayers.
@@ -537,6 +541,16 @@ const AppContent = () => {
                                         hostStrictScope={activeCommunity?.strictScope}
                                     />
                                 </div>
+                            ) : selectedPulse.type === 'offering' ? (
+                                // A shared offering's door (/b/<lid>) opens its own face here too, read-only:
+                                // the landing holds no edit or event form.
+                                <div className="min-h-screen bg-slate-50 dark:bg-slate-900">
+                                    <OfferingProfile
+                                        offering={selectedPulse}
+                                        onClose={() => setSelectedPulse(null)}
+                                        onUpdate={(u) => setSelectedPulse(prev => prev ? { ...prev, ...u } : prev)}
+                                    />
+                                </div>
                             ) : (
                                 <PulseDetail pulse={selectedPulse} activeTree={activeTree} onClose={() => setSelectedPulse(null)} backLabel={selectedTree && selectedPulse.lifetreeId === selectedTree.id ? t('back_to_name').replace('{name}', selectedTree.name) : t('back')} />
                             )}
@@ -718,6 +732,7 @@ const AppContent = () => {
                         onRejectAlignment={onRejectAlignment}
                         search={{ term: searchTerm, setTerm: setSearchTerm, suggestions: searchSuggestions }}
                         events={{ ordered: orderedEvents, orderedDashboard: orderedDashboardEvents, showPast: showPastEvents, togglePast: () => { setEventsNowMs(Date.now()); setShowPastEvents(v => !v); } }}
+                        heroOfferings={dashboardOfferings}
                         offeringsSub={offeringsSub} setOfferingsSub={setOfferingsSub}
                         guardedTreeIds={guardedTreeIds}
                         handleDeleteTree={handleDeleteTree}

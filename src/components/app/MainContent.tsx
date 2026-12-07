@@ -71,6 +71,8 @@ export const MainContent: React.FC<{
   onRejectAlignment: (id: string) => Promise<void>;
   search: { term: string; setTerm: (term: string) => void; suggestions: string[] };
   events: { ordered: Pulse[]; orderedDashboard: Pulse[]; showPast: boolean; togglePast: () => void };
+  // The offerings standing at this place, for the home's banner (hooks/useHeroOfferings).
+  heroOfferings: Pulse[];
   offeringsSub: OfferingsSub;
   setOfferingsSub: (sub: OfferingsSub) => void;
   guardedTreeIds: Set<string>;
@@ -81,7 +83,7 @@ export const MainContent: React.FC<{
   openCareFromReaches: (id: string) => void;
 }> = ({
   tab, setTab, viewMode, setViewMode, beings, doors, host, config, theme, isDark, stats, feed, filteredData, filters,
-  resonance, observatory, alignmentCards, onAcceptAlignment, onRejectAlignment, search, events, offeringsSub, setOfferingsSub,
+  resonance, observatory, alignmentCards, onAcceptAlignment, onRejectAlignment, search, events, heroOfferings, offeringsSub, setOfferingsSub,
   guardedTreeIds, handleDeleteTree, handleQuickSnap, openReach, openTreeFromReaches, openCareFromReaches,
 }) => {
   const { t } = useLanguage();
@@ -107,6 +109,8 @@ export const MainContent: React.FC<{
           isDark={isDark}
           events={events.orderedDashboard}
           onViewEvent={(p: Pulse) => { void onViewPulseOrAlignment(p); }}
+          offerings={heroOfferings}
+          onViewOffering={(p: Pulse) => { void onViewPulseOrAlignment(p); }}
           onViewCommunity={setSelectedCommunity}
           onSetTab={setTab}
           onPlant={() => doors.openPlant()}

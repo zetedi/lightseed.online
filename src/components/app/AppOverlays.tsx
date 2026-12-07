@@ -10,7 +10,8 @@ import {
   setLightHouseVisibility, deleteLightHouse,
 } from '@backend';
 import { announce } from '../../services/refreshBus';
-import { canEditEvent, placeOfRecordDomain, eventBirthScope, type HostStanding, eventEditScope, canAdoptEvent } from '../../domain/pulseVisibility';
+import { canEditEvent, placeOfRecordDomain, eventBirthScope, type HostStanding, eventEditScope, canAdoptEvent, visibilitiesForScope } from '../../domain/pulseVisibility';
+import { eventSeedOf } from '../../domain/offeringEvent';
 import { readPhotoProvenance } from '../../utils/exif';
 import { Icons } from '../ui/Icons';
 import { notify } from '../ui/Toast';
@@ -225,15 +226,24 @@ export const AppOverlays: React.FC<{
           // A KEEPER's event is born IN the host community (ring 2026-09-21), so the form may
           // offer Members; a member's or a visitor's stays standalone (public / node / private).
           scope={eventBirthScope(hostStanding)}
+          // AN EVENT FROM AN OFFERING (ring 2026-12-08): opened from an offering's face, the form
+          // is laid out with its words, pictures and door (domain/offeringEvent eventSeedOf), its
+          // level fitted to what this place offers. The birth below is the ordinary one.
+          seed={doors.eventFromOffering ? eventSeedOf(doors.eventFromOffering, visibilitiesForScope(eventBirthScope(hostStanding))) : null}
           onCreate={async (data: Parameters<typeof createEvent>[0]) => {
+            const fromOffering = !!doors.eventFromOffering;
             // Stamped with the place of record — the host's canonical domain, not the
             // hostname of whichever door the hand stood at (domain/pulseVisibility).
-            await createEvent({
+            const born = await createEvent({
               ...data,
               domain: placeOfRecordDomain(place, window.location.hostname),
               ...(hostStanding.keeper && place ? { communityId: place.id } : {}),
             });
+            // The home's banner hears the birth (an id-less whisper: a refetch, never a prune).
+            announce('events');
             if (tab === 'events') loadContent(true);
+            // Born from an offering, the event opens where the offering stood.
+            if (fromOffering) { setSelectedPulse(born); notify(speak('offering_event_created')); }
           }}
         />
       )}
@@ -242,7 +252,7 @@ export const AppOverlays: React.FC<{
         <OfferModal
           to={doors.offerTo ?? undefined}
           onClose={doors.closeOffer}
-          onCreated={() => { if (tab === 'offerings') loadContent(true); }}
+          onCreated={() => { announce('pulses'); if (tab === 'offerings') loadContent(true); }}
         />
       )}
 

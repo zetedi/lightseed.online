@@ -997,6 +997,20 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   stand above the words. The field is plain data on the community record on both soils: no
   rule, migration or command knows it by name. The single `featuredVideo` of the first ring was
   never released and is gone from the code.
+- **An offering on the home, and an event from an offering** (ring 2026-12-08): the signed-in
+  home carries a second banner beneath the events' — the same frame (`components/app/HeroBanner`),
+  holding `OfferingCard`s. `hooks/useHeroOfferings` reads the first page of the feed the Offerings
+  tab reads, at the levels `domain/pulseVisibility` `feedLevels` names (the one sentence the
+  events' scope and the pulses, offerings and reaches tabs now share), and
+  `domain/offeringEvent` `offeringsOnHero` keeps the LISTINGS that stand: not paused, not made
+  to a being. An offering's face (`components/offerings/OfferingProfile`) opens on its details
+  laid out as an event's — every picture whole, what is asked and by whom, its own words — and
+  carries the share pill beside its name (`components/ui/SharePill`, the one the event wears:
+  the being door `/b/<lid>`). Its author may open the event form from it: `eventSeedOf` lays the
+  form out with the offering's title, words, pictures and door, at a level never wider than the
+  offering's own, and the event is then born by the ORDINARY birth (`createEvent`). Both soils
+  carry it through hands they already had (`fetchOfferingPulses`, `createEvent`): no rule,
+  migration, command or field is new, and nothing records that an event came from an offering.
 
 ## Known debts (kept honestly)
 

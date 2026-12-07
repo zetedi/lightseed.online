@@ -9,6 +9,7 @@ import { useSession } from '../../contexts/SessionContext';
 import type { Pulse, PulseVisibility } from '../../domain/pulse';
 import { webLinksOf } from '../../domain/webLink';
 import { spanProblem } from '../../domain/eventSpan';
+import type { EventSeed } from '../../domain/offeringEvent';
 import { WebLinksEditor, rowsOf } from '../ui/WebLinksEditor';
 import { speak } from '../../utils/translations';
 import { FieldLabel, TEXT_INPUT_SOFT, TEXT_AREA_SOFT } from '../ui/Field';
@@ -17,6 +18,9 @@ import { FieldLabel, TEXT_INPUT_SOFT, TEXT_AREA_SOFT } from '../ui/Field';
  * Plant a standalone event — anyone can, no community required. A community can later form
  * around it. On submit it becomes a pulse of type 'event' on the chain. Pass `event` to edit
  * an existing one (prefilled; authorship is preserved). `scope` drives the visibility options.
+ * Pass `seed` to lay a NEW event's form out with words and pictures it starts from (an event made
+ * from an offering, domain/offeringEvent): still a birth, every field free to change; the caller
+ * has already fitted the seed's visibility to this scope.
  */
 export const EventModal = ({
   lightseed,
@@ -25,6 +29,7 @@ export const EventModal = ({
   uploading,
   handleImageUpload,
   event = null,
+  seed = null,
   scope = 'node',
 }: {
   lightseed: any;
@@ -33,22 +38,23 @@ export const EventModal = ({
   uploading?: boolean;
   handleImageUpload: (file: File, path: string) => Promise<string>;
   event?: Pulse | null;
+  seed?: EventSeed | null;
   scope?: PulseScope;
 }) => {
   const { t } = useLanguage();
   const { personLid, publicName } = useSession();
   const isEdit = !!event;
-  const [title, setTitle] = useState(event?.title || '');
+  const [title, setTitle] = useState(event?.title || seed?.title || '');
   const [date, setDate] = useState(event?.eventDate || '');
   // THE SPAN (domain/eventSpan): a gathering that lasts days names its end beside its beginning.
   const [endDate, setEndDate] = useState(event?.eventEndDate || '');
   const [location, setLocation] = useState(event?.eventLocation || '');
   // The gathering's room, kept as text while typing; parsed (or cleared) on save.
   const [maxParticipants, setMaxParticipants] = useState(event?.eventMaxParticipants ? String(event.eventMaxParticipants) : '');
-  const [body, setBody] = useState(event?.content || event?.body || '');
-  const [visibility, setVisibility] = useState<PulseVisibility>((event?.visibility as PulseVisibility) || 'public');
-  const [imageUrls, setImageUrls] = useState<string[]>(event?.imageUrls?.length ? event.imageUrls : (event?.imageUrl ? [event.imageUrl] : []));
-  const [linkRows, setLinkRows] = useState(rowsOf(event?.webLinks));
+  const [body, setBody] = useState(event?.content || event?.body || seed?.body || '');
+  const [visibility, setVisibility] = useState<PulseVisibility>((event?.visibility as PulseVisibility) || seed?.visibility || 'public');
+  const [imageUrls, setImageUrls] = useState<string[]>(event?.imageUrls?.length ? event.imageUrls : (event?.imageUrl ? [event.imageUrl] : (seed?.imageUrls || [])));
+  const [linkRows, setLinkRows] = useState(rowsOf(event?.webLinks ?? seed?.webLinks));
   const [saving, setSaving] = useState(false);
 
   // Filed under the being who plants it. The old `events/{uid}/…` fell to storage.rules'

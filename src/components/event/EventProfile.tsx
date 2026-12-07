@@ -8,8 +8,8 @@ import { PlaceOfRecord } from '../ui/PlaceOfRecord';
 import { showsPlaceOfRecord } from '../../domain/communityDoor';
 import { announce } from '../../services/refreshBus';
 import { BeingQr } from '../ui/BeingQr';
+import { SharePill } from '../ui/SharePill';
 import { EditPill, DeletePill, DuplicatePill } from '../ui/HeroPills';
-import { beingPath } from '../../domain/beingLink';
 import { mintBeingQr } from '@backend/beings';
 import { Pulse, Lifetree, Community } from '../../types';
 import { Icons } from '../ui/Icons';
@@ -133,17 +133,6 @@ export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDu
     // see an empty box).
     const showPlace = showsPlaceOfRecord(isAdmin || isSuperAdmin, hostStrictScope);
 
-    // Share rides beside the name, exactly like the tree profile. The link is the being door
-    // (/b/<lid>) when the event carries its true name; older events fall back to the app root.
-    const [shared, setShared] = useState(false);
-    const handleShare = async () => {
-        const url = pulse.lid ? `${window.location.origin}${beingPath(pulse.lid)}` : window.location.origin;
-        try {
-            if (navigator.share) await navigator.share({ title: pulse.title, url });
-            else { await navigator.clipboard.writeText(url); setShared(true); setTimeout(() => setShared(false), 1500); }
-        } catch { /* user cancelled the share sheet */ }
-    };
-
     const sections: SectionItem[] = [
         { key: 'about', label: t('event_details'), icon: <Icons.Info /> },
         { key: 'participants', label: t('participants'), icon: <Icons.Users /> },
@@ -200,9 +189,7 @@ export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDu
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 justify-center sm:justify-start">
                             <h1 dir="auto" className="min-w-0 break-words text-2xl font-light tracking-wide md:text-3xl">{pulse.title}</h1>
                             {/* Share + QR ride beside the name, exactly like the tree profile. */}
-                            <button onClick={handleShare} title={t('share_this_event')} className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-bold text-white transition-colors hover:bg-white/25 dark:bg-slate-900/15">
-                                <Icons.Link /> <span>{shared ? t('copied') : t('share')}</span>
-                            </button>
+                            <SharePill lid={pulse.lid} name={pulse.title} title={t('share_this_event')} />
                             <BeingQr lid={pulse.lid} name={pulse.title} savedHref={pulse.qr?.href}
                                 canMint={isAuthor || isAdmin || isSuperAdmin}
                                 onMint={(href) => mintBeingQr('pulses', pulse.id, href)}

@@ -5,7 +5,7 @@ import {
   fetchAllLifetrees, fetchLifetrees, fetchPulses, fetchEventPulses, fetchOfferingPulses, fetchReachPulses, fetchVisions,
   getPendingAlignments, treesStandingIn, fetchMemberEvents,
 } from '@backend';
-import { queryableLevels, eventFeedScope, ownMergeUid, mergeMemberEvents } from '../domain/pulseVisibility';
+import { feedLevels as feedLevelsOf, eventFeedScope, ownMergeUid, mergeMemberEvents } from '../domain/pulseVisibility';
 import { dataDomainFor, reflectsInstancePublic } from '../domain/communityDoor';
 import { excludeBedTrees } from '../domain/bed';
 
@@ -81,9 +81,7 @@ export function useForestFeed(params: {
     const feedAnchorUid = ownMergeUid(lightseed?.uid, { reflectsPublic: hostReflectsPublic, strictScope: hostStrictScope });
     // A reflecting feed requests PUBLIC only. A scoped feed keeps the viewer's ordinary
     // readable levels; reflection must never carry another place's node-visible records.
-    const feedLevels = reflects
-      ? queryableLevels({})
-      : queryableLevels({ uid: lightseed?.uid, isStaff: isSuperAdmin || isAdmin });
+    const feedLevels = feedLevelsOf({ uid: lightseed?.uid, isStaff: isSuperAdmin || isAdmin }, { reflectsPublic: hostReflectsPublic });
     // Tree visibility levels this viewer may query (null = staff, no filter).
     const treeLevels: string[] | null = reflects
       ? ['public']

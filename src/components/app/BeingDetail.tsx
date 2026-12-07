@@ -152,6 +152,8 @@ export const BeingDetail: React.FC<{
         onClose={() => setSelectedPulse(null)}
         onUpdate={(u) => setSelectedPulse(prev => prev ? { ...prev, ...u } : prev)}
         onEdit={() => doors.setEditingOffering(selectedPulse)}
+        // The event form, laid out from this offering (AppOverlays holds the form and the birth).
+        onCreateEvent={() => doors.openEventFromOffering(selectedPulse)}
       />
     </div>
   );
