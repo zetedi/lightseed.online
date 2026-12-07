@@ -12,6 +12,7 @@ import { announce } from '../refreshBus';
 import { createBlock } from '../../utils/crypto';
 import { uuidv7 } from '../../utils/id';
 import { toBase62 } from '../../domain/lid62';
+import { HELD_FOR, gatheringsOf } from '../../domain/offeringEvent';
 import { type Pulse, type Decision, type DecisionMode, type ConsensusStance, type Position, votesRequired } from '../../types';
 import { DECISION_EPOCH_DOMAIN, decisionIdentity, decisionEnacted, decisionAuthoritative, decisionEpochSignaturePayload, verifiedDecisionSigners, decisionDeletable } from '../../domain/decision';
 import { signatureFromDoc } from '../../domain/covenant';
@@ -189,15 +190,30 @@ export const getEventLineage: typeof F.getEventLineage = async (event) => {
     const [parent, root, children] = await Promise.all([readEvent(event.descendsFromId), readEvent(event.lineageRootId), graphStore.linksTo(event.id, 'descends_from').then(l => l.length).catch(() => 0)]);
     return { parent, root, childCount: children };
 };
-const bornStandalone = async (root: 'EVENT' | 'OFFERING' | 'COMMUNITY_EVENT', payload: Record<string, unknown>) => {
+// THE TWO ENDS OF held_for, read for the faces: the edges are world-readable, each end by the
+// pulses' own law (one this reader may not see, or one that is gone, reads as nothing).
+export const getEventOffering: typeof F.getEventOffering = async (event) => {
+    for (const edge of await graphStore.linksFrom(event.id, HELD_FOR).catch(() => [])) {
+        const offering = await docGet<Pulse>('pulses', edge.to).catch(() => null);
+        if (offering && offering.type === 'offering') return offering;
+    }
+    return null;
+};
+export const getOfferingEvents: typeof F.getOfferingEvents = async (offering) => {
+    const edges = await graphStore.linksTo(offering.id, HELD_FOR).catch(() => []);
+    return gatheringsOf(await Promise.all(edges.slice(0, 48).map(edge => docGet<Pulse>('pulses', edge.from).catch(() => null))));
+};
+const bornStandalone = async (root: 'EVENT' | 'OFFERING' | 'COMMUNITY_EVENT', payload: Record<string, unknown>, heldFor?: string) => {
     const hash = await createBlock(root, payload, Date.now());
     const lid = uuidv7();
-    const born = await docCommand({ action: 'create', collection: 'pulses', data: { ...payload, lid, loveCount: 0, commentCount: 0, previousHash: root, hash, createdAt: serverTime() } });
+    const born = await docCommand({ action: 'create', collection: 'pulses', data: { ...payload, lid, loveCount: 0, commentCount: 0, previousHash: root, hash, createdAt: serverTime() }, ...(heldFor ? { heldFor } : {}) });
     return { id: born.id, lid, ...payload, loveCount: 0, commentCount: 0, previousHash: root, hash } as unknown as Pulse;
 };
-export const createEvent: typeof F.createEvent = async (data) => {
+// HELD FOR AN OFFERING (ring 2026-12-08, the link): with `heldFor` the node's birth hand mints the
+// held_for edge in the birth's own transaction (migration 072) — the origin's one batch.
+export const createEvent: typeof F.createEvent = async (data, opts = {}) => {
     const domain = normalizeDomain(data.domain || window.location.hostname);
-    return bornStandalone('EVENT', { ...data, type: 'event', domain, visibility: data.visibility || 'public' });
+    return bornStandalone('EVENT', { ...data, type: 'event', domain, visibility: data.visibility || 'public' }, opts.heldFor);
 };
 export const createOffering: typeof F.createOffering = async (data) => {
     const domain = normalizeDomain(data.domain || window.location.hostname);

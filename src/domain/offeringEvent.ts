@@ -23,9 +23,21 @@ import { offeringStatusOf } from './offering';
 // that is the offering's own when the event's place offers that level and PRIVATE otherwise
 // (the seed never opens wider than the offering by itself). Enforced by
 // tests/offeringEvent.test.ts.
-// NOT guaranteed: any record of the relation. The event does not name its offering and the
-// offering does not name its events; no link is minted. Who may see the offering in the first
-// place is the pulse's visibility law, not this one.
+// Who may see the offering in the first place is the pulse's visibility law, not this one.
+//
+// THE RELATION IS A LINK (ring 2026-12-08, the link): `held_for`, from = the event, to = the offering — the
+// gathering an offering is held as. It is minted WITH the event's birth and in the same atomic
+// write, by the one hand that authors both; never afterwards, never by another, never taken
+// back by a client. No field on the event carries it: the link is the whole record.
+// Plain contract — guaranteed: mayRecordHeldFor is true only for the hand that authors the
+// event AND the offering, and never for an offering withdrawn or declined (the same sentence
+// canHostOfferingEvent speaks); gatheringsOf lists each readable gathering once, the latest
+// first, the undated last, and passes over an end that is gone or may not be read. The origin's
+// rules (firestore.rules, the links' held_for clause) and the node's hand (migration 072,
+// seed.offering_event_birth) mirror the first; tests/rules and tests/seed prove each soil.
+// NOT guaranteed: that an event is held for one offering only on the origin (a hand writing its
+// own batch could mint two at one birth, both to its own offerings; the node mints exactly
+// one); that the link is marked when an end is deleted (it stays, and the faces pass over it).
 
 export interface OfferingFacts {
     type?: unknown;
@@ -64,6 +76,35 @@ export const canHostOfferingEvent = (o: OfferingFacts, uid: string | null | unde
     if (o.type !== 'offering' || !uid || o.authorId !== uid) return false;
     const status = offeringStatusOf(o);
     return status !== 'withdrawn' && status !== 'declined';
+};
+
+export const HELD_FOR = 'held_for' as const;
+
+export interface HeldForFacts {
+    uid: string | null | undefined;
+    event: { type?: unknown; authorId?: string } | null | undefined;
+    offering: OfferingFacts | null | undefined;
+}
+
+// May this hand record that this event is held for this offering? The author of both, alone.
+export const mayRecordHeldFor = ({ uid, event, offering }: HeldForFacts): boolean =>
+    !!uid && !!event && event.type === 'event' && event.authorId === uid
+    && !!offering && canHostOfferingEvent(offering, uid);
+
+// The gatherings an offering has been held as, for its face. The ends arrive as they could be
+// read: a gathering deleted, or one this reader may not see, arrives as nothing and is passed
+// over. Each once; the latest first (eventDate is the form's local ISO text, so text order is
+// time order); the undated last, in the order given.
+export const gatheringsOf = <T extends { id: string; type?: unknown; eventDate?: string }>(ends: readonly (T | null | undefined)[]): T[] => {
+    const seen = new Set<string>();
+    const kept: T[] = [];
+    for (const end of ends) {
+        if (!end || end.type !== 'event' || seen.has(end.id)) continue;
+        seen.add(end.id);
+        kept.push(end);
+    }
+    const dated = kept.filter(e => !!e.eventDate).sort((a, b) => (a.eventDate! < b.eventDate! ? 1 : a.eventDate! > b.eventDate! ? -1 : 0));
+    return [...dated, ...kept.filter(e => !e.eventDate)];
 };
 
 export const eventSeedOf = (o: OfferingFacts, allowed: readonly PulseVisibility[]): EventSeed => {

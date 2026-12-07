@@ -6951,3 +6951,66 @@ offering with no suggested appreciation reads "0 light" in its details (as it di
 Offerings tab still draws the general pulse card at every density; the new card stands on the
 home alone. The tree's own share button keeps its hand-written copy (its older `?tree=` door).
 Nothing here is deployed.
+
+### 2026-12-08 — A gathering remembers the offering it is held for
+
+WHAT WAS ASKED. Zoltán, after the ring above: make it possible to create an event from an
+offering AND record the relation. Asked how, he agreed: shown both ways; only at birth, by the
+offering's author, one offering for an event; and a public event from a members-only offering
+names the offering only to those who may read it.
+
+WHAT CHANGED. The relation is a link, `held_for`, from the event to the offering
+(`domain/offeringEvent`), and no field on the event carries it — the ring above refused a
+field, and this keeps that. It is minted with the event's birth, in the same atomic write, by
+the hand that authors both:
+
+- the origin: `createEvent(data, { heldFor })` writes ONE batch, the event and the edge.
+  `firestore.rules` (`heldForAtBirth`, in the links' create law) proves the pair: the event
+  does not exist before this write and does after it; the hand authors the newborn event and
+  the offering; the offering is not withdrawn or declined. The event's own birth is judged by
+  the pulses' law in the same batch, unchanged. No hand mints the edge afterwards — staff's
+  link mint is excepted, as for a lineage — and none but staff's mend removes it.
+- the node: the document door's `create` of a pulse may carry `heldFor`; the API then calls
+  `seed.offering_event_birth` (migration 072), which holds the offering still, checks the same
+  sentence, lets `seed.doc_write` judge and store the birth as it would alone, and inserts the
+  edge. One transaction. The link command does not know the relation.
+
+The faces read it through hands of one name on both soils. The event's About wears a door to
+the offering it is held for (`getEventOffering`); the offering's details list the gatherings it
+has been held as, the latest first (`getOfferingEvents`, ordered by `gatheringsOf`). Each end is
+read by its own visibility law, so an offering a reader may not see is not named to them, and a
+gathering they may not see is not listed. The shell asks the shared law (`mayRecordHeldFor`)
+before the birth and speaks the refusal in the reader's tongue.
+
+Plain contract. Guaranteed, on both soils (`tests/offeringEvent.test.ts`; nine cases in
+`tests/rules/firestore.rules-test.ts`; six in `tests/seed/offering-event.postgres-test.ts`,
+through the API as the runtime role; the gate green at 1529, the rules suite at 268, the node's
+suite at 195; the independent application builds): the edge exists only if it was written with
+its event's birth; only by the author of both ends; never to an offering withdrawn or
+declined; never to what is not an offering, never from what is not an event; a refused edge
+leaves no event and a refused birth leaves no edge; no client lays the edge down, an event
+named after its own author included.
+
+Not guaranteed. ONE OFFERING FOR AN EVENT holds on the node (one edge for one birth) and is
+not provable on the origin: rules cannot count, so a hand writing its own batch could mint two
+edges at one birth, both to its own offerings; the shell makes one, and the event's face shows
+the first it can read. THE EDGE IS NOT MARKED WHEN AN END IS DELETED: links are immutable, so
+"marked" was not available as agreed — the edge stays as the record that a gathering was held,
+and the faces pass over an end that is gone. The link is world-readable like every edge: that
+SOME offering stands behind an event (two ids) is public, though neither record is.
+
+Not walked. No browser: `npm run devui` still speaks to production (the ring above), so the
+birth from the form, the door on the event's About and the list on the offering's details are
+proved by typecheck, the laws and the two soils' suites, not by eyes. The independent node in
+a browser is not walked either.
+
+Order of release, when it is released: the origin's rules before the shell (an older rule
+refuses the batch, and with it the birth); on a node the migration, a fresh provision
+(`seed:provision` — the runtime role needs the new hand; readiness says
+`document_door_unavailable` until then) and the API before the shell.
+
+Named and not mended. The node's `links_own_withdraw` policy now keeps `held_for`; it has
+never listed `grounded_in`, whose start is a vision's id (the origin's rule excepts it for
+exactly that reason). No client reaches the table but through the node's commands, so nothing
+is open today; it is one word for the ring that next touches the policy. Nothing here is
+deployed.

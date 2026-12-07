@@ -97,6 +97,10 @@ export function createNode(config) {
         if(!uid)throw new Error('authentication_required');
         return db.documents.love(uid,command.kind,command.id);
       }
+      // HELD FOR AN OFFERING (ring 2026-12-08, the link): a pulse's birth naming the offering it is held for
+      // goes to its own hand, which mints the edge with the birth (migration 072).
+      // A visitor's ask reaches the hand too, and the hand answers that no one is signed in.
+      if(command.heldFor!==undefined)return db.documents.offeringEvent(uid,command,randomBytes(10).toString('hex'),uuidv7());
       return db.documents.write(uid,command,randomBytes(10).toString('hex'));
     },
     async linkCommand(uid,command) {

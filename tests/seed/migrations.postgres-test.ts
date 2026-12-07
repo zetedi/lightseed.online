@@ -458,7 +458,7 @@ describe('non-owner database access', () => {
   });
   it('preserves every permanent link even against its own subject', async () => {
     await prepareAccess();
-    const rels = ['invited_by', 'welcomed_by', 'party', 'collaborates_with', 'recognises', 'shares_resources_with', 'accepts_coin_of', 'descends_from'];
+    const rels = ['invited_by', 'welcomed_by', 'party', 'collaborates_with', 'recognises', 'shares_resources_with', 'accepts_coin_of', 'descends_from', 'held_for'];
     for (const rel of rels) sql(`INSERT INTO links(from_id,rel,to_id,lid) VALUES ('alice','${rel}','target','test');`);
     asRuntime('DELETE FROM links;', 'alice');
     expect(sql('SELECT count(*) FROM links;')).toBe(String(rels.length));

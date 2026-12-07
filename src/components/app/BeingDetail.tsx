@@ -154,6 +154,7 @@ export const BeingDetail: React.FC<{
         onEdit={() => doors.setEditingOffering(selectedPulse)}
         // The event form, laid out from this offering (AppOverlays holds the form and the birth).
         onCreateEvent={() => doors.openEventFromOffering(selectedPulse)}
+        onOpenEvent={(event) => setSelectedPulse(event)}
       />
     </div>
   );
@@ -179,6 +180,7 @@ export const BeingDetail: React.FC<{
         }}
         onOpenCommunity={(community) => { setSelectedPulse(null); beings.setSelectedCommunity(community); }}
         onOpenEvent={(event) => setSelectedPulse(event)}
+        onOpenOffering={(offering) => setSelectedPulse(offering)}
         currentUserId={lightseed?.uid}
         myTrees={myTrees}
         hostStrictScope={host?.strictScope}

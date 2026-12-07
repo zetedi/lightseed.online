@@ -135,8 +135,11 @@ export function seedDocCommand(value) {
   if (!spec || !['create', 'set', 'update', 'delete'].includes(value.action)) return null;
   const fields = ['action', 'collection', 'id', ...(spec.parent ? ['parent'] : []),
     ...(value.action === 'create' || value.action === 'set' ? ['data'] : []), ...(value.action === 'set' ? ['merge'] : []),
-    ...(value.action === 'update' ? ['patch'] : []), ...(value.action !== 'create' ? ['expect'] : [])];
+    ...(value.action === 'update' ? ['patch'] : []), ...(value.action !== 'create' ? ['expect'] : []),
+    // HELD FOR AN OFFERING (ring 2026-12-08, the link): only a pulse's birth may name the offering it is held for.
+    ...(value.action === 'create' && value.collection === 'pulses' ? ['heldFor'] : [])];
   if (Object.keys(value).some(k => !fields.includes(k))) return null;
+  if (value.heldFor !== undefined && !identifier(value.heldFor)) return null;
   if (!!spec.parent !== (value.parent !== undefined) || (spec.parent && !identifier(value.parent))) return null;
   if (value.id !== undefined ? !identifier(value.id) : value.action !== 'create') return null;
   if ((value.action === 'create' || value.action === 'set') && !isDocument(value.data)) return null;

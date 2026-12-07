@@ -11,7 +11,7 @@ import {
 } from '@backend';
 import { announce } from '../../services/refreshBus';
 import { canEditEvent, placeOfRecordDomain, eventBirthScope, type HostStanding, eventEditScope, canAdoptEvent, visibilitiesForScope } from '../../domain/pulseVisibility';
-import { eventSeedOf } from '../../domain/offeringEvent';
+import { eventSeedOf, mayRecordHeldFor } from '../../domain/offeringEvent';
 import { readPhotoProvenance } from '../../utils/exif';
 import { Icons } from '../ui/Icons';
 import { notify } from '../ui/Toast';
@@ -228,17 +228,26 @@ export const AppOverlays: React.FC<{
           scope={eventBirthScope(hostStanding)}
           // AN EVENT FROM AN OFFERING (ring 2026-12-08): opened from an offering's face, the form
           // is laid out with its words, pictures and door (domain/offeringEvent eventSeedOf), its
-          // level fitted to what this place offers. The birth below is the ordinary one.
+          // level fitted to what this place offers. The birth below is the ordinary one, with
+          // its held_for edge.
           seed={doors.eventFromOffering ? eventSeedOf(doors.eventFromOffering, visibilitiesForScope(eventBirthScope(hostStanding))) : null}
           onCreate={async (data: Parameters<typeof createEvent>[0]) => {
-            const fromOffering = !!doors.eventFromOffering;
+            // …and the relation is recorded with it (ring 2026-12-08, the link): the held_for edge
+            // to the offering is minted in the birth's own atomic write, or the birth does not stand.
+            const heldFor = doors.eventFromOffering?.id;
+            const fromOffering = !!heldFor;
+            // The law both soils enforce, asked here first so the refusal is spoken in the reader's
+            // tongue (the form shows it and stays open): the hand authors both, the offering stands.
+            if (heldFor && !mayRecordHeldFor({ uid: lightseed?.uid, event: { type: 'event', authorId: data.authorId }, offering: doors.eventFromOffering })) {
+              throw new Error('offering_event_refused');
+            }
             // Stamped with the place of record — the host's canonical domain, not the
             // hostname of whichever door the hand stood at (domain/pulseVisibility).
             const born = await createEvent({
               ...data,
               domain: placeOfRecordDomain(place, window.location.hostname),
               ...(hostStanding.keeper && place ? { communityId: place.id } : {}),
-            });
+            }, heldFor ? { heldFor } : {});
             // The home's banner hears the birth (an id-less whisper: a refetch, never a prune).
             announce('events');
             if (tab === 'events') loadContent(true);

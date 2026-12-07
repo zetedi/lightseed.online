@@ -1841,6 +1841,23 @@ service cloud.firestore {
     // 'participant' edge — so it is safe as a self-serve, owner-gated membership marker.
     match /links/{linkId} {
       allow read: if true;
+      // AN EVENT HELD FOR AN OFFERING (ring 2026-12-08, the link; domain/offeringEvent
+      // mayRecordHeldFor). The edge is minted only WITH the event's birth: the event must not
+      // exist before this write and must exist after it (one batch), so no hand ties an old
+      // gathering to an offering afterwards. The hand authors BOTH — the newborn event and the
+      // offering — and the offering is not one taken back or declined (a lifecycle only an
+      // offering made to a being has). The event's own birth is judged by the pulses' create law
+      // in the same batch.
+      function heldForAtBirth(eventId, offeringId) {
+        return !exists(/databases/$(database)/documents/pulses/$(eventId))
+          && existsAfter(/databases/$(database)/documents/pulses/$(eventId))
+          && getAfter(/databases/$(database)/documents/pulses/$(eventId)).data.get('type', '') == 'event'
+          && getAfter(/databases/$(database)/documents/pulses/$(eventId)).data.get('authorId', '') == request.auth.uid
+          && get(/databases/$(database)/documents/pulses/$(offeringId)).data.get('type', '') == 'offering'
+          && get(/databases/$(database)/documents/pulses/$(offeringId)).data.get('authorId', '') == request.auth.uid
+          && !(get(/databases/$(database)/documents/pulses/$(offeringId)).data.get('offeredToKind', '') in ['tree', 'vision']
+               && get(/databases/$(database)/documents/pulses/$(offeringId)).data.get('offeringStatus', 'open') in ['withdrawn', 'declined']);
+      }
       // The doc id MUST equal `from__rel__to` (domain/link.ts linkId). Authority is resolved
       // by PATH elsewhere (hasLink/isCommunityKeeper/isTreeCarer do exists() on a computed
       // path), and exists() is blind to a doc's data — so without this binding a self-serve
@@ -1857,8 +1874,14 @@ service cloud.firestore {
         // the server's askGround, the ground only by acceptGround. No clause below names either
         // rel, so no client hand creates one; a ground is removed by none but staff's mend
         // (releaseGround is the hand that lets it go and marks both chains).
+        // …and except held_for (ring 2026-12-08, the link): made at a gathering's birth by the
+        // hand that authors both ends (heldForAtBirth above), never claimed afterwards — by no
+        // one, staff's mint included.
         && ((staffHand('link_mint') && request.resource.data.rel != 'grows_in' && request.resource.data.rel != 'descends_from'
-             && request.resource.data.rel != 'grounded_in' && request.resource.data.rel != 'ground_request')
+             && request.resource.data.rel != 'grounded_in' && request.resource.data.rel != 'ground_request'
+             && request.resource.data.rel != 'held_for')
+        || (isSignedIn() && request.resource.data.rel == 'held_for'
+            && heldForAtBirth(request.resource.data.from, request.resource.data.to))
         || (isSignedIn() && request.resource.data.from == request.auth.uid
             && request.resource.data.rel == 'joined')
         || (isSignedIn() && request.resource.data.from == request.auth.uid
@@ -1977,6 +2000,9 @@ service cloud.firestore {
           && resource.data.get('rel', '') != 'shares_resources_with'
           && resource.data.get('rel', '') != 'accepts_coin_of'
           && resource.data.get('rel', '') != 'descends_from'
+          // An event's id is its author's to choose at birth: one named after its own author
+          // must not make the record of what it was held for deletable by this clause.
+          && resource.data.get('rel', '') != 'held_for'
           // A ground's `from` is a VISION's id, and a vision's id is its author's to choose: one
           // named after its own author must not make the ground deletable by this clause.
           && resource.data.get('rel', '') != 'grounded_in')

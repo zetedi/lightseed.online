@@ -12,7 +12,9 @@ import { SharePill } from '../ui/SharePill';
 import { SectionTitle } from '../ui/SectionTitle';
 import { LoveButton } from '../ui/LoveButton';
 import { mintBeingQr } from '@backend/beings';
-import { setOfferingActive, acceptOffering, declineOffering, withdrawOffering } from '@backend';
+import { setOfferingActive, acceptOffering, declineOffering, withdrawOffering, getOfferingEvents } from '@backend';
+import { whenOf } from '../../utils/eventWhen';
+import { useRefreshSignal } from '../../hooks/useRefreshSignal';
 import { offeringStatusOf, canWithdrawOffering, canAnswerOffering } from '../../domain/offering';
 import { giftsWaiting } from '../../domain/gift';
 import { canHostOfferingEvent } from '../../domain/offeringEvent';
@@ -48,9 +50,11 @@ interface OfferingProfileProps {
   onEdit?: () => void;
   // Opens the event form laid out from this offering (the shell holds the form).
   onCreateEvent?: () => void;
+  // Where a gathering this offering has been held as opens (the event's own face).
+  onOpenEvent?: (event: Pulse) => void;
 }
 
-export const OfferingProfile: React.FC<OfferingProfileProps> = ({ offering, onClose, onUpdate, onEdit, onCreateEvent }) => {
+export const OfferingProfile: React.FC<OfferingProfileProps> = ({ offering, onClose, onUpdate, onEdit, onCreateEvent, onOpenEvent }) => {
     const { t } = useLanguage();
     const coin = useCoin();
   const { lightseed, myTrees, tendedTrees } = useSession();
@@ -87,6 +91,16 @@ export const OfferingProfile: React.FC<OfferingProfileProps> = ({ offering, onCl
     return () => { alive = false; };
   }, [receiver, offering.id, uid]);
   const mayAppreciate = receiver && !appreciated;
+  // THE GATHERINGS this offering has been held as (ring 2026-12-08, the link; domain/offeringEvent
+  // gatheringsOf): the events at the other end of its held_for edges, each read by the event's
+  // own law — one this reader may not see is simply not listed. Read again when an event is born.
+  const [gatherings, setGatherings] = useState<Pulse[]>([]);
+  const eventsBorn = useRefreshSignal(['events']);
+  useEffect(() => {
+    let alive = true;
+    getOfferingEvents({ id: offering.id }).then(list => { if (alive) setGatherings(list); }).catch(() => {});
+    return () => { alive = false; };
+  }, [offering.id, eventsBorn]);
   const appreciate = async () => {
     const units = Number.parseInt(giveUnits, 10);
     if (giving || !Number.isInteger(units) || units <= 0) return;
@@ -280,6 +294,25 @@ export const OfferingProfile: React.FC<OfferingProfileProps> = ({ offering, onCl
           {/* The offering's own words, in an event's voice. */}
           {words && (
             <p dir="auto" className="whitespace-pre-wrap font-serif text-lg leading-relaxed text-slate-600 dark:text-slate-300">{words}</p>
+          )}
+
+          {/* The gatherings it has been held as, the latest first; each opens the event's own face. */}
+          {gatherings.length > 0 && (
+            <div className="mt-6">
+              <Caption>{t('offering_gatherings')}</Caption>
+              <ul className="mt-2 space-y-1.5">
+                {gatherings.map(g => (
+                  <li key={g.id}>
+                    <button type="button" onClick={() => onOpenEvent?.(g)} disabled={!onOpenEvent}
+                      className="flex w-full items-center gap-2 rounded-xl border border-slate-100 bg-white px-3 py-2 text-left text-sm transition-colors enabled:hover:border-sky-200 enabled:hover:bg-sky-50 dark:border-slate-800 dark:bg-slate-900 dark:enabled:hover:bg-slate-800">
+                      <span className="shrink-0 text-sky-500 [&>svg]:h-4 [&>svg]:w-4"><Icons.Loc /></span>
+                      <span dir="auto" className="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-200">{g.title}</span>
+                      {whenOf(g, 'date') && <span className="shrink-0 text-xs text-slate-400">{whenOf(g, 'date')}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
 
           {isAuthor && (

@@ -82,4 +82,14 @@ describe('a document command', () => {
     expect(SEED_LOVE_KINDS).toHaveLength(5);
     expect(docSentinel.arrayUnion('a', 'b')).toEqual({ $op: 'arrayUnion', values: ['a', 'b'] });
   });
+  it('only a pulse\'s birth may name the offering it is held for (migration 072)', () => {
+    const event = { type: 'event', title: 'Gathering' };
+    expect(seedDocCommand({ action: 'create', collection: 'pulses', data: event, heldFor: 'bowls' })).toMatchObject({ action: 'create', heldFor: 'bowls' });
+    expect(seedDocCommand({ action: 'create', collection: 'pulses', data: event })).not.toHaveProperty('heldFor');
+    expect(seedDocCommand({ action: 'create', collection: 'pulses', data: event, heldFor: '' })).toBeNull();
+    expect(seedDocCommand({ action: 'create', collection: 'pulses', data: event, heldFor: 7 })).toBeNull();
+    expect(seedDocCommand({ action: 'create', collection: 'visions', data: { title: 'v' }, heldFor: 'bowls' })).toBeNull();
+    expect(seedDocCommand({ action: 'set', collection: 'pulses', id: 'e1', data: event, heldFor: 'bowls' })).toBeNull();
+    expect(seedDocCommand({ action: 'update', collection: 'pulses', id: 'e1', patch: { title: 'x' }, heldFor: 'bowls' })).toBeNull();
+  });
 });

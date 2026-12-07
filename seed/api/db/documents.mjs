@@ -8,6 +8,8 @@ export const documentsRepository=withSession=>repositoryOf(withSession,{
   list:(c,collection,parent,equals,contains,within,newest,after,limit)=>run(c,'SELECT seed.doc_list($1,$2,$3::jsonb,$4::jsonb,$5::jsonb,$6,$7::jsonb,$8) AS result',
     [collection,parent,JSON.stringify(equals),JSON.stringify(contains),JSON.stringify(within),newest,after===null?null:JSON.stringify(after),limit]),
   write:(c,command,token)=>run(c,'SELECT seed.doc_write($1::jsonb,$2) AS result',[JSON.stringify(command),token]),
+  // An event born held for an offering (migration 072): the ordinary birth and its held_for edge, one transaction.
+  offeringEvent:(c,command,token,lid)=>run(c,'SELECT seed.offering_event_birth($1::jsonb,$2,$3) AS result',[JSON.stringify(command),token,lid]),
   love:(c,kind,id)=>run(c,'SELECT seed.love_toggle($1,$2) AS result',[kind,id]),
   participation:(c,command,lid)=>run(c,'SELECT seed.participation_command($1::jsonb,$2) AS result',[JSON.stringify(command),lid]),
   garden:(c,command,lid)=>run(c,'SELECT seed.garden_command($1::jsonb,$2) AS result',[JSON.stringify(command),lid]),

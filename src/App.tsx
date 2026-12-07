@@ -539,6 +539,7 @@ const AppContent = () => {
                                         currentUserId={lightseed?.uid}
                                         myTrees={myTrees}
                                         hostStrictScope={activeCommunity?.strictScope}
+                                        onOpenOffering={(offering) => setSelectedPulse(offering)}
                                     />
                                 </div>
                             ) : selectedPulse.type === 'offering' ? (
@@ -549,6 +550,7 @@ const AppContent = () => {
                                         offering={selectedPulse}
                                         onClose={() => setSelectedPulse(null)}
                                         onUpdate={(u) => setSelectedPulse(prev => prev ? { ...prev, ...u } : prev)}
+                                        onOpenEvent={(event) => setSelectedPulse(event)}
                                     />
                                 </div>
                             ) : (

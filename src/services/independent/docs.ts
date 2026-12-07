@@ -57,7 +57,8 @@ export const docAll = async <T>(collection: DocCollection, ask: DocListAsk = {},
 };
 
 export type DocWrite =
-    | { action: 'create'; collection: DocCollection; parent?: string; id?: string; data: Record<string, unknown> }
+    // heldFor: a PULSE's birth naming the offering it is held for (migration 072; domain/offeringEvent).
+    | { action: 'create'; collection: DocCollection; parent?: string; id?: string; data: Record<string, unknown>; heldFor?: string }
     | { action: 'set'; collection: DocCollection; parent?: string; id: string; data: Record<string, unknown>; merge?: boolean; expect?: Record<string, unknown> }
     | { action: 'update'; collection: DocCollection; parent?: string; id: string; patch: Record<string, unknown>; expect?: Record<string, unknown> }
     | { action: 'delete'; collection: DocCollection; parent?: string; id: string; expect?: Record<string, unknown> };

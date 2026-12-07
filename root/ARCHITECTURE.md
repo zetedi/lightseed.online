@@ -1008,9 +1008,22 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   carries the share pill beside its name (`components/ui/SharePill`, the one the event wears:
   the being door `/b/<lid>`). Its author may open the event form from it: `eventSeedOf` lays the
   form out with the offering's title, words, pictures and door, at a level never wider than the
-  offering's own, and the event is then born by the ORDINARY birth (`createEvent`). Both soils
-  carry it through hands they already had (`fetchOfferingPulses`, `createEvent`): no rule,
-  migration, command or field is new, and nothing records that an event came from an offering.
+  offering's own, and the event is then born by the ORDINARY birth (`createEvent`). The banner
+  and the form's layout ride hands both soils already had (`fetchOfferingPulses`, `createEvent`).
+- **An event held for an offering is a link** (ring 2026-12-08, the link): `held_for`, from =
+  the event, to = the offering (`domain/offeringEvent` `HELD_FOR`, `mayRecordHeldFor`). It is
+  minted WITH the event's birth and in the same atomic write, by the hand that authors both, and
+  no field on the event carries it. On the origin `createEvent(data, { heldFor })` writes one
+  batch — the event and the edge — and `firestore.rules` (`heldForAtBirth`) proves the pair: the
+  event does not exist before the write and does after, the hand authors the newborn event and
+  the offering, the offering is not withdrawn or declined; no hand mints it afterwards, staff's
+  link mint included, and none but staff's mend removes it. On the node the same call reaches
+  `seed.offering_event_birth` (migration 072) through the document door's command (`heldFor`
+  beside a pulse's `create`): the ordinary birth by `seed.doc_write`, then the edge, one
+  transaction. Both faces read it through hands of one name: `getEventOffering` (the event's
+  About shows the offering's door) and `getOfferingEvents` (the offering's details list its
+  gatherings, ordered by `gatheringsOf`). Each end is read by its own visibility law, so a
+  reader who may not see the offering sees no mention of it.
 
 ## Known debts (kept honestly)
 

@@ -102,7 +102,14 @@ What a being LOOKS like: `src/components/sections/BeingProfile.tsx` + `src/compo
   form starts from (`eventSeedOf`), and which offerings the home shows (`offeringsOnHero`);
   `tests/offeringEvent.test.ts`. The Create Event pill on `OfferingProfile` opens `EventModal`
   with its `seed` (`useModalDoors` `openEventFromOffering`; the birth in `AppOverlays` is the
-  ordinary `createEvent`, and the newborn event opens). No lineage: no link, no field.
+  ordinary `createEvent`, and the newborn event opens).
+- **Held for an offering = a link** (ring 2026-12-08, the link): `held_for` (event → offering),
+  law in `src/domain/offeringEvent.ts` (`mayRecordHeldFor`, `gatheringsOf`) ↔ `firestore.rules`
+  (`heldForAtBirth`, in the links' create law; `tests/rules`) ↔ `seed/schema/072_offering_event.sql`
+  (`seed.offering_event_birth`; `tests/seed/offering-event.postgres-test.ts`). Hands of one name
+  on both soils: `createEvent(data, { heldFor })`, `getEventOffering`, `getOfferingEvents`. The
+  event's About (`EventProfile`) wears the offering's door; the offering's details
+  (`OfferingProfile`) list its gatherings. No field on the event.
 - **The event circle:** `src/domain/eventCircle.ts` (law) ↔ `functions/src/eventCircle.ts`
   (mirror, `tests/eventCircle.test.ts`) ↔ `functions/src/circles.ts` (`formCircleFromEvent`, the
   one hand: form at the root, gather thereafter). The panel lives under the event's

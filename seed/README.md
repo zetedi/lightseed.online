@@ -1724,12 +1724,36 @@ Nothing was added to this node for it, and nothing needed to be. The home's offe
 reads `GET /v1/pulses` through the hand the Offerings tab already uses (`fetchOfferingPulses`:
 type `offering`, the place's domain), and the row policy alone decides what the reader sees;
 the shared law (`domain/offeringEvent` `offeringsOnHero`) then keeps the listings that stand.
-An event made from an offering is born through the document door exactly as any standalone
-event is (`createEvent` → `POST /v1/docs/command`, the rule of migration 051): the form is
-laid out in the browser from the offering's words, pictures and door, and the record that
-arrives carries no trace of the offering. The share pill is the being door (`/b/<lid>`,
-migration 049 and the face of migration 059). The application builds for this node with it
-(`npm run build:independent`); it has not been walked in a browser against a live node.
+An event made from an offering is born through the document door as any standalone event is
+(`createEvent` → `POST /v1/docs/command`, the rule of migration 051): the form is laid out in
+the browser from the offering's words, pictures and door. The share pill is the being door
+(`/b/<lid>`, migration 049 and the face of migration 059). The application builds for this
+node with it (`npm run build:independent`); it has not been walked in a browser against a live
+node.
+
+### An event held for an offering (migration 072)
+
+The relation is a link, `held_for`, from the event to the offering, and it is made only with
+the event's birth. A pulse's `create` on the document door may carry `heldFor: <offering id>`;
+the API then calls `seed.offering_event_birth` instead of `seed.doc_write`. That function
+holds the offering still, checks that the caller authors it and the newborn event and that the
+offering is not withdrawn or declined, lets `seed.doc_write` judge and store the birth exactly
+as it would alone, and inserts the edge — one transaction, so a refused birth leaves no edge
+and a refused edge leaves no event. The link command does not know the relation: nothing
+makes or removes one afterwards. No field on the event names the offering; the faces read the
+edge through `GET /v1/links` (`from=<event>&rel=held_for`, `to=<offering>&rel=held_for`) and
+each end by the pulses' own law. The origin proves the same pair as one rules-checked batch.
+
+The runtime role needs `EXECUTE` on the new function: provision again after migrating
+(`npm run seed:provision`), as for every new hand; until then the API reports
+`document_door_unavailable`. Deploy the migration and the API before the shell: an older API
+refuses a `create` that carries `heldFor`.
+
+Proved against real PostgreSQL through the API as the runtime role
+(`tests/seed/offering-event.postgres-test.ts`): the author of both; another's offering,
+another's name, staff and a visitor refused; withdrawn, declined, missing and non-offering
+ends refused; only a birth and only of an event; the link command and the role's own
+withdrawal policy both leave the edge standing. Not proved: a browser against a live node.
 
 ### Portable-name lookup (migration 049)
 

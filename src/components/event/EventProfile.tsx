@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSession } from '../../contexts/SessionContext';
 import { showAlert, showConfirm } from '../ui/Dialog';
-import { deleteCommunityEvent, mendPulseDomain, formCircleFromEvent, getCommunityById, getEventLineage, type EventLineage } from '@backend';
+import { deleteCommunityEvent, mendPulseDomain, formCircleFromEvent, getCommunityById, getEventLineage, getEventOffering, type EventLineage } from '@backend';
 import { formEventCircleRefusal } from '../../domain/eventCircle';
 import { notify } from '../ui/Toast';
 import { PlaceOfRecord } from '../ui/PlaceOfRecord';
@@ -47,6 +47,8 @@ interface EventProfileProps {
     onOpenCommunity?: (community: Community) => void;
     // Where an occurrence of the lineage opens (the first held, a parent).
     onOpenEvent?: (event: Pulse) => void;
+    // Where the offering this event is held for opens (its own face).
+    onOpenOffering?: (offering: Pulse) => void;
     currentUserId?: string;
     myTrees?: Lifetree[];
     // The community's colours: the event header links to the theme; the body stays neutral.
@@ -58,7 +60,7 @@ interface EventProfileProps {
 
 type EventSection = 'about' | 'participants' | 'reflect';
 
-export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDuplicate, onOpenCommunity, onOpenEvent, currentUserId, myTrees, theme, hostStrictScope }: EventProfileProps) => {
+export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDuplicate, onOpenCommunity, onOpenEvent, onOpenOffering, currentUserId, myTrees, theme, hostStrictScope }: EventProfileProps) => {
     const { t } = useLanguage();
     const { isAdmin, isSuperAdmin } = useSession();
     // Deletion mirrors the rules: the author may, and staff may. The amber dot marks the
@@ -98,6 +100,17 @@ export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDu
         return () => { alive = false; };
     }, [pulse.id, pulse.circleCommunityId, pulse.descendsFromId, pulse.lineageRootId]);
     const rootCircleId = lineage?.root?.circleCommunityId || ownCircleId;
+    // HELD FOR AN OFFERING (ring 2026-12-08, the link; domain/offeringEvent): the offering at the
+    // other end of this event's held_for edge — read by the offering's own law, so one this
+    // reader may not see (or one that is gone) shows nothing.
+    const [heldFor, setHeldFor] = useState<Pulse | null>(null);
+    useEffect(() => {
+        let alive = true;
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- another event's offering must not stand while this one's is read
+        setHeldFor(null);
+        getEventOffering({ id: pulse.id }).then(o => { if (alive) setHeldFor(o); }).catch(() => {});
+        return () => { alive = false; };
+    }, [pulse.id]);
     const [duplicating, setDuplicating] = useState(false);
     const circleRefusal = formEventCircleRefusal({
         isEvent: pulse.type === 'event', isHand: !!canEdit, rootCircleCommunityId: rootCircleId,
@@ -247,6 +260,16 @@ export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDu
                             {pulse.content || pulse.body}
                         </p>
                         <WebLinksList links={pulse.webLinks} />
+                        {/* The offering this gathering is held for: a door to its own face. */}
+                        {heldFor && (
+                            <div className="mt-6 flex flex-wrap items-center gap-2 text-xs">
+                                <button type="button" onClick={() => onOpenOffering?.(heldFor)} disabled={!onOpenOffering}
+                                    className="inline-flex max-w-full items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-amber-800 enabled:hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200">
+                                    <span className="shrink-0 [&>svg]:h-3.5 [&>svg]:w-3.5"><Icons.Sun /></span>
+                                    <span dir="auto" className="truncate">{say('event_held_for', { title: heldFor.title || '' })}</span>
+                                </button>
+                            </div>
+                        )}
                         {/* THE LINEAGE (domain/eventLineage): where this occurrence stands in its gathering's
                             tree — the first held, the hand it is from the root, the occurrences copied from it. */}
                         {lineage && (pulse.descendsFromId || lineage.childCount > 0) && (

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { offeringsOnHero, canHostOfferingEvent, eventSeedOf, type OfferingFacts } from '../src/domain/offeringEvent';
+import { offeringsOnHero, canHostOfferingEvent, eventSeedOf, mayRecordHeldFor, gatheringsOf, HELD_FOR, type OfferingFacts } from '../src/domain/offeringEvent';
+import { linkId } from '../src/domain/link';
+import { linkFromIsUid } from '../src/domain/bundle';
 import { visibilitiesForScope } from '../src/domain/pulseVisibility';
 import { webLinksOf } from '../src/domain/webLink';
 
@@ -96,5 +98,47 @@ describe('eventSeedOf: what the event form is laid out with', () => {
     expect(eventSeedOf(listing({ visibility: 'community' }), node).visibility).toBe('private');
     expect(eventSeedOf(listing({ visibility: 'circle' }), node).visibility).toBe('private');
     expect(eventSeedOf(listing({ visibility: 'anything' }), node).visibility).toBe('private');
+  });
+});
+
+describe('mayRecordHeldFor: who records that an event is held for an offering (ring 2026-12-08, the link)', () => {
+  const event = { type: 'event', authorId: 'ama' };
+  it('the hand that authors both', () => {
+    expect(mayRecordHeldFor({ uid: 'ama', event, offering: listing() })).toBe(true);
+    expect(mayRecordHeldFor({ uid: 'ama', event, offering: toTree('accepted') })).toBe(true);
+    expect(mayRecordHeldFor({ uid: 'ama', event, offering: listing({ offeringActive: false }) })).toBe(true);
+  });
+  it('never a hand that authors only one of them, and no one signed out', () => {
+    expect(mayRecordHeldFor({ uid: 'kofi', event: { type: 'event', authorId: 'kofi' }, offering: listing() })).toBe(false); // another's offering
+    expect(mayRecordHeldFor({ uid: 'ama', event: { type: 'event', authorId: 'kofi' }, offering: listing() })).toBe(false); // another's event
+    expect(mayRecordHeldFor({ uid: null, event, offering: listing() })).toBe(false);
+    expect(mayRecordHeldFor({ uid: '', event, offering: listing() })).toBe(false);
+  });
+  it('never for an offering taken back or declined, nor for what is not an event or not an offering', () => {
+    expect(mayRecordHeldFor({ uid: 'ama', event, offering: toTree('withdrawn') })).toBe(false);
+    expect(mayRecordHeldFor({ uid: 'ama', event, offering: toTree('declined') })).toBe(false);
+    expect(mayRecordHeldFor({ uid: 'ama', event: { type: 'reach', authorId: 'ama' }, offering: listing() })).toBe(false);
+    expect(mayRecordHeldFor({ uid: 'ama', event, offering: listing({ type: 'event' }) })).toBe(false);
+    expect(mayRecordHeldFor({ uid: 'ama', event: null, offering: listing() })).toBe(false);
+    expect(mayRecordHeldFor({ uid: 'ama', event, offering: null })).toBe(false);
+  });
+  it('the link is an edge from the event to the offering, and its start is not a person', () => {
+    expect(linkId('gather1', HELD_FOR, 'bowls')).toBe('gather1__held_for__bowls');
+    expect(linkFromIsUid(HELD_FOR)).toBe(false);
+  });
+});
+
+describe('gatheringsOf: what an offering\'s face lists', () => {
+  const e = (id: string, eventDate?: string) => ({ id, type: 'event', ...(eventDate ? { eventDate } : {}) });
+  it('the latest first, the undated last in the order given', () => {
+    const list = gatheringsOf([e('undated1'), e('spring', '2027-03-21T10:00'), e('winter', '2026-12-21T18:00'), e('undated2'), e('summer', '2027-06-21T09:00')]);
+    expect(list.map(x => x.id)).toEqual(['summer', 'spring', 'winter', 'undated1', 'undated2']);
+  });
+  it('passes over an end that is gone or may not be read, and what is not an event', () => {
+    expect(gatheringsOf([null, undefined, e('a', '2027-01-01T10:00'), { id: 'o', type: 'offering' }]).map(x => x.id)).toEqual(['a']);
+    expect(gatheringsOf([])).toEqual([]);
+  });
+  it('each gathering once', () => {
+    expect(gatheringsOf([e('a', '2027-01-01T10:00'), e('a', '2027-01-01T10:00')])).toHaveLength(1);
   });
 });

@@ -44,7 +44,7 @@ import type { Being } from './being';
 // proposal; the matching reverse edge is the other community's own attestation. Reciprocity is
 // derived, never stored as status and never read for authority. The first vocabulary is limited
 // to mutual meanings so reversing an edge cannot silently change the statement.
-export type LinkRel = 'guardian' | 'keeper' | 'steward' | 'observer' | 'member' | 'joined' | 'participant' | 'join_request' | 'rooted' | 'shelters' | 'invited_by' | 'welcomed_by' | 'party' | 'keeper' | 'keeper_request' | 'grows_in' | 'collaborates_with' | 'recognises' | 'shares_resources_with' | 'accepts_coin_of' | 'descends_from' | 'grounded_in' | 'ground_request';
+export type LinkRel = 'guardian' | 'keeper' | 'steward' | 'observer' | 'member' | 'joined' | 'participant' | 'join_request' | 'rooted' | 'shelters' | 'invited_by' | 'welcomed_by' | 'party' | 'keeper' | 'keeper_request' | 'grows_in' | 'collaborates_with' | 'recognises' | 'shares_resources_with' | 'accepts_coin_of' | 'descends_from' | 'held_for' | 'grounded_in' | 'ground_request';
 // 'grounded_in' / 'ground_request' (domain/grounding, 2026-11-17): a VISION stands in a tree — from =
 // the vision's id, to = the tree's. The request is the author's knock; the ground is minted only by
 // the server (functions/acceptGround) after a carer of the tree says yes, and let go only by
@@ -53,6 +53,10 @@ export type LinkRel = 'guardian' | 'keeper' | 'steward' | 'observer' | 'member' 
 // from = the copy, to = the original; minted only by the server's duplicate hand, append-only.
 // A lineage is a TREE of these edges (one root, many stems), never a hash chain: an event is a
 // living record its host keeps editing, and a seal over a parent would break at its first edit.
+// 'held_for' (ring 2026-12-08, the link, domain/offeringEvent): an EVENT is held for an OFFERING — from = the
+// event, to = the offering. Minted only with the event's birth, in the same atomic write, by the
+// hand that authors both (the origin's rules prove the pair; the node's birth hand mints it);
+// append-only; grants nothing — no rule reads it.
 
 export interface Link extends Being {
   type: 'link';

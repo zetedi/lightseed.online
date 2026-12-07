@@ -531,6 +531,76 @@ describe("descends_from — a gathering's lineage is made, never claimed (ring 2
   });
 });
 
+describe('held_for — an event is held for an offering, recorded at its birth (ring 2026-12-08, the link)', () => {
+  // The edge from a newborn event to the offering it is held for travels in ONE batch with the
+  // event's birth; the hand authors both. The same sentence the node's birth hand speaks
+  // (migration 072) and domain/offeringEvent mayRecordHeldFor states.
+  const offering = (over: Record<string, unknown> = {}) => ({ authorId: ALICE, type: 'offering', title: 'Sound bath', previousHash: 'OFFERING', hash: 'of', visibility: 'public', ...over });
+  const seedOffering = (id: string, over: Record<string, unknown> = {}) => env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'pulses', id), offering(over)));
+  const event = (uid: string) => ({ authorId: uid, type: 'event', title: 'Sound bath on Friday', previousHash: 'EVENT', hash: 'ev', visibility: 'public' });
+  const edge = (from: string, to: string) => ({ lid: 'x', type: 'link', rel: 'held_for', from, to, createdAt: 1 });
+  const born = (uid: string, eventId: string, offeringId: string, by: Record<string, unknown> = event(uid)) => {
+    const d = db(uid); const batch = writeBatch(d);
+    batch.set(doc(d, 'pulses', eventId), by);
+    batch.set(doc(d, 'links', `${eventId}__held_for__${offeringId}`), edge(eventId, offeringId));
+    return batch.commit();
+  };
+
+  it('the author of both mints it with the birth, in one batch', async () => {
+    await seedOffering('bowls');
+    await assertSucceeds(born(ALICE, 'gather1', 'bowls'));
+    await assertSucceeds(getDoc(doc(db(), 'links', 'gather1__held_for__bowls'))); // world-readable, like every edge
+  });
+  it('an accepted offering of care may be held; a paused listing may be prepared for', async () => {
+    await seedOffering('care', { offeredToKind: 'tree', offeredToId: 'bobsTree', offeringStatus: 'accepted' });
+    await seedOffering('resting', { offeringActive: false });
+    await assertSucceeds(born(ALICE, 'gather2', 'care'));
+    await assertSucceeds(born(ALICE, 'gather3', 'resting'));
+  });
+  it('never afterwards: an event that already stands cannot be tied, even by the author of both', async () => {
+    await seedOffering('bowls');
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'pulses', 'older'), event(ALICE)));
+    await assertFails(setDoc(doc(db(ALICE), 'links', 'older__held_for__bowls'), edge('older', 'bowls')));
+  });
+  it('never without the birth: the edge alone, naming an event that is not born, is refused', async () => {
+    await seedOffering('bowls');
+    await assertFails(setDoc(doc(db(ALICE), 'links', 'ghost__held_for__bowls'), edge('ghost', 'bowls')));
+  });
+  it("never to another's offering, and never from another's event", async () => {
+    await seedOffering('bowls');
+    await assertFails(born(BOB, 'bobsGather', 'bowls')); // Bob's event, Alice's offering
+    // Alice cannot write an event in Bob's name to hold her offering either (the pulses' birth law).
+    await assertFails(born(ALICE, 'forged', 'bowls', event(BOB)));
+  });
+  it('never for an offering taken back or declined, nor for what is not an offering', async () => {
+    await seedOffering('withdrawn', { offeredToKind: 'tree', offeredToId: 'bobsTree', offeringStatus: 'withdrawn' });
+    await seedOffering('declined', { offeredToKind: 'vision', offeredToId: 'v1', offeringStatus: 'declined' });
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'pulses', 'notOffering'), event(ALICE)));
+    await assertFails(born(ALICE, 'g1', 'withdrawn'));
+    await assertFails(born(ALICE, 'g2', 'declined'));
+    await assertFails(born(ALICE, 'g3', 'notOffering'));
+    await assertFails(born(ALICE, 'g4', 'missing'));
+  });
+  it('the newborn must be an event', async () => {
+    await seedOffering('bowls');
+    await assertFails(born(ALICE, 'second', 'bowls', offering({ hash: 'o2' })));
+  });
+  it('staff do not mint it by the link hand, and once made it stands', async () => {
+    await seedOffering('bowls');
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'pulses', 'older'), event(ALICE)));
+    await assertFails(setDoc(doc(db(STAFF), 'links', 'older__held_for__bowls'), edge('older', 'bowls')));
+    await assertSucceeds(born(ALICE, 'gather1', 'bowls'));
+    await assertFails(deleteDoc(doc(db(ALICE), 'links', 'gather1__held_for__bowls')));
+    await assertFails(updateDoc(doc(db(ALICE), 'links', 'gather1__held_for__bowls'), { to: 'other' }));
+    await assertSucceeds(deleteDoc(doc(db(STAFF), 'links', 'gather1__held_for__bowls'))); // the mend
+  });
+  it('an event named after its own author does not make the edge deletable', async () => {
+    await seedOffering('bowls');
+    await assertSucceeds(born(ALICE, ALICE, 'bowls'));
+    await assertFails(deleteDoc(doc(db(ALICE), 'links', `${ALICE}__held_for__bowls`)));
+  });
+});
+
 describe('welcomed_by — the hand that welcomed is proven, never claimed (ring 2026-08-21)', () => {
   const seedInvite = () => env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), 'communityInvites', 'inv1'), { communityId: 'com1', createdBy: ALICE, createdAt: Timestamp.fromMillis(1) });

@@ -1,5 +1,5 @@
 import type { SpendIntent } from '../../domain/spend';
-import { query, getDocs, getDoc, addDoc, setDoc, collection, serverTimestamp, doc, runTransaction, where, updateDoc, deleteDoc, Timestamp, type DocumentData } from 'firebase/firestore';
+import { query, getDocs, getDoc, addDoc, setDoc, collection, serverTimestamp, doc, runTransaction, where, updateDoc, deleteDoc, writeBatch, limit, Timestamp, type DocumentData } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { announce } from '../refreshBus';
 import { type Pulse, type Community, type Decision, type DecisionNature, type DecisionMode, type ConsensusStance, votesRequired } from '../../types';
@@ -12,6 +12,8 @@ import {
   decisionEpochSignaturePayload, verifiedDecisionSigners, decisionDeletable,
 } from '../../domain/decision';
 import { signatureFromDoc } from '../../domain/covenant';
+import { linkId } from '../../domain/link';
+import { HELD_FOR, gatheringsOf } from '../../domain/offeringEvent';
 import { ensureSigningKey, publishSigningKey, isKeyInLineage, getPublishedSigningKey, sign as signWithKey, verify as verifyWithKey } from './keys';
 import { functions, auth, db, toMillis, mapDoc, pulsesCollection } from './core';
 import { normalizeDomain } from './trees';
@@ -494,12 +496,17 @@ export const getEventLineage = async (event: Pick<Pulse, 'id' | 'descendsFromId'
 
 // A standalone event — anyone can plant one (no community required). A community can later
 // form around it. It's a pulse of type 'event' on the one ledger, like community events.
-export const createEvent = async (data: Partial<Pulse> & { title: string }) => {
+//
+// HELD FOR AN OFFERING (ring 2026-12-08, the link; domain/offeringEvent): with `heldFor`, the
+// event and its `held_for` edge to that offering are written in ONE batch — the rules prove the
+// pair (the event is born in this very write, the hand authors both), so either both stand or
+// neither does. The event itself is the ordinary one: no field names the offering.
+export const createEvent = async (data: Partial<Pulse> & { title: string }, opts: { heldFor?: string } = {}) => {
     const domain = normalizeDomain(data.domain || (typeof window !== 'undefined' ? window.location.hostname : ''));
     const eventPayload = { ...data, type: 'event', domain, visibility: data.visibility || 'public' };
     const hash = await createBlock('EVENT', eventPayload, Date.now());
     const lid = uuidv7();
-    const ref = await addDoc(pulsesCollection, {
+    const record = {
         ...eventPayload,
         lid,
         loveCount: 0,
@@ -507,8 +514,41 @@ export const createEvent = async (data: Partial<Pulse> & { title: string }) => {
         previousHash: 'EVENT',
         hash,
         createdAt: serverTimestamp(),
-    });
-    return { id: ref.id, lid, ...eventPayload, loveCount: 0, commentCount: 0, previousHash: 'EVENT', hash } as Pulse;
+    };
+    let id: string;
+    if (opts.heldFor) {
+        const ref = doc(pulsesCollection);
+        const batch = writeBatch(db);
+        batch.set(ref, record);
+        batch.set(doc(db, 'links', linkId(ref.id, HELD_FOR, opts.heldFor)), {
+            lid: uuidv7(), type: 'link', rel: HELD_FOR, from: ref.id, to: opts.heldFor, createdAt: serverTimestamp(),
+        });
+        await batch.commit();
+        id = ref.id;
+    } else {
+        id = (await addDoc(pulsesCollection, record)).id;
+    }
+    return { id, lid, ...eventPayload, loveCount: 0, commentCount: 0, previousHash: 'EVENT', hash } as Pulse;
+};
+
+// THE TWO ENDS OF held_for, read for the faces (links are world-readable; each end by its own
+// rule — one this reader may not see, or one that is gone, reads as nothing and is passed over).
+const readPulseQuietly = async (id: string): Promise<Pulse | null> => {
+    try { const snap = await getDoc(doc(db, 'pulses', id)); return snap.exists() ? mapDoc<Pulse>(snap) : null; } catch { return null; }
+};
+// The offering an event is held for (the first that can be read), or null.
+export const getEventOffering = async (event: Pick<Pulse, 'id'>): Promise<Pulse | null> => {
+    const edges = await getDocs(query(collection(db, 'links'), where('from', '==', event.id), where('rel', '==', HELD_FOR), limit(4))).catch(() => null);
+    for (const edge of edges?.docs ?? []) {
+        const offering = await readPulseQuietly(String(edge.data().to || ''));
+        if (offering && offering.type === 'offering') return offering;
+    }
+    return null;
+};
+// The gatherings an offering has been held as (domain/offeringEvent gatheringsOf orders them).
+export const getOfferingEvents = async (offering: Pick<Pulse, 'id'>): Promise<Pulse[]> => {
+    const edges = await getDocs(query(collection(db, 'links'), where('to', '==', offering.id), where('rel', '==', HELD_FOR), limit(48))).catch(() => null);
+    return gatheringsOf(await Promise.all((edges?.docs ?? []).map(edge => readPulseQuietly(String(edge.data().from || '')))));
 };
 
 // An OFFERING — a bed or service offered through trust, with optional suggested appreciation
