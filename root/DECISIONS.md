@@ -7286,3 +7286,64 @@ Answered beside this ring (Zoltán, 2026-12-08), on the ring before it: a place 
 own database wears the yantra by living there; no attestation is needed for the ground. That is
 what was built (`domain/charterMark` `yantraEntitled`), so no code changes; the question is
 closed in `root/QUESTIONS.md`.
+
+### 2026-12-08 — One word for one refusal, on both soils
+
+Asked by Zoltán: "make the refusal words the same please. And I'm still for no legacy code even
+if it takes extra effort."
+
+The living walk (the ring before) found doors where the node refused in words the origin does
+not use. The cause was one: the node's database refuses first, with the general denial (42501,
+said as `forbidden`) or a word of its own, before the shared law in `src/domain` can name the
+refusal. The ring before mended one of them in the shell, by matching either of two words.
+That mend is undone here: the node now says the origin's word, and the shell knows one.
+
+What stands now (migration 075; `seed/api/server.mjs` `NAMED_REFUSALS`).
+
+| Refused act | The word on both soils | Node status | The node said before |
+|---|---|---|---|
+| a hand that does not carry the chain mints on it | `block_not_carer` | 403 | `forbidden` |
+| a circle or a copy is asked of what is no event | `event_circle_not_event` | 404 | `event_unavailable` |
+| a guest forms the event's circle | `event_circle_not_hand` | 403 | `forbidden` |
+| a guest duplicates the event | `event_duplicate_not_hand` | 403 | `forbidden` |
+| a circle is asked of an empty gathering | `event_circle_no_participants` | 409 | `event_circle_unavailable` |
+| a tree's only keeper steps down | `tree_last_keeper` | 409 | `last_keeper` |
+
+- THE DATABASE STILL REFUSES FIRST. The four functions (`seed.block_context`,
+  `seed.event_copy_context`, `seed.event_circle_context`, `seed.tree_resign`) are their
+  earlier selves whole; only the code and message raised for these refusals changed (LS072 to
+  LS077). Who is refused, and when, did not change, and no fact leaves the database for a hand
+  that is refused.
+- THE SHARED LAW SPEAKS THE SAME WORD. Where the judgment in `src/domain` refuses after the
+  database let the facts through (`judgeEventCircle`, `eventDuplicationPayload`), the API now
+  says that key too, where before it said `event_unavailable` for all of them.
+- A COMMUNITY'S LAST KEEPER keeps `last_keeper`: that is the origin's word for a community.
+- THE SHELL. `LifetreeDetail` matches `tree_last_keeper` alone again. The node's test that
+  drives the shell's own minting hand (`createSeedBlockMint`) now hears `block_not_carer`.
+
+Plain contract. Guaranteed: for these six refusals the node's API answers with the origin's
+key, and each key has a sentence in the dictionary. Enforced by the two living walks (the same
+six words are asserted on both soils, in the same steps), `tests/seed/migrations.postgres-test.ts`
+(the codes) and `tests/parityAudit.test.ts` (the table against the dictionary and the
+migration, in the everyday gate).
+
+Not guaranteed.
+- THE ORDER in which two refusals that both apply are weighed: a stranger who sends an unlawful
+  block type hears `block_not_carer` on the node and `block_type_unlawful` on the origin.
+- THE REST OF THE NODE'S WORDS. This ring was four doors. A count by pattern found about a
+  hundred words the node's API can say; 28 are dictionary keys. Some of the others are the
+  protocol's own, some are refusals with no sentence (`node_full` against the origin's
+  `node_full_seed`, `witness_refused`, `door_refused`, `forbidden`). The working rule "the same
+  refusal keys" is therefore not yet true of the whole node. It is named in
+  `root/ARCHITECTURE.md` (Known debts) and is a ring of its own: door by door, with a test that
+  holds every word the node can say to a sentence or a named reason.
+- The refusals the origin has no word for keep the node's (`event_unavailable`,
+  `event_circle_unavailable` for a broken lineage or circle binding).
+- A browser: none of this was seen on a face.
+
+Carrying it. A node: migration 075, then the API of this commit; an API of this commit on a
+database without 075 still answers, with the old words. The origin: nothing to deploy for the
+servers; the shell changes by one line that restores what it was two commits ago.
+
+Verified on 2026-12-08: `npm run check` (1566 tests), `npm run test:living` (24 steps on each
+soil), `npm run test:seed` (236).

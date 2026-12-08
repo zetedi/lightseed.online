@@ -1843,6 +1843,22 @@ members' read in every combination of named / standing / inside, in single reads
 lists; love and the seen-mark; a keeper's welcome that does not widen the read; the
 statement's shape at birth and edit. Not proved: a browser against a live node.
 
+### One word for one refusal (migration 075)
+
+Six refusals are named by the same key the Firebase origin uses, so the shell speaks one
+sentence for them on either soil: `block_not_carer` (403), `event_circle_not_event` (404),
+`event_circle_not_hand` (403), `event_duplicate_not_hand` (403),
+`event_circle_no_participants` (409) and `tree_last_keeper` (409). Before this migration the
+node answered `forbidden`, `event_unavailable`, `event_circle_unavailable` and `last_keeper`
+for them. The database still refuses first; only the code it raises changed (LS072 to LS077),
+and `seed/api/server.mjs` maps each code to its key. A community's last keeper is still
+`last_keeper`, as on the origin.
+
+If you call the API from your own client and match on the old words for these six, match the
+new ones. Apply 075 before starting the API of the same commit. The other words of the API are
+unchanged, and many of them still differ from the origin's (see Known debts in
+`root/ARCHITECTURE.md`).
+
 ### Portable-name lookup (migration 049)
 
 `GET /v1/beings?lid=<UUIDv7>` resolves a local visible being to

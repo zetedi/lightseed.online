@@ -396,12 +396,15 @@ describe('the Grove — the living path, walked in parallel', () => {
   });
 
   it(step('eventCircle', "a circle forms from the trees that stood at the gathering — by the host's hand, once (ring 2026-09-27)"), async () => {
+    const form = (p: Persona, name = '', eventId = ids.event) =>
+      httpsCallable<{ eventId: string; name: string }, { communityId: string; name: string; members: number }>(p.fns, 'formCircleFromEvent')({ eventId, name });
+    // No circle from what is no event, and none from an empty gathering — even by the host.
+    await expect(form(bakr, '', 'no-such-event')).rejects.toThrow(/event_circle_not_event/);
+    await expect(form(bakr)).rejects.toThrow(/event_circle_no_participants/);
     // Chen's tree stands at Bakr's event (the participant link, the client's own hand).
     await setDoc(doc(chen.db, 'links', linkId(ids.treeChen, 'participant', ids.event)), {
       lid: uuidv7(), type: 'link', rel: 'participant', from: ids.treeChen, to: ids.event, createdAt: serverTimestamp(),
     });
-    const form = (p: Persona, name = '') =>
-      httpsCallable<{ eventId: string; name: string }, { communityId: string; name: string; members: number }>(p.fns, 'formCircleFromEvent')({ eventId: ids.event, name });
     // Chen stood there but does not host: refused. Bakr hosts: the circle forms.
     await expect(form(chen)).rejects.toThrow(/event_circle_not_hand/);
     const formed = (await form(bakr, 'The Grove Keepers')).data;
@@ -432,6 +435,7 @@ describe('the Grove — the living path, walked in parallel', () => {
       lid: uuidv7(), type: 'link', rel: 'descends_from', from: 'someCopy', to: ids.event, createdAt: serverTimestamp(),
     })).rejects.toThrow();
     await expect(httpsCallable(chen.fns, 'duplicateEvent')({ eventId: ids.event })).rejects.toThrow(/event_duplicate_not_hand/);
+    await expect(httpsCallable(bakr.fns, 'duplicateEvent')({ eventId: 'no-such-event' })).rejects.toThrow(/event_circle_not_event/);
     const copy = (await httpsCallable<{ eventId: string }, Record<string, unknown>>(bakr.fns, 'duplicateEvent')({ eventId: ids.event })).data;
     expect(copy.title).toBe('Grove Gathering');
     expect(copy.authorId).toBe(bakr.uid);

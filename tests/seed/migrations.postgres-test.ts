@@ -1373,7 +1373,7 @@ describe('independent tree succession', () => {
       sql(`INSERT INTO lifetrees VALUES ('tree','{"anchorUid":"alice","visibility":"public","lid":"stable","latestHash":"head","blockHeight":7}');
         INSERT INTO admins VALUES ('staff','{}');
         INSERT INTO secret_links(from_id,rel,to_id,lid) VALUES ('eve','keeper','tree','wrong-ledger');`);
-      await expect(resign('alice')).rejects.toThrow('Last keeper');
+      await expect(resign('alice')).rejects.toThrow('tree_last_keeper');
       await expect(resign('staff')).rejects.toThrow('Forbidden');
       await expect(resign('eve')).rejects.toThrow('Forbidden');
       sql(`INSERT INTO links(from_id,rel,to_id,lid,created_at) VALUES
@@ -1431,7 +1431,7 @@ it('maps tree resignation refusals over HTTP without revealing private trees or 
   const post=(id:string,token=fixture.token())=>fetch(base+'/v1/trees/command',{method:'POST',headers:{authorization:'Bearer '+token,'content-type':'application/json'},body:JSON.stringify({action:'resign_keeper',id})});
   try {
     sql(`INSERT INTO lifetrees VALUES ('secret','{"anchorUid":"alice","treeType":"SECRET"}');`);
-    const alone=await post('secret');expect(alone.status).toBe(409);expect(await alone.json()).toEqual({error:'last_keeper'});
+    const alone=await post('secret');expect(alone.status).toBe(409);expect(await alone.json()).toEqual({error:'tree_last_keeper'});
     const hidden=await post('secret',fixture.token({sub:'issuer-bob'}));expect(hidden.status).toBe(404);expect(await hidden.json()).toEqual({error:'tree_missing'});
     sql("INSERT INTO secret_links(from_id,rel,to_id,lid) VALUES ('','keeper','secret','malformed');");
     const malformed=await post('secret');expect(malformed.status).toBe(409);expect(await malformed.json()).toEqual({error:'identity_needs_review'});
@@ -2174,7 +2174,7 @@ it('runs device creation, rotation, witnessed recovery and lost-response reconci
     expect(sql("SELECT count(*) FROM pulses WHERE doc->>'visionId'='mint-vision';")).toBe('1');
     const bob=await client('bob'),outsider=createSeedBlockMint(bob.session,store);
     await outsider.prepare('tree','mint-tree',{type:'tree_growth',body:'Not my tree'});
-    await expect(outsider.submit()).rejects.toThrow('forbidden');
+    await expect(outsider.submit()).rejects.toThrow('block_not_carer');
     expect(sql("SELECT count(*) FROM pulses WHERE doc->>'lifetreeId'='mint-tree';")).toBe('1');
     await alice.session.logout();await expect(recovery.activate(code)).rejects.toThrow('authentication_required');
   }finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));await db.close();}
@@ -2211,14 +2211,14 @@ it('enforces chain carer, secret keeper, vision author and named staff-hand boun
       INSERT INTO secret_links(from_id,rel,to_id,lid) VALUES ('carol','keeper','secret','secret-keeper');
       INSERT INTO admins VALUES ('staff','{}'); INSERT INTO config VALUES ('staffHands','{"tree_edit":false,"tree_water":true}');`);
     const command={action:'mint',on:'tree',id:'tree',block:{type:'tree_growth'}};
-    await expect(db.blockCommand('bob',command,'node.example')).rejects.toMatchObject({code:'42501'});
-    await expect(db.blockCommand('staff',command,'node.example')).rejects.toMatchObject({code:'42501'});
+    await expect(db.blockCommand('bob',command,'node.example')).rejects.toMatchObject({code:'LS072'});
+    await expect(db.blockCommand('staff',command,'node.example')).rejects.toMatchObject({code:'LS072'});
     await db.blockCommand('staff',{...command,block:{type:'tree_growth',care:'watering'}},'node.example');
-    await expect(db.blockCommand('bob',{...command,id:'secret'},'node.example')).rejects.toMatchObject({code:'42501'});
+    await expect(db.blockCommand('bob',{...command,id:'secret'},'node.example')).rejects.toMatchObject({code:'LS072'});
     const secret=await db.blockCommand('carol',{...command,id:'secret'},'node.example');
     expect(JSON.parse(sql(`SELECT doc FROM pulses WHERE id='${secret.pulseId}';`)).visibility).toBe('circle');
     await expect(db.blockCommand('carol',{...command,id:'secret',block:{type:'tree_growth',visibility:'public'}},'node.example')).rejects.toMatchObject({refusal:'block_visibility_bad'});
-    await expect(db.blockCommand('bob',{action:'mint',on:'vision',id:'vision',block:{type:'vision_growth'}},'node.example')).rejects.toMatchObject({code:'42501'});
+    await expect(db.blockCommand('bob',{action:'mint',on:'vision',id:'vision',block:{type:'vision_growth'}},'node.example')).rejects.toMatchObject({code:'LS072'});
     const vision=await db.blockCommand('alice',{action:'mint',on:'vision',id:'vision',block:{type:'vision_growth'}},'node.example');
     expect(JSON.parse(sql(`SELECT doc FROM pulses WHERE id='${vision.pulseId}';`))).toMatchObject({visionTitle:'Garden',title:'Garden growth',visibility:'private'});
     await expect(db.blockCommand('alice',{...command,block:{type:'tree_growth',authorId:'bob'}},'node.example')).rejects.toMatchObject({refusal:'block_field_unknown'});
@@ -2712,7 +2712,7 @@ it('duplicates an event with protected birth proof and permanent lineage without
       INSERT INTO links(from_id,rel,to_id,lid) VALUES ('bob','keeper','garden','keeper');
       INSERT INTO users VALUES ('bob','{"displayName":"Bob"}');
       INSERT INTO pulses VALUES ('parent','{"type":"event","authorId":"alice","title":"Gathering","visibility":"community","communityId":"garden","domain":"garden.example","generation":2,"lineageRootId":"root","circleCommunityId":"old-circle","loveCount":10}');`);
-    await expect(db.eventCommand('eve',{action:'duplicate',id:'parent'})).rejects.toMatchObject({code:'42501'});
+    await expect(db.eventCommand('eve',{action:'duplicate',id:'parent'})).rejects.toMatchObject({code:'LS075'});
     const {event}=await db.eventCommand('bob',{action:'duplicate',id:'parent'});
     expect(event).toMatchObject({authorId:'bob',authorName:'Bob',title:'Gathering',visibility:'community',communityId:'garden',generation:3,lineageRootId:'root',descendsFromId:'parent',loveCount:0,commentCount:0,previousHash:'COMMUNITY_EVENT'});
     expect(event).not.toHaveProperty('circleCommunityId');expect(event).not.toHaveProperty('birthPreimage');
@@ -2720,7 +2720,7 @@ it('duplicates an event with protected birth proof and permanent lineage without
     expect(sql(`SELECT hash=encode(digest(convert_to(preimage,'UTF8'),'sha256'),'hex') FROM seed.event_birth_proofs WHERE event_id='${event.id}';`)).toBe('t');
     await expect(db.withSession('bob',(c:any)=>c.query('SELECT * FROM seed.event_birth_proofs'))).rejects.toThrow(/permission denied/);
     sql("DELETE FROM links WHERE from_id='bob';");
-    await expect(db.eventCommand('bob',{action:'duplicate',id:'parent'})).rejects.toMatchObject({code:'42501'});
+    await expect(db.eventCommand('bob',{action:'duplicate',id:'parent'})).rejects.toMatchObject({code:'LS075'});
   }finally{await db.close();}
 });
 it('rolls back the event copy and proof when its lineage edge cannot be created',async()=>{
@@ -2861,14 +2861,14 @@ it('refuses event circles without current host authority, eligible participants 
       INSERT INTO pulses VALUES ('event','{"type":"event","authorId":"alice","communityId":"host"}');
       INSERT INTO lifetrees VALUES ('bed','{"treeType":"BED","anchorUid":"bob"}'),('oak','{"anchorUid":"alice"}');
       INSERT INTO links(from_id,rel,to_id,lid) VALUES ('bed','participant','event','bed-link'),('bob','keeper','host','keeper');`);
-    await expect(db.eventCommand('bob',{action:'form_circle',id:'event'})).rejects.toMatchObject({code:'LS039'});
+    await expect(db.eventCommand('bob',{action:'form_circle',id:'event'})).rejects.toMatchObject({code:'LS076'});
     sql("INSERT INTO links(from_id,rel,to_id,lid) VALUES ('oak','participant','event','oak-link'); DELETE FROM links WHERE from_id='bob';");
-    await expect(db.eventCommand('bob',{action:'form_circle',id:'event'})).rejects.toMatchObject({code:'42501'});
+    await expect(db.eventCommand('bob',{action:'form_circle',id:'event'})).rejects.toMatchObject({code:'LS074'});
     sql(`UPDATE pulses SET doc=doc || '{"circleCommunityId":"host"}' WHERE id='event';`);
     await expect(db.eventCommand('alice',{action:'form_circle',id:'event'})).rejects.toMatchObject({code:'LS039'});
     sql(`INSERT INTO communities VALUES ('123','{"anchorUid":"bob"}');
       UPDATE pulses SET doc=(doc - 'circleCommunityId') || '{"communityId":123}' WHERE id='event';`);
-    await expect(db.eventCommand('bob',{action:'form_circle',id:'event'})).rejects.toMatchObject({code:'42501'});
+    await expect(db.eventCommand('bob',{action:'form_circle',id:'event'})).rejects.toMatchObject({code:'LS074'});
     expect(sql('SELECT count(*) FROM communities;')).toBe('2');
   }finally{await db.close();}
 });

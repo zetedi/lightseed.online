@@ -271,7 +271,7 @@ describe('the Grove on the independent node — the living path, walked in paral
 
     // The contribution is the node's to seal; Chen, who joined but does not author, is refused;
     // Ana's hand grows it.
-    await refused(post('chen', '/v1/blocks/command', { action: 'mint', on: 'vision', id: ids.vision, block: { type: 'vision_growth', title: 'Not mine' } }), 403, 'forbidden');
+    await refused(post('chen', '/v1/blocks/command', { action: 'mint', on: 'vision', id: ids.vision, block: { type: 'vision_growth', title: 'Not mine' } }), 403, 'block_not_carer');
     const grown = await mint('ana', 'vision', ids.vision, { type: 'vision_growth', title: 'First contribution', body: 'A second node is a promise kept.' });
     const after = (await done(get('ana', `/v1/visions?id=${ids.vision}`))).vision as Json;
     expect(after.blockHeight).toBe(1);
@@ -477,11 +477,14 @@ describe('the Grove on the independent node — the living path, walked in paral
   });
 
   it(step('eventCircle', "a circle forms from the trees that stood at the gathering — by the host's hand, once"), async () => {
+    // No circle from what is no event, and none from an empty gathering — even by the host.
+    await refused(events('bakr', { action: 'form_circle', id: 'no-such-event' }), 404, 'event_circle_not_event');
+    await refused(events('bakr', { action: 'form_circle', id: ids.event }), 409, 'event_circle_no_participants');
     // Chen's tree stands at Bakr's event (the participant link, by the hand that keeps the tree).
     await refused(link('bakr', ids.treeChen, 'participant', ids.event), 403, 'forbidden');
     await done(link('chen', ids.treeChen, 'participant', ids.event));
     // Chen stood there but does not host: refused. Bakr hosts: the circle forms.
-    await refused(events('chen', { action: 'form_circle', id: ids.event }), 403, 'forbidden');
+    await refused(events('chen', { action: 'form_circle', id: ids.event }), 403, 'event_circle_not_hand');
     const formed = await done(events('bakr', { action: 'form_circle', id: ids.event, name: 'The Grove Keepers' }));
     expect(formed).toMatchObject({ name: 'The Grove Keepers', members: 2 });
     ids.circle = formed.communityId;
@@ -502,7 +505,8 @@ describe('the Grove on the independent node — the living path, walked in paral
   it(step('heldAgain', "the gathering is held again: a copy descends from the first, and its newcomers gather into the root's circle"), async () => {
     // No client hand claims a lineage (the link door does not know the relation); the node's duplicate makes one.
     await refused(link('bakr', 'someCopy', 'descends_from', ids.event), 400, 'invalid_command');
-    await refused(events('chen', { action: 'duplicate', id: ids.event }), 403, 'forbidden');
+    await refused(events('chen', { action: 'duplicate', id: ids.event }), 403, 'event_duplicate_not_hand');
+    await refused(events('bakr', { action: 'duplicate', id: 'no-such-event' }), 404, 'event_circle_not_event');
     const copy = (await done(events('bakr', { action: 'duplicate', id: ids.event }))).event as Json;
     expect(copy.title).toBe('Grove Gathering');
     expect(copy.authorId).toBe('bakr');
@@ -560,7 +564,7 @@ describe('the Grove on the independent node — the living path, walked in paral
     expect(await done(resign('ana'))).toMatchObject({ resigned: 'ana', successor: 'chen' });
     expect((await treeOf('chen', ids.treeAna)).anchorUid).toBe('chen');
     expect(await linked('chen', 'keeper', ids.treeAna)).toBe(false);
-    await refused(resign('chen'), 409, 'last_keeper');
+    await refused(resign('chen'), 409, 'tree_last_keeper');
   });
 });
 

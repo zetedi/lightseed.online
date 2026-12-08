@@ -1096,12 +1096,17 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
 
 ## Known debts (kept honestly)
 
-- The soils refuse three gestures in different words (ring 2026-12-08, the walk): a non-carer's
-  mint on a vision (`block_not_carer` on the origin, `forbidden` on the node), a guest forming
-  or duplicating an event's circle (`event_circle_not_hand`, `event_duplicate_not_hand` there,
-  `forbidden` here). The shell offers none of them to a hand that would be refused. The fourth
-  (`tree_last_keeper` / `last_keeper`) reached a face and is matched by either word in
-  `LifetreeDetail`.
+- The node's refusal words are the origin's on four doors, not yet on all (ring 2026-12-08, the
+  words). Migration 075 and `seed/api/server.mjs` `NAMED_REFUSALS` name `block_not_carer`,
+  `event_circle_not_event`, `event_circle_not_hand`, `event_duplicate_not_hand`,
+  `event_circle_no_participants` and `tree_last_keeper` as the origin does; both living walks
+  assert them and `tests/parityAudit.test.ts` holds the table to the dictionary. Elsewhere the
+  node still speaks words of its own: a count by pattern on that day found about a hundred
+  words the API can say, of which 28 are dictionary keys. Many of the rest are the protocol's
+  (`invalid_json`, `authentication_required`) or are answered by the hand that sent the
+  command; some are refusals a person would meet with no sentence (`node_full` where the
+  origin says `node_full_seed`, `witness_refused`, `door_refused`, `forbidden`). No test yet
+  holds every word the node can say to a sentence or a named reason.
 
 - Grounded visions (rings 2026-11-17 and -18): no code reads `vision.lifetreeId` any more — a
   vision's tree is its HOME GROUND (`domain/grounding` `homeGroundOf`: the birth ground, else the
