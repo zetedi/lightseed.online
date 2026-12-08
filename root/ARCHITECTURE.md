@@ -1076,8 +1076,32 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   community's header and the footer), `CharterAttestations` (the Interbeing tab), all through
   `hooks/useCharterMark`. Not built: an attestation that crosses nodes (`root/QUESTIONS.md`,
   "A charter attested across nodes") — until then no database but lightseed's wears the yantra.
+- **The living path, walked on both soils** (ring 2026-12-08; `tests/living/path.ts`). The
+  living suite is a journey of twenty-four named steps: three beings arrive, plant, trust,
+  water, reach, keep, gather and love (the Grove), then the world they lived travels to a
+  second database (the Crossing). THE ORIGIN walks it under the Firebase emulators through the
+  real rules, callables and triggers (`the-node-multiplies.living-test.ts`,
+  `npm run test:living:origin`). THE NODE walks the same steps in the same order against real
+  PostgreSQL, through the real HTTP API as the restricted runtime role with real bearer tokens
+  (`the-node-multiplies.postgres-test.ts`, `npm run test:living:node`; `npm run test:seed`
+  runs it too, so CI holds it). `npm run test:living` walks both. `tests/livingPath.test.ts`,
+  in the everyday gate, reads both files and holds them to the path: a step added to one soil
+  fails until the other walks it or names why it cannot. Guaranteed by the node's walk: each
+  act stands for the hand the law names and is refused by name for the nearest hand it does
+  not; node-born blocks verify under the same chain law as the origin's; the lived world
+  leaves by the node's real export, lands by its real import, and a being who crossed grows
+  their chain on the far shore. Not guaranteed: the shell's hands or a browser (each walk
+  sends what the hands send); the same assertions inside a step on both soils; the organs
+  outside the database; the origin's walk in CI.
 
 ## Known debts (kept honestly)
+
+- The soils refuse three gestures in different words (ring 2026-12-08, the walk): a non-carer's
+  mint on a vision (`block_not_carer` on the origin, `forbidden` on the node), a guest forming
+  or duplicating an event's circle (`event_circle_not_hand`, `event_duplicate_not_hand` there,
+  `forbidden` here). The shell offers none of them to a hand that would be refused. The fourth
+  (`tree_last_keeper` / `last_keeper`) reached a face and is matched by either word in
+  `LifetreeDetail`.
 
 - Grounded visions (rings 2026-11-17 and -18): no code reads `vision.lifetreeId` any more — a
   vision's tree is its HOME GROUND (`domain/grounding` `homeGroundOf`: the birth ground, else the

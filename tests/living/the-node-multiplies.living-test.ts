@@ -25,6 +25,7 @@ import {
   PROJECT_A, PROJECT_B, bringToLife, releasePersonas, waitFor, wipeProject,
   adminDbA, adminDbB, type Persona,
 } from './world';
+import { step } from './path';
 
 // THE GROVE and THE CROSSING (ring 2026-08-15). The Grove: three beings walk the living
 // path through the REAL rules, REAL callables and REAL triggers — nothing mocked, nothing
@@ -83,7 +84,7 @@ beforeAll(async () => {
 afterAll(async () => { await releasePersonas(); });
 
 describe('the Grove — the living path, walked in parallel', () => {
-  it('three beings arrive: users + persons, and the index triggers name them', async () => {
+  it(step('arrive', 'three beings arrive: users + persons, and the index triggers name them'), async () => {
     await Promise.all([ana, bakr, chen].map(async (p) => {
       await setDoc(doc(p.db, 'users', p.uid), {
         lid: p.lid, email: `${p.name.toLowerCase()}@grove.demo`, displayName: p.name,
@@ -101,7 +102,7 @@ describe('the Grove — the living path, walked in parallel', () => {
     }
   });
 
-  it('three trees are planted in parallel and indexed by their true names', async () => {
+  it(step('plant', 'three trees are planted in parallel and indexed by their true names'), async () => {
     const [a, b, c] = await Promise.all([
       plant(ana, "Ana's Olive"), plant(bakr, "Bakr's Sycamore"), plant(chen, "Chen's Willow"),
     ]);
@@ -111,19 +112,19 @@ describe('the Grove — the living path, walked in parallel', () => {
     expect(entry.collection).toBe('lifetrees');
   });
 
-  it('the web of trust: staff validates, then a peer signs with their validated tree', async () => {
+  it(step('trust', 'the web of trust: staff validates, then a peer signs with their validated tree'), async () => {
     await updateDoc(doc(ana.db, 'lifetrees', ids.treeBakr), { validated: true, validatorId: ana.uid, updatedAt: serverTimestamp() });
     await updateDoc(doc(bakr.db, 'lifetrees', ids.treeChen), { validated: true, validatorId: ids.treeBakr, updatedAt: serverTimestamp() });
     expect(((await getDoc(doc(chen.db, 'lifetrees', ids.treeChen))).data() as any).validated).toBe(true);
   });
 
-  it('guardianship precedes the watering (tenure is law)', async () => {
+  it(step('guardian', 'guardianship precedes the watering (tenure is law)'), async () => {
     await setDoc(doc(bakr.db, 'links', linkId(bakr.uid, 'guardian', ids.treeAna)), {
       lid: uuidv7(), type: 'link', rel: 'guardian', from: bakr.uid, to: ids.treeAna, createdAt: serverTimestamp(),
     });
   });
 
-  it('Ana waters; Bakr witnesses through the REAL callable; REAL light is minted', async () => {
+  it(step('water', 'Ana waters; Bakr witnesses through the REAL callable; REAL light is minted'), async () => {
     // The chain is the server's: Ana's own hand is refused a leaf on her tree…
     await expect(setDoc(doc(collection(ana.db, 'pulses')), {
       authorId: ana.uid, type: 'tree_growth', care: 'watering', lifetreeId: ids.treeAna, title: 'Watering',
@@ -152,7 +153,7 @@ describe('the Grove — the living path, walked in parallel', () => {
     for (const d of rays.docs) expect(d.id.startsWith(`${ids.treeAna}__`)).toBe(true);
   });
 
-  it('a reach crosses, a reply answers, a retraction marks without erasing', async () => {
+  it(step('reach', 'a reach crosses, a reply answers, a retraction marks without erasing'), async () => {
     ids.reachThreadId = buildThreadId(ana.uid, ids.treeBakr);
     const reachRef = doc(collection(ana.db, 'pulses'));
     const mintedAt = Date.now();
@@ -183,7 +184,7 @@ describe('the Grove — the living path, walked in parallel', () => {
     expect((thread.docs.find(d => d.id === ids.reachMsg)!.data() as any).retractedAt).toBeTruthy();
   });
 
-  it('a vision is born with its own chain; a contribution grows it; a being joins it', async () => {
+  it(step('vision', 'a vision is born with its own chain; a contribution grows it; a being joins it'), async () => {
     const genesisHash = await createBlock('0', { msg: 'Birth' }, Date.now());
     const vRef = doc(collection(ana.db, 'visions'));
     await setDoc(vRef, {
@@ -209,7 +210,7 @@ describe('the Grove — the living path, walked in parallel', () => {
     expect(contribution.authorId).toBe(ana.uid);
   });
 
-  it('the chain verifies end to end under the canonical seal; the newest link may be unsaid, then the chain holds again', async () => {
+  it(step('chain', 'the chain verifies end to end under the canonical seal; the newest link may be unsaid, then the chain holds again'), async () => {
     // Two more leaves on Ana's tree, then the whole chain walked: every server-born block
     // recomputes from its stored bytes (verifyBlockSeal), and linkage + height hold from the genesis.
     const a = await mint(ana, 'tree', ids.treeAna, { type: 'tree_growth', title: 'Leaf two', body: 'grew' });
@@ -239,7 +240,7 @@ describe('the Grove — the living path, walked in parallel', () => {
     expect(walkAfter.ok).toBe(true);
   });
 
-  it('a being with a published key signs every block; the server verifies with the published key and seals the signature in', async () => {
+  it(step('signed', 'a being with a published key signs every block; the server verifies with the published key and seals the signature in'), async () => {
     // Bakr publishes a signing key — the anchor the app writes (persons + keys + keyEvents), by the backend's hand.
     const kp = await keypairFromSeed(generateSeed());
     const fingerprint = await sha256(kp.publicKeyB64);
@@ -284,7 +285,7 @@ describe('the Grove — the living path, walked in parallel', () => {
     expect(((await getDoc(doc(ana.db, 'pulses', anaBorn))).data() as Record<string, unknown>).authorSignature).toBeUndefined();
   });
 
-  it('a community forms; the door is knocked, opened, and stepped through', async () => {
+  it(step('community', 'a community forms; the door is knocked, opened, and stepped through'), async () => {
     const cRef = doc(collection(ana.db, 'communities'));
     await setDoc(cRef, {
       lid: uuidv7(), anchorUid: ana.uid, name: 'Grove Circle', domain: 'grove.demo',
@@ -308,7 +309,7 @@ describe('the Grove — the living path, walked in parallel', () => {
     });
   });
 
-  it('the tree circle grows through the REAL acceptTreeInvite callable', async () => {
+  it(step('treeCircle', 'the tree circle grows through the REAL acceptTreeInvite callable'), async () => {
     const invRef = doc(collection(ana.db, 'treeKeepingInvites'));
     await setDoc(invRef, {
       lifetreeId: ids.treeAna, lifetreeName: "Ana's Olive", invitedByUserId: ana.uid,
@@ -322,7 +323,7 @@ describe('the Grove — the living path, walked in parallel', () => {
     expect(tree.communityId).toBeTruthy(); // the circle community, server-born
   });
 
-  it('keeping becomes a circle: offer, knock, both server-minted; the anchor resigns', async () => {
+  it(step('keeperCircle', 'keeping becomes a circle: offer, knock, both server-minted; the anchor resigns'), async () => {
     // Offer to Chen; Chen consents through the callable (living-tree proof runs server-side).
     const kRef = doc(collection(ana.db, 'communityKeeperInvites'));
     await setDoc(kRef, {
@@ -346,7 +347,7 @@ describe('the Grove — the living path, walked in parallel', () => {
     expect((await adminDbA().doc(`links/${bakr.uid}__keeper__${ids.community}`).get()).exists).toBe(true);
   });
 
-  it('a light house is consecrated, rooted in a mother tree; a bed hosts a REAL stay', async () => {
+  it(step('lightHouse', 'a light house is consecrated, rooted in a mother tree; a bed hosts a REAL stay'), async () => {
     const lhRef = doc(collection(ana.db, 'lightHouses'));
     await setDoc(lhRef, {
       lid: uuidv7(), anchorUid: ana.uid, name: 'The First Hearth', visibility: 'public',
@@ -381,7 +382,7 @@ describe('the Grove — the living path, walked in parallel', () => {
     expect(occ).toEqual({ fromDate: '2026-09-01', toDate: '2026-09-03' });
   });
 
-  it('an event stands on its own root', async () => {
+  it(step('event', 'an event stands on its own root'), async () => {
     const eRef = doc(collection(bakr.db, 'pulses'));
     const eAt = Date.now();
     await setDoc(eRef, {
@@ -394,7 +395,7 @@ describe('the Grove — the living path, walked in parallel', () => {
     ids.event = eRef.id;
   });
 
-  it("a circle forms from the trees that stood at the gathering — by the host's hand, once (ring 2026-09-27)", async () => {
+  it(step('eventCircle', "a circle forms from the trees that stood at the gathering — by the host's hand, once (ring 2026-09-27)"), async () => {
     // Chen's tree stands at Bakr's event (the participant link, the client's own hand).
     await setDoc(doc(chen.db, 'links', linkId(ids.treeChen, 'participant', ids.event)), {
       lid: uuidv7(), type: 'link', rel: 'participant', from: ids.treeChen, to: ids.event, createdAt: serverTimestamp(),
@@ -425,7 +426,7 @@ describe('the Grove — the living path, walked in parallel', () => {
     ids.circle = formed.communityId;
   });
 
-  it("the gathering is held again: a copy descends from the first, and its newcomers gather into the root's circle (ring 2026-09-27)", async () => {
+  it(step('heldAgain', "the gathering is held again: a copy descends from the first, and its newcomers gather into the root's circle (ring 2026-09-27)"), async () => {
     // No client hand claims a lineage; the server's duplicate makes one.
     await expect(setDoc(doc(bakr.db, 'links', linkId('someCopy', 'descends_from', ids.event)), {
       lid: uuidv7(), type: 'link', rel: 'descends_from', from: 'someCopy', to: ids.event, createdAt: serverTimestamp(),
@@ -463,7 +464,7 @@ describe('the Grove — the living path, walked in parallel', () => {
     t.update(parent, { loveCount: before + 1, updatedAt: serverTimestamp() });
   });
 
-  it('a single love lands: the slot and the tally move as one', async () => {
+  it(step('love', 'a single love lands: the slot and the tally move as one'), async () => {
     await love(ana, ids.treeBakr);
     expect(((await getDoc(doc(bakr.db, 'lifetrees', ids.treeBakr))).data() as any).loveCount).toBe(1);
   });
@@ -473,13 +474,13 @@ describe('the Grove — the living path, walked in parallel', () => {
   // 2026-08-15) — so the parallel case runs on distinct beings. The slot+tally coupling
   // law itself is proven by the rules suite; the same-doc race is an emulator behavior,
   // recorded so the next reader doesn't rediscover it the hard way.
-  it('parallel loves on distinct beings hold their arithmetic', async () => {
+  it(step('parallelLoves', 'parallel loves on distinct beings hold their arithmetic'), async () => {
     await Promise.all([love(chen, ids.treeBakr), love(bakr, ids.treeChen)]);
     expect(((await getDoc(doc(bakr.db, 'lifetrees', ids.treeBakr))).data() as any).loveCount).toBe(2);
     expect(((await getDoc(doc(chen.db, 'lifetrees', ids.treeChen))).data() as any).loveCount).toBe(1);
   });
 
-  it('the assembled surfaces tell the truth: the forest holds trees, never beds', async () => {
+  it(step('forest', 'the assembled surfaces tell the truth: the forest holds trees, never beds'), async () => {
     const forest = await getDocs(query(collection(ana.db, 'lifetrees'),
       where('domain', '==', DOMAIN), where('visibility', 'in', ['public', 'node'])));
     const names = forest.docs.map(d => (d.data() as any).name).sort();
@@ -487,7 +488,7 @@ describe('the Grove — the living path, walked in parallel', () => {
     expect(names).toContain("Chen's Willow");
     expect(names).not.toContain('Cedar Bed'); // domainless by construction — structurally invisible
   });
-  it("a tree's keepers are equal, and it is never keeperless: the anchor hands the anchor on (ring 2026-09-29)", async () => {
+  it(step('treeKeepers', "a tree's keepers are equal, and it is never keeperless: the anchor hands the anchor on (ring 2026-09-29)"), async () => {
     // Chen keeps Ana's tree (the accepted invitation above). A stranger cannot step down from
     // what they do not keep; Ana, the anchor, steps down and Chen — the longest-standing keeper
     // — becomes the anchor, his link folded into it; Chen, now alone, may not leave.
@@ -531,7 +532,7 @@ describe('the Crossing — the lived world travels to a second database and surv
   let custodian: Awaited<ReturnType<typeof keypairFromSeed>>;
   let anchor: BundleSealAnchor;
 
-  it('the export bundles the Grove under the charter head, and the law verifies it', async () => {
+  it(step('export', 'the export bundles the Grove under the charter head, and the law verifies it'), async () => {
     const docs = await gatherNode(adminDbA());
     expect(docs.length).toBeGreaterThan(25); // a lived world, not an empty room
     for (const d of docs) expect(travelRuleFor(d.path), `unplanned path ${d.path}`).toBeTruthy();
@@ -568,7 +569,7 @@ describe('the Crossing — the lived world travels to a second database and surv
     expect(localUidCensus(docs)).toEqual([ana.uid, bakr.uid, chen.uid].sort()); // every mortal name, none extra
   });
 
-  it('tampering, filtering, and smuggling are each refused by name', async () => {
+  it(step('attacks', 'tampering, filtering, and smuggling are each refused by name'), async () => {
     const tampered: NodeBundle = { ...bundle, docs: bundle.docs.map(d => d.path === `lifetrees/${ids.treeAna}` ? { ...d, data: { ...d.data, name: 'Rewritten Olive' } } : d) };
     expect((await verifyBundle(tampered)).issues.map(i => i.code)).toContain('census_digest');
 
@@ -583,7 +584,7 @@ describe('the Crossing — the lived world travels to a second database and surv
     expect((await verifyBundle(smuggled)).issues.map(i => i.code)).toContain('plan_violation');
   });
 
-  it('node 2 refuses the unsealed bundle, and the stranger\'s — however consistent', async () => {
+  it(step('seal', 'node 2 refuses the unsealed bundle, and the stranger\'s — however consistent'), async () => {
     // Internally flawless, no seal: consistency is not provenance.
     expect(await verifyBundleSeal({ ...bundle, seal: undefined }, anchor, verifyPayload)).toBe('seal_missing');
 
@@ -615,7 +616,7 @@ describe('the Crossing — the lived world travels to a second database and surv
     )).toBe('seal_invalid');
   });
 
-  it('the restore lands on the far shore; the census, chains, index and custody all hold', async () => {
+  it(step('restore', 'the restore lands on the far shore; the census, chains, index and custody all hold'), async () => {
     // THE GATE: no seal, no shore. The far side verifies the custodian's hand against its
     // out-of-band anchor before a single document lands.
     expect(await verifyBundleSeal(bundle, anchor, verifyPayload)).toBeNull();

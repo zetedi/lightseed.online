@@ -7182,3 +7182,107 @@ Order of release, when it is released. The origin: the rules before the shell (a
 has no clause for `attests_charter`, so the gesture is refused; the pattern and the badge dial
 work without the rules). A node: migration 074, then a fresh provision, before the API is
 restarted (readiness asks for the new function at boot). Nothing here is deployed.
+
+### 2026-12-08 — The living path is walked on both soils
+
+Asked by Zoltán: "make sure the functional test run also for a postgres node."
+
+Before this ring the living suite (`npm run test:living`: the Grove and the Crossing, ring
+2026-08-15) ran only under the Firebase emulators. The node had many tests of single doors
+(`tests/seed`), and no journey.
+
+What stands now.
+- THE PATH IS NAMED ONCE (`tests/living/path.ts`): twenty-four steps, twenty of the Grove
+  (arrive, plant, trust, guardian, water, reach, vision, chain, signed, community, treeCircle,
+  keeperCircle, lightHouse, event, eventCircle, heldAgain, love, parallelLoves, forest,
+  treeKeepers) and four of the Crossing (export, attacks, seal, restore).
+- THE ORIGIN'S WALK is what it was (`tests/living/the-node-multiplies.living-test.ts`); only its
+  titles are now keyed to the path (`step('water', …)`). What a runner prints did not change.
+- THE NODE'S WALK is new (`tests/living/the-node-multiplies.postgres-test.ts`): the same
+  twenty-four steps in the same order against real PostgreSQL, through the real HTTP API as the
+  restricted runtime role, with real bearer tokens. Each act goes through the door the shell's
+  hand uses on the node (`src/services/independent`), in the shape it sends; beside each stands
+  the nearest hand the law refuses, by status and by name. The
+  installation's own hand (the database owner) does only what an installation does: the staff
+  grant, the custody statement, the export and the restore.
+- THE TWO KEEP STEP IN THE GATE (`tests/livingPath.test.ts`, in `npm run check`): it reads both
+  files and holds their steps against the path. A step added to one soil fails the gate until
+  the other walks it, or `NOT_ON_THE_NODE` says why it cannot. That list is empty.
+- THE SCRIPTS: `npm run test:living` walks both soils; `test:living:origin` and
+  `test:living:node` walk one. `npm run test:seed` runs the node's walk too, so CI holds it.
+
+What the walk showed.
+- The node's blocks verify under the SAME chain law that verifies the origin's
+  (`verifyBlockSeal`, `verifyChain` with `canonicalRecompute`). Until now the node's tests
+  compared one hash; no test had walked a node-born chain with the origin's verifier.
+- The bundle law holds over a lived node world: 79 documents leave, the census, chain closure
+  and names index are clean, the uid census is exactly the three beings; 57 documents land on
+  the far shore, 22 names are rebuilt there and never imported, and all 16 verbatim collections
+  read back with the same count and digest.
+- The far shore's own door refuses a stranger's seal by one word (`untrusted_bundle`) and looks
+  no further; a being lands only where the installation bound their login; local authority
+  (the staff grant) does not cross.
+- Life goes on there: a being who crossed signs in on the second database, mints on the tree
+  he now anchors, and the one chain verifies from its genesis on the first shore to its new
+  head on the second.
+- Three hands loving ONE tree in the same breath leave an exact tally. The origin's walk can
+  only hold this on distinct beings (the emulator answers a same-document race with a denial).
+
+THE SOILS REFUSE IN DIFFERENT WORDS. Walking both made it plain; the root says "the same
+`@backend` names and refusal keys".
+
+| the act refused | the origin says | the node's API says |
+| --- | --- | --- |
+| a non-carer mints on a vision | `block_not_carer` | 403 `forbidden` |
+| a guest forms the event's circle | `event_circle_not_hand` | 403 `forbidden` |
+| a guest duplicates the event | `event_duplicate_not_hand` | 403 `forbidden` |
+| a tree's last keeper steps down | `tree_last_keeper` | 409 `last_keeper` |
+
+- MENDED, one line: the last reached a face. On a node the tree's page would have shown the
+  bare word `last_keeper`, which is no dictionary key. `LifetreeDetail` now matches
+  `last_keeper` inside either word and says `tree_last_keeper` — the same tolerant match
+  `CommunityMembers` already uses for a community's last keeper. Read from the code; not
+  seen in a browser.
+- NAMED, NOT MENDED: the other three. The shell does not offer those gestures to a hand that
+  would be refused, so the difference is reached only by a hand-made request; the node's walk
+  asserts the node's words as they are.
+
+Where the two walks differ in their acts (each soil in its own terms).
+- A true name: on the origin the client writes its `lid` and a trigger indexes it; the node
+  mints the `lid` when the profile is saved and keeps no index (the records are the index).
+- A tree-keeping invitation and a keeper offer: documents the client writes on the origin,
+  commands on the node. A knock, an acceptance and a step through a community's door: links
+  the rules judge on the origin; on the node the shell's own routing law
+  (`domain/seedLinkRoute`, used by the walk as the shell's graph port uses it) sends each to
+  the community's command.
+- A signing key: the origin's walk has the backend write the anchor; on the node the being
+  anchors its own key through the signing command.
+- The Crossing: the origin's walk gathers and restores by hand with the admin SDK between two
+  emulator projects. The node's walk uses the node's real export and import
+  (`seed/api/bundle.mjs`, what `seed:export` and `seed:import` run), with the binding of
+  logins and the exclusion of local authority.
+- The node in the walk wears the example charter's name (`node.example`), not lightseed's.
+
+Not guaranteed.
+- Neither walk drives the shell's own hands (`src/services/firebase`, `src/services/independent`)
+  or a browser. Each sends what those hands send.
+- The origin's walk is still not in CI (it needs the functions emulator). The node's is.
+- The mirror holds the list of steps and their order. It does not compare what is asserted
+  inside a step.
+- The organs that need a world outside the database (mail, AI, pictures, DNS proofs, the node's
+  face) and the scheduled clock are not in the walk; each has its own file in `tests/seed`.
+- Both shores of the node's Crossing are databases of one disposable cluster, not two servers.
+
+Rejected. ONE JOURNEY FILE OVER A SOIL INTERFACE: the acts differ in shape (a document judged
+by rules there, a command here), and an interface of thirty acts would hide the differences
+the walk is there to show. PARSING THE ORIGIN'S TITLES instead of keying them: a reworded
+title would silently unhook the mirror.
+
+Verified on 2026-12-08: `npm run check` (1564 tests, the mirror's four among them),
+`npm run test:living` (24 steps on each soil), `npm run test:seed` (236, the walk's 24 among
+them). The walk was also run with four expectations deliberately broken; each failed.
+
+Answered beside this ring (Zoltán, 2026-12-08), on the ring before it: a place in lightseed's
+own database wears the yantra by living there; no attestation is needed for the ground. That is
+what was built (`domain/charterMark` `yantraEntitled`), so no code changes; the question is
+closed in `root/QUESTIONS.md`.

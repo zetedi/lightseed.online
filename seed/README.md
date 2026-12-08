@@ -155,6 +155,19 @@ seat isolation, permanent links and transaction-local identity cleanup. It does 
 yet test full RLS parity. The suite also exercises the HTTP API, restricted-account
 startup checks, session cleanup after failures and concurrent pooled requests.
 
+The suite also walks the LIVING PATH (ring 2026-12-08,
+`tests/living/the-node-multiplies.postgres-test.ts`; alone: `npm run test:living:node`): the
+journey the origin walks under its emulators, here against this node. Three beings arrive,
+plant, validate, water and witness, reach, grow a vision, sign blocks, form a community and
+its keeper circle, host a stay, hold a gathering and its circle, and love. Then the world they
+lived leaves by the node's own export (`seed/api/bundle.mjs`), lands in a second database by
+its own import, and one of them signs in there and grows their chain on. Every act goes
+through the door the shell's hand uses, in the shape it sends, through the API as the runtime
+role; beside each stands the nearest hand the law refuses. `tests/living/path.ts` names the twenty-four steps and
+`tests/livingPath.test.ts` (in `npm run check`) holds this walk and the origin's to them.
+It does not prove the shell's hands or a browser, the organs that need a world outside the
+database, or a crossing between two servers (both shores are databases of one cluster).
+
 ## Back up / restore
 
 ```bash

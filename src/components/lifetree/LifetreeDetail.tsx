@@ -347,7 +347,8 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
            setGuardianNonce(n => n + 1);
        } catch (e) {
            const m = e instanceof Error ? e.message : String(e);
-           showAlert(m.includes('tree_last_keeper') ? 'tree_last_keeper' : m || 'err_action');
+           // The origin refuses by `tree_last_keeper`, the node by `last_keeper`: one sentence for both.
+           showAlert(m.includes('last_keeper') ? 'tree_last_keeper' : m || 'err_action');
        }
    };
    const treeActions: MenuAction[] = [

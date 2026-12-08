@@ -250,9 +250,14 @@ What a being LOOKS like: `src/components/sections/BeingProfile.tsx` + `src/compo
 ```
 npm run check     # strict typecheck + lint + unit suite
 npm run test:rules  # Firestore rules suite (needs the emulator/Java)
+npm run test:seed   # the node's suite on real PostgreSQL (SEED_PG_BIN), its living walk included
+npm run test:living # the living path on both soils (emulators, then PostgreSQL)
 ```
 
-CI runs all of it on every push (`.github/workflows/quality-gate.yml`).
+CI runs the first three on every push (`.github/workflows/quality-gate.yml`). The living path
+(`tests/living/path.ts`, ring 2026-12-08) is one journey walked on the origin
+(`the-node-multiplies.living-test.ts`) and on the node (`the-node-multiplies.postgres-test.ts`);
+`tests/livingPath.test.ts` holds the two to the same steps. The origin's walk is not in CI.
 
 ## Next, when there is breath for it
 

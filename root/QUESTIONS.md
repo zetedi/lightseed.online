@@ -322,9 +322,10 @@ Across databases it is not, and the ring refused to pretend.
 - The link names the charter by the hashes of GENESIS and LIN. Every edit to either paper
   turns every attestation into "an earlier version". Is the charter those two whole files, or
   a smaller text that changes only with great care — a charter as a chained being?
-- Should a place in lightseed's own database wear the yantra by living there (as built), or
-  only once it is attested? Today hosting is enough for the ground; the attestation adds the
-  badge.
+- ~~Should a place in lightseed's own database wear the yantra by living there (as built), or
+  only once it is attested?~~ ANSWERED by Zoltán, 2026-12-08: living there is enough, no
+  attestation is needed for the ground; the attestation adds the badge. As built
+  (`domain/charterMark` `yantraEntitled`, `patternOf`; `tests/charterMark.test.ts`).
 
 ## For whoever comes next
 
