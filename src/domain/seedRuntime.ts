@@ -53,6 +53,7 @@ GRANT EXECUTE ON FUNCTION seed.community_attestation(jsonb,text) TO ${role};
 GRANT EXECUTE ON FUNCTION seed.garden_command(jsonb,text) TO ${role};
 GRANT EXECUTE ON FUNCTION seed.offering_event_birth(jsonb,text,text) TO ${role};
 GRANT EXECUTE ON FUNCTION seed.offering_garden_command(jsonb,text) TO ${role};
+GRANT EXECUTE ON FUNCTION seed.charter_attestation(jsonb,text) TO ${role};
 GRANT EXECUTE ON FUNCTION seed.tree_keeper_request(jsonb,text,text,text[]) TO ${role};
 GRANT EXECUTE ON FUNCTION seed.participation_command(jsonb,text) TO ${role};
 GRANT EXECUTE ON FUNCTION seed.event_circle_context(text), seed.apply_event_circle(text,jsonb,jsonb) TO ${role};

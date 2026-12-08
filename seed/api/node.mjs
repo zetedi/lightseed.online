@@ -20,7 +20,7 @@ import * as grounding from './grounding.mjs';
 import * as repairs from './repairs.mjs';
 import {seedBlockCommand} from '../../src/domain/seedBlock.mjs';
 import {verifiesRotation,verifiesRecoveryCandidate,verifiesRecoveryWitness} from './signing.mjs';
-import {SEED_INTERBEING_RELATIONS} from '../../src/domain/seedLink.mjs';
+import {SEED_INTERBEING_RELATIONS,SEED_CHARTER_RELATION} from '../../src/domain/seedLink.mjs';
 import {randomBytes} from 'node:crypto';
 import {uuidv7} from '../../src/domain/uuidv7.mjs';
 import {createSessions} from './db/session.mjs';
@@ -109,6 +109,8 @@ export function createNode(config) {
       // AN OFFERING STANDS IN A GARDEN (ring 2026-12-08, the gardens): its own door (migration 073).
       if(command.rel==='offered_in')return db.documents.offeringGarden(uid,command,uuidv7());
       if(SEED_INTERBEING_RELATIONS.includes(command.rel))return db.documents.attestation(uid,command,uuidv7());
+      // THE NODE ATTESTS A CHARTER (ring 2026-12-08, the mark): its own door (migration 074).
+      if(command.rel===SEED_CHARTER_RELATION)return db.documents.charterAttestation(uid,command,uuidv7());
       return db.documents.link(uid,command,uuidv7());
     },
     /** @param {*} request @param {string | null} [uid] @returns {Promise<*>} */

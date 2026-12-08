@@ -1789,6 +1789,40 @@ Until then readiness reports `missing_garden_permissions` or `pulse_reads_unavai
 every read of `pulses` by the runtime role fails, because the table's policy calls the new
 gate. Migrate and provision in one maintenance step, then start the API, then the shell.
 
+### The place's pattern, and the charter's mark (migration 074)
+
+A community carries two dials its keeper turns through the ordinary community update:
+`pattern` (`plain`, `leaf` or `yantra` — the ground its page is drawn on) and `showCharterMark`
+(whether to show the charter's badge). Neither is a permission; the shell reads them.
+
+The yantra is the mark of lightseed's charter. The shell draws it only where the database's
+custody statement (`config/dataAuthority`) names lightseed's node. On your own node that is
+never the case: a place that has not chosen wears the leaf, the picker offers plain and leaf,
+and a stored `yantra` reads as the leaf.
+
+Your node's governing community (the one whose `lid` equals `config/dataAuthority.nodeLid`)
+may attest that another community of your database follows YOUR charter. The link command
+routes `attests_charter` to `seed.charter_attestation`:
+
+- `link`: `{ action, from, rel, to, genesisMd, linMd }` — `from` is the governing community,
+  `to` another community that exists, the two hashes are 64 lowercase hex characters (the
+  sha-256 of `root/GENESIS.md` and `root/LIN.md` as the shell serves them). Only a keeper of
+  the governing community: its anchor or a `keeper` link. Not a steward, not staff. An edge
+  that already stands is refused: withdraw it, then give it again.
+- `unlink`: a keeper of the governing community, or staff.
+
+The node holds the hashes in shape and does not check them against the papers: they are the
+issuer's statement. The attested community does not remove the edge; it chooses whether to
+show the badge. The policy `links_own_withdraw` no longer releases `attests_charter`.
+
+The runtime role needs `EXECUTE` on `seed.charter_attestation(jsonb,text)`: provision again
+after migrating (`npm run seed:provision`). Until then readiness reports
+`missing_attestation_permissions`, and an API that is started in that state refuses to serve
+(readiness is checked at boot). An API already running keeps serving: nothing else depends on
+the new function, so reads are not interrupted and only an attestation is refused.
+
+Not built: an attestation from one node about a place on another node.
+
 Proved against real PostgreSQL through the API as the runtime role
 (`tests/seed/offering-gardens.postgres-test.ts`, eight cases): the door for the author, for a
 door keeper and for everyone else; only listings, only real gardens; who ends the edge; the

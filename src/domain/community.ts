@@ -55,6 +55,11 @@ export interface Community extends Being {
   // THE PALETTE REACHES THE PAGE (domain/paletteReach): on, the theme's ink and primary colour
   // the reading text and the buttons too, not only the shell's frame. Off by default.
   paletteReach?: boolean;
+  // THE PLACE'S PATTERN (domain/charterMark): the ground its page is drawn on — plain, leaf or
+  // yantra. Absent = no choice (the yantra where the place may wear it, the leaf elsewhere).
+  pattern?: 'plain' | 'leaf' | 'yantra';
+  // THE CHARTER'S MARK AS A BADGE (domain/charterMark): shown only while an attestation stands.
+  showCharterMark?: boolean;
   // THE VOICE OF THE PLACE'S LETTERS (domain/mailVoice): a greeting before, a signature after,
   // a footer line of its own — data a keeper writes; the server dresses every system mail
   // sent from this place in them.

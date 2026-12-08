@@ -302,6 +302,30 @@ forgotten. `seed/PARITY.md` carries the same list beside the code.
 - Smaller, and accepted for now: the whole-node export is thinner on the independent node; the
   independent node plants no Mahameru of its own; the preview (`seed/web`) shows no ground.
 
+## A charter attested across nodes (2026-12-08)
+
+Left open by the ring "A place chooses its ground; the node attests its charter". Zoltán's
+picture: the yantra differentiates the jewels of Indra's net that follow a charter, and the
+certification is a link from lightseed to the community. Inside one database that is built.
+Across databases it is not, and the ring refused to pretend.
+
+- A link lives in one database, and both of its ends must be there. What does lightseed
+  attest when the community lives on another node — the community's lid, the node's lid, the
+  door's domain? Which of these can move without breaking the word?
+- The record must be signed by something a stranger can check. Today the hand that signs is a
+  person's key (the custodian's seal on a bundle). Is the charter's attestation a person's
+  word, or the node's? If the node's, where does a node's key live, and who may use it?
+- Where does the far shell read it — carried in its own database (`config`), fetched from the
+  issuer at `/.well-known/`, or both? What does it show when the issuer cannot be reached?
+- A shell someone else builds can draw any pattern. The honest claim is "verifiable at the
+  issuer", never "impossible to imitate". Is that enough for the mark to mean something?
+- The link names the charter by the hashes of GENESIS and LIN. Every edit to either paper
+  turns every attestation into "an earlier version". Is the charter those two whole files, or
+  a smaller text that changes only with great care — a charter as a chained being?
+- Should a place in lightseed's own database wear the yantra by living there (as built), or
+  only once it is attested? Today hosting is enough for the ground; the attestation adds the
+  badge.
+
 ## For whoever comes next
 
 Add yours. Date them. Answering is optional; asking honestly is not.

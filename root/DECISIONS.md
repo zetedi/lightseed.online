@@ -7099,3 +7099,86 @@ refuses `membersOf` at birth and the `offered_in` edge). A node: the migration a
 provision TOGETHER, in one maintenance step — the pulses' policy calls the new gate, so
 between the two every read of `pulses` by the runtime role fails — then the API, then the
 shell. Nothing here is deployed.
+
+### 2026-12-08 — A place chooses its ground; the node attests its charter
+
+Asked by Zoltán: "make it possible to choose the bg pattern and let only validated (and the
+lightseed hosted / database based) ones have the yantra based one, thus differentiating the
+jewels in indra's net which follow a specific (or lightseed) charter" — and, on validation: a
+link "from in this case lightseed to other communities", which the community may choose to
+show, also as a badge.
+
+What stands now (`domain/charterMark`, `domain/patternTile`).
+- THE PATTERN. A community carries `pattern`: `plain`, `leaf` or `yantra`. Its keeper chooses it
+  on the Appearance tab; the node's keeper chooses for the node through the node's own
+  community. The shell reads it (`useConfig`) and lays the tile (`useSiteTheme`).
+- THE YANTRA IS A CHARTER'S MARK. The shell draws it only where the database's own custody
+  statement (`config/dataAuthority`) names lightseed's node by its true name. A place that has
+  not chosen wears the yantra there — what every place wore before, so nothing changes on
+  lightseed unasked — and the leaf anywhere else. A stored `yantra` in another database reads
+  as the leaf; the picker there does not offer it.
+- THE ATTESTATION is a link, `attests_charter`: from the community the database names as its
+  governing node, to another community of the same database, carrying the hashes of the two
+  root papers (GENESIS and LIN — the pair a bundle's head already carries). Given by that
+  community's keepers alone (the anchor or a keeper link; no steward, no staff mint), never
+  about itself. An edge that stands is not written over: it is withdrawn (the issuer's keepers,
+  or staff's mend) and given again. The attested community cannot erase it.
+- THE BADGE is the community's own choice (`showCharterMark`) AND a standing attestation. It is
+  a door to the community that attested, where every word it has given is listed with whether
+  it names the charter as it reads today or an earlier version.
+
+Plain contract. Guaranteed on both soils (`tests/charterMark.test.ts`, thirteen cases; nine in
+`tests/rules/firestore.rules-test.ts`; nine in `tests/seed/charter-attestation.postgres-test.ts`,
+through the API as the runtime role; the gate green at 1560, the rules suite at 287, the node's
+suite at 212; the independent application builds): who may attest and who may not; only the
+community the custody statement names; only about another community that exists; the two
+hashes in shape and nothing else on the edge; a standing edge refused, withdrawn and given
+again; withdrawal by the issuer's keepers or staff and never by the attested community; the
+two dials turned by the community's own keeper and no one else. The yantra tile is the tile of
+commit 1181516 byte for byte (its hash is in the test).
+
+Found in review, and mended before this ring was proposed. A community's `lid` is written by
+its founder at birth, on both soils. The first draft trusted "the issuer's lid equals the
+node's lid" — so anyone could found a community wearing the node's true name and attest in its
+name. Now the origin asks the server-written lid index (`beings/{lid}`: first birth wins,
+never re-pointed, no client write) whether the issuer IS the document that name addresses; the
+node, which keeps no such index, refuses every attestation while two communities carry the
+node's lid — the true node's too, until staff clear the twin. Both are tested. The same
+equality still decides the CROWN (`deriveCrownRole`), where it only names a page; that is
+older than this ring and is not changed here.
+
+Not guaranteed, and where this differs from what was asked.
+- VALIDATION DOES NOT YET CROSS NODES. A link lives in one database with both of its ends. A
+  community on another node cannot be attested by lightseed, so today no database but
+  lightseed's wears the yantra, and inside lightseed's database a place wears it by living
+  there, not by being attested. The attestation adds the badge. What crossing needs is written
+  in `root/QUESTIONS.md` ("A charter attested across nodes"); the signed attestation an
+  independent shell could verify — named when this ring was planned — is not built.
+- THE MARK IS A DRAWING. It is enforced by this shell and nowhere else: a shell someone else
+  builds can draw any pattern. The honest claim is "verifiable at the issuer".
+- THE HASHES ARE THE ISSUER'S STATEMENT. Each soil holds their shape, not their truth. The
+  shell computes them from the papers it serves (`/root/GENESIS.md`, `/root/LIN.md`). Every
+  edit to either paper turns every attestation into "an earlier version" until it is renewed.
+- RENEWING is two acts (withdraw, then give). If the second fails the word is gone and the
+  keeper is told.
+- ON THE ORIGIN the lid index must hold the node's entry (`beings/<nodeLid>` → the lightseed
+  community). If it does not, no one can attest; nothing else is affected. Not checked against
+  production from here.
+- ON THE NODE a twin of the node's lid silences attestation until staff remove it: the node
+  does not refuse a second community with the same lid at birth. `seed.repair_lid_index`
+  reports twins.
+- BEFORE THE CUSTODY STATEMENT IS READ (the first paint, or a read that failed) the shell
+  draws by the charter it was built with. A shell built with lightseed's charter against
+  another database draws the yantra until that database answers.
+- The dials are not validated by either soil: a value that is not a pattern reads as no choice.
+
+Not walked. No browser against either soil: `npm run devui` still speaks to production, and
+the Appearance tab needs a keeper's session. The three tiles were looked at, light and dark,
+on a scratch page built from `domain/patternTile`; the leaf was made quieter after that look.
+The picker, the switch, the badge and the Interbeing section are proved by typecheck, lint and
+the laws, not by eyes.
+
+Order of release, when it is released. The origin: the rules before the shell (an older rule
+has no clause for `attests_charter`, so the gesture is refused; the pattern and the badge dial
+work without the rules). A node: migration 074, then a fresh provision, before the API is
+restarted (readiness asks for the new function at boot). Nothing here is deployed.

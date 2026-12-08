@@ -1049,6 +1049,33 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   offerings, those standing in its garden, and the viewer's own (`offeringsOfPlace`). On the
   origin a members-level offering is reached by its id — through the garden's links or its own
   door — never by a list query.
+- **The place's pattern, and the charter's mark** (ring 2026-12-08, the mark;
+  `domain/charterMark`, `domain/patternTile`). THE PATTERN is the ground a place's page is
+  drawn on: `plain`, `leaf` or `yantra`, a field on the community (`pattern`), chosen by its
+  keeper on the Appearance tab; the node's keeper chooses for the node through the node's own
+  community. THE YANTRA IS A CHARTER'S MARK: `patternOf` answers it only where
+  `yantraEntitled` holds — the database's own custody statement (`config/dataAuthority`) names
+  lightseed's node by its true name. A place that has not chosen wears the yantra there (what
+  every place wore before) and the leaf anywhere else; a stored `yantra` on a database that is
+  not lightseed's reads as the leaf. The pattern is drawn by the shell (`useConfig` reads the
+  law, `useSiteTheme` lays the tile) and enforced nowhere else: it is what the page shows,
+  never a permission. THE ATTESTATION is a link: `attests_charter`, from = the community the
+  database names as its governing node, to = another community of the same database, carrying
+  the charter's two paper hashes (`genesisMd`, `linMd` — the pair a bundle's head carries).
+  `mayAttestCharter`: only a keeper of that governing community (the anchor or a keeper link;
+  never a steward, never staff's mint), never about itself. An edge that stands is not written
+  over — the word is withdrawn (the issuer's keepers, or staff's mend) and given again. The
+  hashes are the issuer's statement: each soil holds their shape, not their truth. The origin:
+  `firestore.rules` `nodeAttestsCharter`, `charterAttestationInShape`. The node: migration 074,
+  `seed.charter_attestation` behind the link command. Hands of one name: `attestCharter`,
+  `withdrawCharterAttestation`, `charterAttestationsOf`, `charterAttestationsBy`. THE BADGE is
+  the community's own choice (`showCharterMark`) AND a standing attestation
+  (`charterMarkShown`); the reader counts only the word of today's governing community
+  (`standingAttestation`). It is a door to the community that attested, where every word it
+  has given is listed. The faces: `PatternChoice` (Appearance), `CharterMarkBadge` (the
+  community's header and the footer), `CharterAttestations` (the Interbeing tab), all through
+  `hooks/useCharterMark`. Not built: an attestation that crosses nodes (`root/QUESTIONS.md`,
+  "A charter attested across nodes") — until then no database but lightseed's wears the yantra.
 
 ## Known debts (kept honestly)
 

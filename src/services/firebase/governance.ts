@@ -15,6 +15,7 @@ import { signatureFromDoc } from '../../domain/covenant';
 import { linkId } from '../../domain/link';
 import { HELD_FOR, gatheringsOf } from '../../domain/offeringEvent';
 import { OFFERED_IN } from '../../domain/offeringGardens';
+import { ATTESTS_CHARTER, attestationOf, type CharterAttestation, type CharterHashes } from '../../domain/charterMark';
 import { graphStore } from '../../services/store';
 import { ensureSigningKey, publishSigningKey, isKeyInLineage, getPublishedSigningKey, sign as signWithKey, verify as verifyWithKey } from './keys';
 import { functions, auth, db, toMillis, mapDoc, pulsesCollection } from './core';
@@ -684,6 +685,25 @@ export const offeringsStandingIn = async (communityId: string): Promise<Pulse[]>
     const read = await Promise.all(edges.map(edge => readPulseQuietly(edge.from)));
     return read.filter((p): p is Pulse => !!p && p.type === 'offering');
 };
+
+// THE NODE ATTESTS A CHARTER (ring 2026-12-08, the mark; domain/charterMark). The governing
+// node's community says of another community here: it follows our charter, named by its two
+// paper hashes. The rules decide (nodeAttestsCharter): only that community's keepers. An edge
+// that stands is immutable — the word is withdrawn and given again.
+export const attestCharter = async (issuerId: string, communityId: string, hashes: CharterHashes): Promise<void> => {
+    await setDoc(doc(db, 'links', linkId(issuerId, ATTESTS_CHARTER, communityId)), {
+        lid: uuidv7(), type: 'link', rel: ATTESTS_CHARTER, from: issuerId, to: communityId,
+        genesisMd: hashes.genesisMd, linMd: hashes.linMd, createdAt: serverTimestamp(),
+    });
+};
+export const withdrawCharterAttestation = async (issuerId: string, communityId: string): Promise<void> => {
+    await graphStore.unlink(issuerId, ATTESTS_CHARTER, communityId);
+};
+// The attestations a community has received, and the ones it has given — read by anyone.
+export const charterAttestationsOf = async (communityId: string): Promise<CharterAttestation[]> =>
+    (await graphStore.linksTo(communityId, ATTESTS_CHARTER)).map(attestationOf).filter((a): a is CharterAttestation => !!a);
+export const charterAttestationsBy = async (issuerId: string): Promise<CharterAttestation[]> =>
+    (await graphStore.linksFrom(issuerId, ATTESTS_CHARTER)).map(attestationOf).filter((a): a is CharterAttestation => !!a);
 
 export const createCommunityEvent = async (community: Community, data: Partial<Pulse> & { title: string }) => {
     const eventPayload = {

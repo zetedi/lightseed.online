@@ -16,6 +16,7 @@ export const documentsRepository=withSession=>repositoryOf(withSession,{
   // An offering stands in a garden, or is withdrawn from it (migration 073).
   offeringGarden:(c,command,lid)=>run(c,'SELECT seed.offering_garden_command($1::jsonb,$2) AS result',[JSON.stringify(command),lid]),
   attestation:(c,command,lid)=>run(c,'SELECT seed.community_attestation($1::jsonb,$2) AS result',[JSON.stringify(command),lid]),
+  charterAttestation:(c,command,lid)=>run(c,'SELECT seed.charter_attestation($1::jsonb,$2) AS result',[JSON.stringify(command),lid]),
   link:(c,command,lid)=>run(c,'SELECT seed.link_command($1::jsonb,$2) AS result',[JSON.stringify(command),lid]),
   keepsSecretTree:(c,id)=>c.query('SELECT seed.keeps_secret_tree($1) AS allowed',[id]).then(r=>r.rows[0].allowed===true),
   // Direction and table are closed internal enums; every user-supplied value is a parameter.

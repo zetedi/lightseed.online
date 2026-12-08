@@ -11,6 +11,8 @@ import { AppearanceSection } from '../sections/AppearanceSection';
 import type { AutosaveState } from '../../domain/autosave';
 import { MAIL_LINE_MAX } from '../../domain/mailVoice';
 import { Switch } from '../ui/Switch';
+import { PatternChoice } from './CharterMark';
+import type { PatternId } from '../../domain/charterMark';
 import { FieldLabel } from '../ui/Field';
 
 type SocialLinks = NonNullable<Community['socialLinks']>;
@@ -56,6 +58,11 @@ interface CommunityAppearanceProps {
   // The palette reaches the page (domain/paletteReach): ink and primary dress text and buttons too.
   editPaletteReach: boolean;
   onPaletteReachChange: (value: boolean) => void;
+  // The ground's pattern and the charter's mark as a badge (domain/charterMark).
+  editPattern: PatternId | null;
+  onPatternChange: (value: PatternId) => void;
+  editShowCharterMark: boolean;
+  onShowCharterMarkChange: (value: boolean) => void;
   // The letters' words (domain/mailVoice): greeting, signature, footer of every mail from this door.
   editMail: MailDraft;
   onMailChange: React.Dispatch<React.SetStateAction<MailDraft>>;
@@ -96,6 +103,10 @@ export const CommunityAppearance: React.FC<CommunityAppearanceProps> = ({
   onLandingPagesChange,
   editPaletteReach,
   onPaletteReachChange,
+  editPattern,
+  onPatternChange,
+  editShowCharterMark,
+  onShowCharterMarkChange,
   editMail,
   onMailChange,
   autosave,
@@ -150,6 +161,10 @@ export const CommunityAppearance: React.FC<CommunityAppearanceProps> = ({
       </div>
       <Switch on={editPaletteReach} onChange={onPaletteReachChange} />
     </div>
+
+    {/* The ground's pattern, and the charter's mark (ring 2026-12-08, the mark). */}
+    <PatternChoice community={community} theme={editTheme} pattern={editPattern} onPatternChange={onPatternChange}
+      showMark={editShowCharterMark} onShowMarkChange={onShowCharterMarkChange} />
 
     {/* Letters from this place (ring 2026-09-14): the words every system mail sent from this
         door is dressed in — data the keeper writes, the server composes (domain/mailVoice). */}

@@ -134,7 +134,7 @@ const AppContent = () => {
     const { uploading, handleImageUpload } = useImageUpload();
     const filters = useForestFilters();
 
-    const config = useConfig(activeCommunity);
+    const config = useConfig(activeCommunity, host.yantra);
     // WHERE THE VIEWER STANDS AT THE HOST (ring 2026-09-21): decides whether the face may ask for
     // the host's members-only events and whether an event born here is born in the community.
     const hostStanding = useHostStanding(lightseed?.uid, activeCommunity);

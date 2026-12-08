@@ -144,7 +144,7 @@ export const linkFromIsUid = (rel: string): boolean =>
   ![
     'participant', 'rooted', 'shelters', 'grows_in',
     'collaborates_with', 'recognises', 'shares_resources_with',
-    'descends_from', 'grounded_in', 'ground_request', 'held_for', 'offered_in',
+    'descends_from', 'grounded_in', 'ground_request', 'held_for', 'offered_in', 'attests_charter',
   ].includes(rel);
 
 // ── Path matching ───────────────────────────────────────────────────────────────────────

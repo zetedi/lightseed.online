@@ -4,6 +4,7 @@ import type { Community } from '../types';
 import { COMMUNITY_APPEARANCE_FIELDS, reconcile, sameValue } from '../domain/autosave';
 import { featuredVideoLinks } from '../domain/featuredVideo';
 import { mailWordsOf } from '../domain/mailVoice';
+import { isPattern, type PatternId } from '../domain/charterMark';
 import { VISION_KEY, papersOf, visionOf, withVision, type Paper } from '../domain/papers';
 import { normalizeTheme } from '../utils/theme';
 import { speak } from '../utils/translations';
@@ -37,6 +38,10 @@ export const useCommunityEditing = (
   const [editTheme, setEditTheme] = useState(normalizeTheme(community.theme));
   // The palette's reach and the letters' words (rings 2026-09-14) — live dials like the rest.
   const [editPaletteReach, setEditPaletteReach] = useState(community.paletteReach === true);
+  // The ground's pattern and the charter's mark (ring 2026-12-08, the mark; domain/charterMark).
+  // null = the keeper has not chosen: nothing is written until a pattern is picked.
+  const [editPattern, setEditPattern] = useState<PatternId | null>(isPattern(community.pattern) ? community.pattern : null);
+  const [editShowCharterMark, setEditShowCharterMark] = useState(community.showCharterMark === true);
   const [editMail, setEditMail] = useState<{ greeting: string; signature: string; footer: string }>({ greeting: community.mail?.greeting || '', signature: community.mail?.signature || '', footer: community.mail?.footer || '' });
   const [logoUrl, setLogoUrl] = useState(community.logoUrl || '');
   const [heroImageUrl, setHeroImageUrl] = useState(community.heroImageUrl || '');
@@ -67,8 +72,10 @@ export const useCommunityEditing = (
     showStats: editShowStats,
     landingPages: editLandingPages.filter(p => p.label.trim()),
     paletteReach: editPaletteReach,
+    pattern: editPattern,
+    showCharterMark: editShowCharterMark,
     mail: mailWordsOf(editMail),
-  }), [editName, editTheme, logoUrl, heroImageUrl, imageUrls, editSocial, editFeaturedVideos, editCarouselQuotes, editCustomLanding, editShowStats, editLandingPages, editPaletteReach, editMail]);
+  }), [editName, editTheme, logoUrl, heroImageUrl, imageUrls, editSocial, editFeaturedVideos, editCarouselQuotes, editCustomLanding, editShowStats, editLandingPages, editPaletteReach, editPattern, editShowCharterMark, editMail]);
   const appearancePersisted = useMemo(() => ({
     name: community.name,
     theme: normalizeTheme(community.theme),
@@ -82,6 +89,8 @@ export const useCommunityEditing = (
     showStats: community.showStats === true,
     landingPages: community.landingPages || [],
     paletteReach: community.paletteReach === true,
+    pattern: isPattern(community.pattern) ? community.pattern : null,
+    showCharterMark: community.showCharterMark === true,
     mail: mailWordsOf(community.mail),
   }), [community]);
   const appearanceSave = useAutosave({
@@ -90,8 +99,11 @@ export const useCommunityEditing = (
     keys: COMMUNITY_APPEARANCE_FIELDS,
     resetKey: community.id,
     save: async (patch) => {
-      await updateCommunity(community.id, patch);
-      onUpdate?.(patch);
+      // "Not chosen" is never written: a pattern reaches the store only once it is one.
+      const { pattern, ...rest } = patch;
+      const written = { ...rest, ...(pattern ? { pattern } : {}) };
+      await updateCommunity(community.id, written);
+      onUpdate?.(written);
       // A gallery image dropped from the draft leaves the bucket once the document no longer shows it.
       if (patch.imageUrls) for (const gone of appearancePersisted.imageUrls.filter(u => !patch.imageUrls!.includes(u))) releasePicture(gone);
     },
@@ -133,9 +145,11 @@ export const useCommunityEditing = (
     setEditShowStats(next.showStats);
     setEditLandingPages(next.landingPages);
     setEditPaletteReach(next.paletteReach);
+    setEditPattern(next.pattern);
+    setEditShowCharterMark(next.showCharterMark);
     setEditMail({ greeting: next.mail.greeting || '', signature: next.mail.signature || '', footer: next.mail.footer || '' });
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on primitive fields (arrays via imageUrlsKey, featuredVideosKey); object identities change per fetch and would re-run this needlessly; the draft is read, not depended on
-  }, [community.id, community.name, community.papers, community.logoUrl, community.heroImageUrl, community.theme, community.customLanding, community.showStats, community.paletteReach, community.mail, featuredVideosKey, imageUrlsKey]);
+  }, [community.id, community.name, community.papers, community.logoUrl, community.heroImageUrl, community.theme, community.customLanding, community.showStats, community.paletteReach, community.pattern, community.showCharterMark, community.mail, featuredVideosKey, imageUrlsKey]);
 
   const handleSave = async () => {
     setIsSaving(true);
@@ -155,6 +169,8 @@ export const useCommunityEditing = (
         showStats: editShowStats,
         landingPages: editLandingPages.filter(p => p.label.trim()),
         paletteReach: editPaletteReach,
+        ...(editPattern ? { pattern: editPattern } : {}),
+        showCharterMark: editShowCharterMark,
         mail: mailWordsOf(editMail),
       };
       await updateCommunity(community.id, updates);
@@ -253,7 +269,7 @@ export const useCommunityEditing = (
     editSocial, setEditSocial, editFeaturedVideos, setEditFeaturedVideos, editCarouselQuotes, setEditCarouselQuotes,
     editCustomLanding, setEditCustomLanding, editShowStats, setEditShowStats,
     editLandingPages, setEditLandingPages, editTheme, setEditTheme,
-    editPaletteReach, setEditPaletteReach, editMail, setEditMail,
+    editPaletteReach, setEditPaletteReach, editPattern, setEditPattern, editShowCharterMark, setEditShowCharterMark, editMail, setEditMail,
     logoUrl, heroImageUrl, imageUrls,
     isSaving, isDeleting, isUploadingLogo, isUploadingHero, isUploadingImage, status,
     appearanceSave,

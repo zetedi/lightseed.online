@@ -1898,6 +1898,42 @@ service cloud.firestore {
               || (isCommunityKeeper(communityId)
                   && get(/databases/$(database)/documents/pulses/$(offeringId)).data.get('visibility', 'public') == 'public'));
       }
+      // THE NODE ATTESTS A CHARTER (ring 2026-12-08, the mark; domain/charterMark
+      // mayAttestCharter). The community the database names as its governing node
+      // (config/dataAuthority, by true name) says of ANOTHER community here: it follows our
+      // charter. Minted by that community's keepers alone — the anchor or a keeper link, never
+      // a steward, never staff's mint — and it carries the charter's two paper hashes, in shape.
+      // The hashes are the issuer's statement: the rules hold their shape, not their truth.
+      // The edge grants nothing; it lets the community show the charter's mark as a badge.
+      // WHICH COMMUNITY IS THE NODE'S: a community's `lid` is its founder's to write at birth, so
+      // carrying the node's true name proves nothing. The proof is the LID INDEX (beings/{lid},
+      // written only by the server, first birth wins, never re-pointed): the issuer must be the
+      // document that index names for the node's lid. No index entry, no attestation.
+      function nodeAttestsCharter(issuerId, communityId) {
+        return issuerId != communityId
+          && exists(/databases/$(database)/documents/communities/$(communityId))
+          && (get(/databases/$(database)/documents/communities/$(issuerId)).data.get('anchorUid', '') == request.auth.uid
+              || hasKeeperLink(issuerId))
+          && get(/databases/$(database)/documents/config/dataAuthority).data.get('version', 0) == 1
+          && get(/databases/$(database)/documents/config/dataAuthority).data.get('nodeLid', '') is string
+          && get(/databases/$(database)/documents/config/dataAuthority).data.get('nodeLid', '') != ''
+          && get(/databases/$(database)/documents/communities/$(issuerId)).data.get('lid', '')
+             == get(/databases/$(database)/documents/config/dataAuthority).data.get('nodeLid', '')
+          && get(/databases/$(database)/documents/beings/$(get(/databases/$(database)/documents/config/dataAuthority).data.nodeLid)).data.get('collection', '') == 'communities'
+          && get(/databases/$(database)/documents/beings/$(get(/databases/$(database)/documents/config/dataAuthority).data.nodeLid)).data.get('docId', '') == issuerId;
+      }
+      function charterAttestationInShape() {
+        return request.resource.data.get('type', '') == 'link'
+          && request.resource.data.get('lid', '') is string
+          && request.resource.data.get('lid', '') != ''
+          && request.resource.data.get('createdAt', null) == request.time
+          && request.resource.data.get('genesisMd', '') is string
+          && request.resource.data.get('genesisMd', '').matches('^[0-9a-f]{64}$')
+          && request.resource.data.get('linMd', '') is string
+          && request.resource.data.get('linMd', '').matches('^[0-9a-f]{64}$')
+          && request.resource.data.keys().hasAll(['lid', 'type', 'rel', 'from', 'to', 'createdAt', 'genesisMd', 'linMd'])
+          && request.resource.data.keys().hasOnly(['lid', 'type', 'rel', 'from', 'to', 'createdAt', 'genesisMd', 'linMd']);
+      }
       // AN EVENT HELD FOR AN OFFERING (ring 2026-12-08, the link; domain/offeringEvent
       // mayRecordHeldFor). The edge is minted only WITH the event's birth: the event must not
       // exist before this write and must exist after it (one batch), so no hand ties an old
@@ -1939,7 +1975,13 @@ service cloud.firestore {
              && request.resource.data.rel != 'held_for'
              // …and except offered_in (ring 2026-12-08, the gardens): an offering enters a garden
              // through its door (offeringStandsByDoor above), by its author or the door's keeper.
-             && request.resource.data.rel != 'offered_in')
+             && request.resource.data.rel != 'offered_in'
+             // …and except attests_charter (ring 2026-12-08, the mark): the node's word about its
+             // charter is its keepers' alone (nodeAttestsCharter above).
+             && request.resource.data.rel != 'attests_charter')
+        || (isSignedIn() && request.resource.data.rel == 'attests_charter'
+            && charterAttestationInShape()
+            && nodeAttestsCharter(request.resource.data.from, request.resource.data.to))
         || (isSignedIn() && request.resource.data.rel == 'held_for'
             && heldForAtBirth(request.resource.data.from, request.resource.data.to))
         || (isSignedIn() && request.resource.data.rel == 'offered_in'
@@ -2061,6 +2103,8 @@ service cloud.firestore {
           && resource.data.get('rel', '') != 'recognises'
           && resource.data.get('rel', '') != 'shares_resources_with'
           && resource.data.get('rel', '') != 'accepts_coin_of'
+          // The node's word about its charter is withdrawn by its own clause below.
+          && resource.data.get('rel', '') != 'attests_charter'
           && resource.data.get('rel', '') != 'descends_from'
           // An event's id is its author's to choose at birth: one named after its own author
           // must not make the record of what it was held for deletable by this clause.
@@ -2091,6 +2135,10 @@ service cloud.firestore {
         // reciprocal recognition back into a one-sided proposal; it never edits the other hand.
         || (resource.data.get('rel', '') in ['collaborates_with', 'recognises', 'shares_resources_with', 'accepts_coin_of']
             && keepsCommunity(resource.data.from))
+        // attests_charter: the issuing community's keepers withdraw their own word (staff, above,
+        // remain the mend). The attested community does not erase it: it chooses whether to
+        // show the mark (showCharterMark on its own document).
+        || (resource.data.get('rel', '') == 'attests_charter' && keepsCommunity(resource.data.from))
         || (resource.data.get('rel', '') in ['rooted', 'shelters']
             && exists(/databases/$(database)/documents/lightHouses/$(resource.data.from))
             && get(/databases/$(database)/documents/lightHouses/$(resource.data.from)).data.anchorUid == request.auth.uid)

@@ -6,6 +6,7 @@ import { dataDomainFor } from '../domain/communityDoor';
 import { setChainLocked } from '../domain/chain';
 import { setTokenisationEnabled } from '../domain/tokenisation';
 import { charter } from '../config/charter';
+import { yantraEntitled } from '../domain/charterMark';
 
 // THE GROUND THE SHELL STANDS ON (ring 2026-09-16, lifted out of App.tsx unchanged). The
 // host community at this hostname and the backend's custody declaration, resolved once per
@@ -19,6 +20,8 @@ export function useHostNode(params: { uid: string | undefined; isSuperAdmin: boo
   // The backend's public custody declaration. Until it resolves and matches a hosting
   // community, the crown stays "About" — sovereignty is never inferred from a hostname.
   const [dataAuthority, setDataAuthority] = useState<DataAuthority | null>(null);
+  // The custody statement has been read (whatever it says) — distinct from "not yet" and "failed".
+  const [authorityRead, setAuthorityRead] = useState(false);
   // Custom-landing domains: false = the organisation's own page fills the screen;
   // true = the visitor stepped through the corner seed-logo into the full app.
   const [seedView, setSeedView] = useState(false);
@@ -53,10 +56,13 @@ export function useHostNode(params: { uid: string | undefined; isSuperAdmin: boo
     syncInitiatesMirror(); // superadmin-gated inside; keeps initiates/{uid} true to the git ledger
     Promise.all([
       getCommunityByDomain(window.location.hostname).catch(() => null),
-      getDataAuthority().catch(() => null),
-    ]).then(([community, authority]) => {
+      // A custody statement that could not be READ is not one that says nothing: `false` here,
+      // so the ground below keeps the built charter's word instead of changing on a lost packet.
+      getDataAuthority().then(authority => ({ read: true, authority })).catch(() => ({ read: false, authority: null })),
+    ]).then(([community, custody]) => {
       setHostCommunity(community);
-      setDataAuthority(authority);
+      setDataAuthority(custody.authority);
+      if (custody.read) setAuthorityRead(true);
     }).finally(() => { setHostResolved(true); setHostCommunityResolved(true); });
   }, [uid]);
 
@@ -83,7 +89,14 @@ export function useHostNode(params: { uid: string | undefined; isSuperAdmin: boo
     setTokenisationEnabled(!!(impersonatedCommunity || hostCommunity)?.tokenisationEnabled);
   }, [impersonatedCommunity, hostCommunity]);
 
+  // MAY THIS PLACE WEAR THE YANTRA (domain/charterMark): the database's own custody statement
+  // decides, once it has been read. Until then — the first paint, or a read that failed — the
+  // charter this shell was built with stands in, so lightseed's own shell does not change its
+  // ground and change it back. A shell built with another charter never draws it provisionally.
+  const yantra = authorityRead ? yantraEntitled(dataAuthority) : yantraEntitled({ nodeLid: charter.nodeLid });
+
   return {
+    yantra,
     hostCommunity, setHostCommunity, dataAuthority, seedView, setSeedView,
     hostResolved, hostCommunityResolved, defaultCommunity, setDefaultCommunity, defaultCommunityResolved,
     impersonatedCommunity, setImpersonatedCommunity,

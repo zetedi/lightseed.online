@@ -14,6 +14,7 @@ import { uuidv7 } from '../../utils/id';
 import { toBase62 } from '../../domain/lid62';
 import { HELD_FOR, gatheringsOf } from '../../domain/offeringEvent';
 import { OFFERED_IN } from '../../domain/offeringGardens';
+import { ATTESTS_CHARTER, attestationOf, type CharterAttestation } from '../../domain/charterMark';
 import { type Pulse, type Decision, type DecisionMode, type ConsensusStance, type Position, votesRequired } from '../../types';
 import { DECISION_EPOCH_DOMAIN, decisionIdentity, decisionEnacted, decisionAuthoritative, decisionEpochSignaturePayload, verifiedDecisionSigners, decisionDeletable } from '../../domain/decision';
 import { signatureFromDoc } from '../../domain/covenant';
@@ -277,5 +278,17 @@ export const offeringsStandingIn: typeof F.offeringsStandingIn = async (communit
     const read = await Promise.all(edges.map(edge => docGet<Pulse>('pulses', edge.from).catch(() => null)));
     return read.filter((p): p is Pulse => !!p && p.type === 'offering');
 };
+// THE NODE ATTESTS A CHARTER (ring 2026-12-08, the mark): the node's own door (migration 074,
+// seed.charter_attestation) judges the same sentence the origin's rules do.
+export const attestCharter: typeof F.attestCharter = async (issuerId, communityId, hashes) => {
+    await session.linkCommand({ action: 'link', from: issuerId, rel: ATTESTS_CHARTER, to: communityId, genesisMd: hashes.genesisMd, linMd: hashes.linMd });
+};
+export const withdrawCharterAttestation: typeof F.withdrawCharterAttestation = async (issuerId, communityId) => {
+    await session.linkCommand({ action: 'unlink', from: issuerId, rel: ATTESTS_CHARTER, to: communityId });
+};
+export const charterAttestationsOf: typeof F.charterAttestationsOf = async (communityId) =>
+    (await graphStore.linksTo(communityId, ATTESTS_CHARTER)).map(attestationOf).filter((a): a is CharterAttestation => !!a);
+export const charterAttestationsBy: typeof F.charterAttestationsBy = async (issuerId) =>
+    (await graphStore.linksFrom(issuerId, ATTESTS_CHARTER)).map(attestationOf).filter((a): a is CharterAttestation => !!a);
 export const createCommunityEvent: typeof F.createCommunityEvent = async (community, data) =>
     bornStandalone('COMMUNITY_EVENT', { ...data, type: 'event', domain: normalizeDomain(community.domain), communityId: community.id, communityName: community.name, visibility: data.visibility || 'public' });

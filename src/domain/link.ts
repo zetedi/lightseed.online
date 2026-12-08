@@ -44,7 +44,7 @@ import type { Being } from './being';
 // proposal; the matching reverse edge is the other community's own attestation. Reciprocity is
 // derived, never stored as status and never read for authority. The first vocabulary is limited
 // to mutual meanings so reversing an edge cannot silently change the statement.
-export type LinkRel = 'guardian' | 'keeper' | 'steward' | 'observer' | 'member' | 'joined' | 'participant' | 'join_request' | 'rooted' | 'shelters' | 'invited_by' | 'welcomed_by' | 'party' | 'keeper' | 'keeper_request' | 'grows_in' | 'collaborates_with' | 'recognises' | 'shares_resources_with' | 'accepts_coin_of' | 'descends_from' | 'held_for' | 'offered_in' | 'grounded_in' | 'ground_request';
+export type LinkRel = 'guardian' | 'keeper' | 'steward' | 'observer' | 'member' | 'joined' | 'participant' | 'join_request' | 'rooted' | 'shelters' | 'invited_by' | 'welcomed_by' | 'party' | 'keeper' | 'keeper_request' | 'grows_in' | 'collaborates_with' | 'recognises' | 'shares_resources_with' | 'accepts_coin_of' | 'descends_from' | 'held_for' | 'offered_in' | 'attests_charter' | 'grounded_in' | 'ground_request';
 // 'grounded_in' / 'ground_request' (domain/grounding, 2026-11-17): a VISION stands in a tree — from =
 // the vision's id, to = the tree's. The request is the author's knock; the ground is minted only by
 // the server (functions/acceptGround) after a carer of the tree says yes, and let go only by
@@ -63,6 +63,11 @@ export type LinkRel = 'guardian' | 'keeper' | 'steward' | 'observer' | 'member' 
 // the author or the door keeper. It widens which gardens SHOW the offering, and for a
 // members-level offering it is one of the two things a member's read needs (the other is the
 // author's membersOf statement).
+// 'attests_charter' (ring 2026-12-08, the mark, domain/charterMark): the governing node's community attests
+// that another community of the same database follows its charter — from = the node's
+// community, to = the community. The link carries the charter's two paper hashes (genesisMd,
+// linMd). Minted and withdrawn by the issuer's keepers alone; grants nothing — it lets the
+// community show the charter's mark as a badge.
 
 export interface Link extends Being {
   type: 'link';
@@ -73,6 +78,9 @@ export interface Link extends Being {
   // The invitation that carried this edge through the door ('member' minted via an invite,
   // and every 'invited_by' mark) — the rules get() this doc to verify the claim.
   inviteId?: string;
+  // An `attests_charter` link names the charter by its two root papers (domain/charterMark).
+  genesisMd?: string;
+  linMd?: string;
 }
 
 // Deterministic id so rules can exists()-check an edge without a query, and writes are idempotent.

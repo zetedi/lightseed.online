@@ -23,6 +23,7 @@ import { LoveButton } from '../ui/LoveButton';
 import { CommunityCodeChain } from './CommunityCodeChain';
 import { CommunityAppearance } from './CommunityAppearance';
 import { CommunityInterbeingMatrix } from './CommunityInterbeingMatrix';
+import { CharterAttestations, CharterMarkBadge } from './CharterMark';
 import { BeingProfile, type BeingSection } from '../sections/BeingProfile';
 import { SectionTitle } from '../ui/SectionTitle';
 import { SuperDot } from '../ui/SuperDot';
@@ -106,7 +107,7 @@ export const CommunityProfile: React.FC<CommunityProfileProps> = ({
     editSocial, setEditSocial, editFeaturedVideos, setEditFeaturedVideos, editCarouselQuotes, setEditCarouselQuotes,
     editCustomLanding, setEditCustomLanding, editShowStats, setEditShowStats,
     editLandingPages, setEditLandingPages, editTheme, setEditTheme,
-    editPaletteReach, setEditPaletteReach, editMail, setEditMail,
+    editPaletteReach, setEditPaletteReach, editPattern, setEditPattern, editShowCharterMark, setEditShowCharterMark, editMail, setEditMail,
     logoUrl, heroImageUrl, imageUrls,
     isSaving, isDeleting, isUploadingLogo, isUploadingHero, isUploadingImage, status,
     appearanceSave,
@@ -236,7 +237,10 @@ export const CommunityProfile: React.FC<CommunityProfileProps> = ({
     },
     {
       key: 'interbeing', label: t('interbeing'), icon: <Icons.Link />, render: () => (
-        <CommunityInterbeingMatrix community={community} canManage={canEdit} />
+        <>
+          <CommunityInterbeingMatrix community={community} canManage={canEdit} />
+          <CharterAttestations community={community} canManage={canEdit} />
+        </>
       ),
     },
     {
@@ -301,6 +305,10 @@ export const CommunityProfile: React.FC<CommunityProfileProps> = ({
             onLandingPagesChange={setEditLandingPages}
             editPaletteReach={editPaletteReach}
             onPaletteReachChange={setEditPaletteReach}
+            editPattern={editPattern}
+            onPatternChange={setEditPattern}
+            editShowCharterMark={editShowCharterMark}
+            onShowCharterMarkChange={setEditShowCharterMark}
             editMail={editMail}
             onMailChange={setEditMail}
             autosave={appearanceSave.state}
@@ -436,6 +444,7 @@ export const CommunityProfile: React.FC<CommunityProfileProps> = ({
                 {isDomainVerified(community) && <span className="font-sans font-bold text-emerald-300">✓</span>}
               </OutwardLink>
             ) : null}
+            <CharterMarkBadge community={community} />
             <LoveButton collection="communities" id={community.id} initialCount={community.loveCount || 0} className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-white hover:bg-white/20 dark:bg-slate-900/10" />
           </>
         ),

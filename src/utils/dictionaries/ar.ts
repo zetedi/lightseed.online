@@ -1822,6 +1822,19 @@ const ar = {
   spent_toast: "انتقل {light} من التوهّج إلى العطاء.",
   web_links: "روابط", web_links_hint: "أبواب إلى الخارج — مدوّنة أو ألبوم أو مجلد مشترك. كلٌّ يُفتح في تبويبه.",
   web_link_label_ph: "عنوان (اختياري)", web_link_url_ph: "الرابط https://…", add_link: "أضف رابطًا", remove_link: "إزالة الرابط",
+  // نقش المكان وعلامة الميثاق (حلقة 2026-12-08).
+  pattern_title: "نقش الخلفية", pattern_note: "الأرضية التي تُرسم عليها صفحتك.",
+  pattern_plain: "سادة", pattern_leaf: "ورقة", pattern_yantra: "يانترا",
+  pattern_yantra_note: "اليانترا علامة ميثاق Lightseed. ترتديها الأماكن المحفوظة في قاعدة بيانات Lightseed.",
+  charter_mark_show: "أظهر علامة الميثاق", charter_mark_show_note: "شارة على صفحتك: يشهد {name} أن هذا المجتمع يتبع ميثاقه. تظهر ما دامت الشهادة قائمة.",
+  charter_mark_badge: "تتبع ميثاق {name}", charter_mark_badge_title: "بشهادة {name}. يفتح المجتمع الشاهد.",
+  charter_title: "الميثاق", charter_sub: "تشهد العقدة أن مجتمعًا يتبع ميثاقها. كل شهادة تسمّي الميثاق كما كان يُقرأ يوم أُعطيت.",
+  charter_attested_by: "يشهد {name} أن هذا المجتمع يتبع ميثاقه.",
+  charter_version_current: "الميثاق كما يُقرأ اليوم", charter_version_earlier: "نسخة سابقة من الميثاق",
+  charter_attest_choose: "اختر مجتمعًا", charter_attest_action: "اشهد", charter_attest_renew: "جدّد", charter_attest_withdraw: "اسحب",
+  charter_attest_none: "لا مجتمع مشهود له بعد.",
+  err_charter_attest: "تعذّر إعطاء الشهادة.", err_charter_withdraw: "تعذّر سحب الشهادة.",
+  err_charter_papers: "تعذّرت قراءة الميثاق الآن. حاول بعد لحظة.",
 } satisfies Partial<Dictionary>;
 
 export default ar;

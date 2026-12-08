@@ -23,3 +23,17 @@ it('bounds care commands and keeps role grants and provenance out of generic wri
   expect(seedRequest('POST','/v1/links/command','verified',true)).toEqual({kind:'linkCommand'});
   expect(seedRequest('POST','/v1/links/command?uid=bob','verified',true)).toMatchObject({status:405});
 });
+import {SEED_CHARTER_RELATION} from '../src/domain/seedLink.mjs';
+import {ATTESTS_CHARTER} from '../src/domain/charterMark';
+it("carries a charter's two paper hashes on an attestation, and on nothing else",()=>{
+  expect(SEED_CHARTER_RELATION).toBe(ATTESTS_CHARTER);
+  const g='a'.repeat(64),l='b'.repeat(64);
+  const command={action:'link',from:'node',rel:'attests_charter',to:'garden',genesisMd:g,linMd:l};
+  expect(seedLinkCommand(command)).toEqual(command);
+  expect(seedLinkCommand({action:'unlink',from:'node',rel:'attests_charter',to:'garden'})).toEqual({action:'unlink',from:'node',rel:'attests_charter',to:'garden'});
+  for(const patch of [{to:'node'},{genesisMd:g.toUpperCase()},{linMd:l.slice(1)},{genesisMd:undefined},{linMd:7},{action:'unlink'},{lid:'forged'},{to:'x'.repeat(129)}])
+    expect(seedLinkCommand({...command,...patch})).toBeNull();
+  // The hashes ride on no other relation.
+  expect(seedLinkCommand({action:'link',from:'garden',rel:'recognises',to:'orchard',genesisMd:g,linMd:l})).toBeNull();
+  expect(seedLinkCommand({action:'link',from:'alice',rel:'guardian',to:'tree',genesisMd:g})).toBeNull();
+});

@@ -1820,6 +1820,19 @@ const zh = {
   spent_toast: "{light} 已从辉光移至供养。",
   web_links: "链接", web_links_hint: "向外的门——博客、相册、共享文件夹。每个都在自己的标签页中打开。",
   web_link_label_ph: "标签（可选）", web_link_url_ph: "网址 https://…", add_link: "添加链接", remove_link: "移除链接",
+  // 此地的纹样与宪章的印记（年轮 2026-12-08）。
+  pattern_title: "背景纹样", pattern_note: "你的页面所绘于其上的底。",
+  pattern_plain: "素面", pattern_leaf: "叶脉", pattern_yantra: "扬特拉",
+  pattern_yantra_note: "扬特拉是 Lightseed 宪章的印记。保存在 Lightseed 数据库中的地方佩戴它。",
+  charter_mark_show: "显示宪章印记", charter_mark_show_note: "页面上的徽章：{name} 证明此社区遵循其宪章。证明存续期间显示。",
+  charter_mark_badge: "遵循 {name} 宪章", charter_mark_badge_title: "由 {name} 证明。打开作证的社区。",
+  charter_title: "宪章", charter_sub: "节点证明某个社区遵循其宪章。每份证明都以给出当日的文本为宪章命名。",
+  charter_attested_by: "{name} 证明此社区遵循其宪章。",
+  charter_version_current: "今日所读的宪章", charter_version_earlier: "宪章的较早版本",
+  charter_attest_choose: "选择一个社区", charter_attest_action: "证明", charter_attest_renew: "续证", charter_attest_withdraw: "撤回",
+  charter_attest_none: "尚无社区获得证明。",
+  err_charter_attest: "无法给出证明。", err_charter_withdraw: "无法撤回证明。",
+  err_charter_papers: "此刻无法读取宪章。请稍后再试。",
 } satisfies Partial<Dictionary>;
 
 export default zh;

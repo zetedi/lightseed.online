@@ -5,6 +5,7 @@ import type { Community } from '../../types';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { headerSurface } from '../../domain/themeSurface';
 import { LegalModal, type LegalDoc } from './LegalModal';
+import { CharterMarkBadge } from '../community/CharterMark';
 import { subscribeToNewsletter, setNewsletterSubscription, listenToUserProfile } from '@backend';
 import { useSession } from '../../contexts/SessionContext';
 import { charter } from '../../config/charter';
@@ -159,6 +160,12 @@ export const Footer = ({ community, theme, isDark = false }: { community?: Commu
           <span className="mx-1.5 opacity-40">·</span>{name}
           <span className="mx-1.5 opacity-40">·</span>{year}
         </p>
+
+        {/* The charter's mark (domain/charterMark): only where this place chose to show it and an
+            attestation stands — a door to the community that gave it. */}
+        <div className="text-[11px]" style={{ color: surface.muted }}>
+          <CharterMarkBadge community={community} className="inline-flex items-center gap-1.5 font-bold opacity-80 transition-opacity hover:opacity-100" />
+        </div>
 
         {/* Privacy · Terms · Imprint — each opens in a responsive modal. */}
         <div className="flex items-center gap-3 text-[11px]" style={{ color: surface.muted }}>

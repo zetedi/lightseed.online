@@ -40,7 +40,7 @@ export const readiness=withSession=>()=>withSession(null,async c=>{
   if(!profilePictures.rows[0].writable)throw new Error('missing_profile_picture_permissions');
   const graphWrites=await c.query("SELECT has_function_privilege(current_user, 'seed.link_command(jsonb,text)', 'EXECUTE') AS writable");
   if(!graphWrites.rows[0].writable)throw new Error('missing_graph_write_permissions');
-  const attestations=await c.query("SELECT has_function_privilege(current_user, 'seed.community_attestation(jsonb,text)', 'EXECUTE') AS writable");
+  const attestations=await c.query("SELECT has_function_privilege(current_user, 'seed.community_attestation(jsonb,text)', 'EXECUTE') AND has_function_privilege(current_user, 'seed.charter_attestation(jsonb,text)', 'EXECUTE') AS writable");
   if(!attestations.rows[0].writable)throw new Error('missing_attestation_permissions');
   const gardens=await c.query("SELECT has_function_privilege(current_user, 'seed.garden_command(jsonb,text)', 'EXECUTE') AND has_function_privilege(current_user, 'seed.offering_garden_command(jsonb,text)', 'EXECUTE') AS writable");
   if(!gardens.rows[0].writable)throw new Error('missing_garden_permissions');

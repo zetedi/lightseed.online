@@ -3169,3 +3169,109 @@ describe('THE GROUND: no client hand makes a knock or a ground; a knock may be w
     await assertSucceeds(updateDoc(doc(db(STAFF), 'visions', 'vision1'), { authorId: BOB }));
   });
 });
+
+describe("attests_charter — the node's word about its charter (ring 2026-12-08, the mark)", () => {
+  // ALICE founded `node`, the community the database names as its governing node; BOB founded
+  // `garden`. The same sentences domain/charterMark states and the node is asked
+  // (tests/seed/charter-attestation).
+  const NODE_LID = '019ea86e-0000-7000-8000-00000000bf17';
+  const G = 'a'.repeat(64);
+  const L = 'b'.repeat(64);
+  const sealed = <T,>(work: (d: ReturnType<typeof db>) => Promise<T>) => env.withSecurityRulesDisabled(async (ctx) => { await work(ctx.firestore() as unknown as ReturnType<typeof db>); });
+  const holds = (uid: string, rel: 'keeper' | 'steward' | 'member', communityId: string) => sealed(d => setDoc(doc(d, 'links', `${uid}__${rel}__${communityId}`), { from: uid, rel, to: communityId }));
+  const word = (from: string, to: string, over: Record<string, unknown> = {}) => ({ lid: 'x', type: 'link', rel: 'attests_charter', from, to, genesisMd: G, linMd: L, createdAt: serverTimestamp(), ...over });
+  const attest = (uid: string, from = 'node', to = 'garden', over: Record<string, unknown> = {}) =>
+    setDoc(doc(db(uid), 'links', `${from}__attests_charter__${to}`), word(from, to, over));
+  const attested = (from = 'node', to = 'garden') => sealed(d => setDoc(doc(d, 'links', `${from}__attests_charter__${to}`), word(from, to, { createdAt: 1 })));
+  const withdraw = (uid: string, from = 'node', to = 'garden') => deleteDoc(doc(db(uid), 'links', `${from}__attests_charter__${to}`));
+
+  beforeEach(async () => {
+    await sealed(async d => {
+      await setDoc(doc(d, 'config', 'dataAuthority'), { version: 1, nodeLid: NODE_LID });
+      // The server's lid index: the node's true name is written at the community that bears it.
+      await setDoc(doc(d, 'beings', NODE_LID), { lid: NODE_LID, kind: 'community', collection: 'communities', docId: 'node' });
+      await setDoc(doc(d, 'communities', 'node'), { anchorUid: ALICE, name: 'The node', domain: 'node.online', lid: NODE_LID, loveCount: 0 });
+      await setDoc(doc(d, 'communities', 'garden'), { anchorUid: BOB, name: 'Garden', domain: 'garden.online', lid: 'garden-lid', loveCount: 0 });
+    });
+  });
+
+  it("the governing community's keepers attest another community; the edge is read by anyone", async () => {
+    await assertSucceeds(attest(ALICE));                                            // the anchor
+    await assertSucceeds(getDoc(doc(db(), 'links', 'node__attests_charter__garden')));
+    await holds(MALLORY, 'keeper', 'node');
+    await assertSucceeds(attest(MALLORY, 'node', 'com1'));                          // a keeper link: a full peer
+    // Staff who ALSO keep the node speak as its keeper (the longest path through the rule's lookups).
+    await holds(STAFF, 'keeper', 'node');
+    await assertSucceeds(withdraw(STAFF, 'node', 'com1'));
+    await assertSucceeds(attest(STAFF, 'node', 'com1'));
+  });
+  it('never a steward, a member, a stranger, the attested community — nor staff', async () => {
+    await holds(MALLORY, 'steward', 'node');
+    await holds(MALLORY, 'member', 'node');
+    await assertFails(attest(MALLORY));
+    await assertFails(attest(BOB));      // the garden's own keeper does not attest itself into the charter
+    await assertFails(attest(STAFF));    // staff's mint does not reach this relation
+    await assertFails(setDoc(doc(db(), 'links', 'node__attests_charter__garden'), word('node', 'garden')));
+  });
+  it('only the community the database names: another community speaks no charter here', async () => {
+    await assertFails(attest(ALICE, 'com1', 'garden'));  // ALICE keeps com1 — it is not the node
+    await assertFails(attest(BOB, 'garden', 'com1'));
+    await sealed(d => setDoc(doc(d, 'config', 'dataAuthority'), { version: 2, nodeLid: NODE_LID }));
+    await assertFails(attest(ALICE));                    // a custody statement this seed does not know
+    await sealed(d => deleteDoc(doc(d, 'config', 'dataAuthority')));
+    await assertFails(attest(ALICE));                    // a database that names no custodian attests nothing
+  });
+  it("carrying the node's true name proves nothing: the lid index names the node's community", async () => {
+    // A lid is its founder's to write at birth: MALLORY founds a twin that wears the node's name.
+    await sealed(d => setDoc(doc(d, 'communities', 'twin'), { anchorUid: MALLORY, name: 'The node', domain: 'twin.online', lid: NODE_LID, loveCount: 0 }));
+    await assertFails(attest(MALLORY, 'twin', 'garden'));
+    await assertSucceeds(attest(ALICE));                 // the true node is not silenced by its twin
+    // An index that names something else, or nothing, attests nothing.
+    await sealed(d => setDoc(doc(d, 'beings', NODE_LID), { lid: NODE_LID, kind: 'tree', collection: 'lifetrees', docId: 'node' }));
+    await assertFails(attest(ALICE, 'node', 'com1'));
+    await sealed(d => deleteDoc(doc(d, 'beings', NODE_LID)));
+    await assertFails(attest(ALICE, 'node', 'com1'));
+  });
+  it('about another community that exists — never itself, never nothing', async () => {
+    await assertFails(attest(ALICE, 'node', 'node'));
+    await assertFails(attest(ALICE, 'node', 'nowhere'));
+  });
+  it("carries the charter's two paper hashes, in shape, and nothing else", async () => {
+    await assertFails(attest(ALICE, 'node', 'garden', { genesisMd: G.toUpperCase() }));
+    await assertFails(attest(ALICE, 'node', 'garden', { linMd: L.slice(1) }));
+    await assertFails(attest(ALICE, 'node', 'garden', { linMd: 7 }));
+    await assertFails(attest(ALICE, 'node', 'garden', { weight: 9 }));
+    await assertFails(attest(ALICE, 'node', 'garden', { lid: '' }));
+    await assertFails(attest(ALICE, 'node', 'garden', { createdAt: Timestamp.fromMillis(1) }));
+    const { genesisMd: _g, ...withoutGenesis } = word('node', 'garden');
+    await assertFails(setDoc(doc(db(ALICE), 'links', 'node__attests_charter__garden'), withoutGenesis));
+    await assertFails(setDoc(doc(db(ALICE), 'links', 'node__recognises__garden'), word('node', 'garden', { rel: 'recognises' }))); // the hashes ride on no other relation
+    await assertSucceeds(attest(ALICE));
+  });
+  it('a word that stands is not written over: it is withdrawn and given again', async () => {
+    await attested();
+    await assertFails(attest(ALICE, 'node', 'garden', { genesisMd: L }));
+    await assertFails(updateDoc(doc(db(ALICE), 'links', 'node__attests_charter__garden'), { genesisMd: L }));
+    await assertSucceeds(withdraw(ALICE));
+    await assertSucceeds(attest(ALICE, 'node', 'garden', { genesisMd: L }));
+  });
+  it("withdrawn by the issuer's keepers, or staff's mend — never by the attested community", async () => {
+    await attested();
+    await assertFails(withdraw(BOB));
+    await assertFails(withdraw(MALLORY));
+    await assertSucceeds(withdraw(STAFF));
+    await attested();
+    await holds(MALLORY, 'keeper', 'node');
+    await assertSucceeds(withdraw(MALLORY));
+    // A community whose id is a hand's own uid does not make its word that hand's to erase.
+    await sealed(d => setDoc(doc(d, 'communities', MALLORY), { anchorUid: ALICE, name: 'Named after a hand', domain: 'named.online', loveCount: 0 }));
+    await sealed(d => deleteDoc(doc(d, 'links', `${MALLORY}__keeper__node`)));
+    await attested(MALLORY, 'garden');
+    await assertFails(withdraw(MALLORY, MALLORY, 'garden'));
+  });
+  it("the pattern and the badge are the community's own dials: its keeper turns them, no one else", async () => {
+    await assertSucceeds(updateDoc(doc(db(BOB), 'communities', 'garden'), { pattern: 'leaf', showCharterMark: true }));
+    await assertFails(updateDoc(doc(db(MALLORY), 'communities', 'garden'), { pattern: 'plain' }));
+    await assertFails(updateDoc(doc(db(ALICE), 'communities', 'garden'), { showCharterMark: false })); // the issuer attests; it does not dress the garden
+  });
+});

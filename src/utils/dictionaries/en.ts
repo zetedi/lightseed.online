@@ -1856,6 +1856,19 @@ const en = {
   spent_toast: "{light} moved from the glow to the offering.",
   web_links: "Links", web_links_hint: "Doors outward — a blog, an album, a shared folder. Each opens in its own tab.",
   web_link_label_ph: "Label (optional)", web_link_url_ph: "https://…", add_link: "Add a link", remove_link: "Remove link",
+  // THE PLACE'S PATTERN, AND THE CHARTER'S MARK (ring 2026-12-08, the mark; domain/charterMark).
+  pattern_title: "Background pattern", pattern_note: "The ground your page is drawn on.",
+  pattern_plain: "Plain", pattern_leaf: "Leaf", pattern_yantra: "Yantra",
+  pattern_yantra_note: "The yantra is the mark of the Lightseed charter. It is worn by places kept in the Lightseed database.",
+  charter_mark_show: "Show the charter mark", charter_mark_show_note: "A badge on your page: {name} attests that this community follows its charter. It shows while the attestation stands.",
+  charter_mark_badge: "Follows the {name} charter", charter_mark_badge_title: "Attested by {name}. Opens the attesting community.",
+  charter_title: "Charter", charter_sub: "The node attests that a community follows its charter. Each attestation names the charter as it read on the day it was given.",
+  charter_attested_by: "{name} attests that this community follows its charter.",
+  charter_version_current: "The charter as it reads today", charter_version_earlier: "An earlier version of the charter",
+  charter_attest_choose: "Choose a community", charter_attest_action: "Attest", charter_attest_renew: "Renew", charter_attest_withdraw: "Withdraw",
+  charter_attest_none: "No community is attested yet.",
+  err_charter_attest: "The attestation could not be made.", err_charter_withdraw: "The attestation could not be withdrawn.",
+  err_charter_papers: "The charter could not be read just now. Try again in a moment.",
 };
 
 export type Dictionary = typeof en;

@@ -121,6 +121,17 @@ What a being LOOKS like: `src/components/sections/BeingProfile.tsx` + `src/compo
   `getMyOfferings`. Faces: `OfferModal` (level + gardens), `OfferingGardens` / `GardenPicker`
   (through `hooks/useOfferingGardens`), the Offerings tab (`useForestFeed`) and the home banner
   (`useHeroOfferings`).
+- **The place's pattern, and the charter's mark** (ring 2026-12-08, the mark): the `pattern`
+  and `showCharterMark` dials on a community and the `attests_charter` link (governing
+  community → community), law in `src/domain/charterMark.ts` (`patternOf`, `yantraEntitled`,
+  `mayAttestCharter`, `standingAttestation`, `charterMarkShown`) and `src/domain/patternTile.ts`
+  (the tiles) ↔ `firestore.rules` (`nodeAttestsCharter`, `charterAttestationInShape`;
+  `tests/rules`) ↔ `seed/schema/074_charter_attestation.sql` (`seed.charter_attestation`;
+  `tests/seed/charter-attestation.postgres-test.ts`). Hands: `attestCharter`,
+  `withdrawCharterAttestation`, `charterAttestationsOf`, `charterAttestationsBy`. The shell:
+  `hooks/useConfig` + `hooks/useSiteTheme` (the ground), `hooks/useHostNode` (`yantra`),
+  `hooks/useCharterMark`, `components/community/CharterMark.tsx` (`PatternChoice`,
+  `CharterMarkBadge`, `CharterAttestations`).
 - **The event circle:** `src/domain/eventCircle.ts` (law) ↔ `functions/src/eventCircle.ts`
   (mirror, `tests/eventCircle.test.ts`) ↔ `functions/src/circles.ts` (`formCircleFromEvent`, the
   one hand: form at the root, gather thereafter). The panel lives under the event's

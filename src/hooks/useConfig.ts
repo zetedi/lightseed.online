@@ -5,6 +5,7 @@ import { defaultConfig } from '../config/default';
 import { signupRequiresInvite } from '../domain/communityDoor';
 import { normalizeTheme, oldEmeraldEarthTheme } from '../utils/theme';
 import { paletteReaches } from '../domain/paletteReach';
+import { patternOf } from '../domain/charterMark';
 
 import { nodeDomains } from '../config/charter';
 // Branding/shell identity only. This helper MUST NOT decide data scope or nodehood:
@@ -34,7 +35,9 @@ export const nodeDefaultTheme = (domain?: string) => {
   return normalizeTheme(d === 'lifeseed.online' ? oldEmeraldEarthTheme : defaultConfig.theme);
 };
 
-export const useConfig = (hostCommunity: Community | null) => {
+// `yantra` is whether this place may wear the charter's mark as its ground (domain/charterMark
+// yantraEntitled, decided by the caller from the database's own custody statement).
+export const useConfig = (hostCommunity: Community | null, yantra = false) => {
   return useMemo(() => {
     const hostDomain = (hostCommunity?.domain || (typeof window !== 'undefined' ? window.location.hostname : defaultConfig.domain))
       .toLowerCase()
@@ -48,6 +51,7 @@ export const useConfig = (hostCommunity: Community | null) => {
         domain: hostDomain || defaultConfig.domain,
         theme: domainDefaultTheme,
         paletteReach: false,
+        pattern: patternOf(null, yantra),
       };
     }
 
@@ -61,6 +65,8 @@ export const useConfig = (hostCommunity: Community | null) => {
       inviteOnly: signupRequiresInvite(hostCommunity),
       // The host's palette reaches its page only when its keeper turned the dial (domain/paletteReach).
       paletteReach: paletteReaches(hostCommunity),
+      // The ground's pattern: the keeper's choice, read through who may wear the yantra.
+      pattern: patternOf(hostCommunity, yantra),
       theme: normalizeTheme(
         hostDomain === 'lifeseed.online' && isPreviousLifeseedDefaultTheme(hostCommunity.theme)
           ? undefined
@@ -68,5 +74,5 @@ export const useConfig = (hostCommunity: Community | null) => {
         domainDefaultTheme as any
       )
     };
-  }, [hostCommunity]);
+  }, [hostCommunity, yantra]);
 };

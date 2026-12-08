@@ -45,7 +45,7 @@ export const reconcile = <T extends object>(adopted: T, fresh: T, draft: T, keys
 // The appearance a community edits live — the fields the Appearance tab may change.
 export const COMMUNITY_APPEARANCE_FIELDS = [
   'name', 'theme', 'logoUrl', 'heroImageUrl', 'imageUrls', 'socialLinks', 'featuredVideos', 'carouselQuotes',
-  'customLanding', 'showStats', 'landingPages', 'paletteReach', 'mail',
+  'customLanding', 'showStats', 'landingPages', 'paletteReach', 'pattern', 'showCharterMark', 'mail',
 ] as const;
 
 // The appearance a person edits live — the personal site theme.
