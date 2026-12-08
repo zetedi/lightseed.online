@@ -17,8 +17,10 @@ export function useHeroEvents(params: {
   activeDataDomain: string | undefined;
   // The host whose members-only events this viewer may ask for, or null (ring 2026-09-21).
   memberEventsOf?: string | null;
+  // Bumps each time the home is returned to (hooks/useArrivalSignal): the banner reads again.
+  homeArrival?: number;
 }): Pulse[] {
-  const { hostCommunityResolved, authLoading, lightseed, isSuperAdmin, isAdmin, activeCommunity, activeDataDomain, memberEventsOf } = params;
+  const { hostCommunityResolved, authLoading, lightseed, isSuperAdmin, isAdmin, activeCommunity, activeDataDomain, memberEventsOf, homeArrival } = params;
   const [dashboardEvents, setDashboardEvents] = useState<Pulse[]>([]);
   const eventsRefresh = useRefreshSignal(['events']);
   const heroEventsSeq = useRef(0);
@@ -45,6 +47,6 @@ export function useHeroEvents(params: {
       .then(([r, members]) => { if (seq === heroEventsSeq.current) setDashboardEvents(eventsOnView(mergeMemberEvents(r.items, members), { signedIn: !!lightseed, showPast: false, nowMs: Date.now() })); })
       .catch(() => {});
   // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on uid + host scope + bus signal; the lightseed object changes identity without uid changing
-  }, [lightseed?.uid, isSuperAdmin, isAdmin, eventsRefresh, activeDataDomain, activeCommunity?.reflectsPublic, activeCommunity?.strictScope, hostCommunityResolved, memberEventsOf, authLoading]);
+  }, [lightseed?.uid, isSuperAdmin, isAdmin, eventsRefresh, activeDataDomain, activeCommunity?.reflectsPublic, activeCommunity?.strictScope, hostCommunityResolved, memberEventsOf, authLoading, homeArrival]);
   return dashboardEvents;
 }

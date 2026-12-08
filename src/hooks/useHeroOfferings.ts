@@ -15,8 +15,8 @@ const NONE: Pulse[] = [];
 // banner is drawn for a signed-in reader only, so nothing is asked for a visitor; the reading is
 // keyed to the account it was made for, so one being's node-level offerings never stand for a
 // breath on another's home. Re-fetches on the 'pulses' whisper (an offering made, retold,
-// paused, answered). Like the events' banner it waits for the host community to answer: until
-// then the place's scope is unknown.
+// paused, answered) and each time the home is returned to (homeArrival). Like the events' banner
+// it waits for the host community to answer: until then the place's scope is unknown.
 // THE GARDEN'S OFFERINGS stand here too (ring 2026-12-08, the gardens): the offerings held in
 // this place by an offered_in link join the place's own, each once, the newest first.
 export function useHeroOfferings(params: {
@@ -27,8 +27,9 @@ export function useHeroOfferings(params: {
   isAdmin: boolean;
   activeCommunity: Community | null;
   activeDataDomain: string | undefined;
+  homeArrival?: number;
 }): Pulse[] {
-  const { hostCommunityResolved, authLoading, lightseed, isSuperAdmin, isAdmin, activeCommunity, activeDataDomain } = params;
+  const { hostCommunityResolved, authLoading, lightseed, isSuperAdmin, isAdmin, activeCommunity, activeDataDomain, homeArrival } = params;
   const [reading, setReading] = useState<{ uid: string; items: Pulse[] } | null>(null);
   const refresh = useRefreshSignal(['pulses']);
   const seqRef = useRef(0);
@@ -49,6 +50,6 @@ export function useHeroOfferings(params: {
         setReading({ uid, items: offeringsOnHero(offeringsOfPlace(r.items as Pulse[], standing, [], p => p.createdAt?.toMillis?.() || 0)) });
       })
       .catch(() => {});
-  }, [lightseed?.uid, isSuperAdmin, isAdmin, refresh, activeDataDomain, activeCommunity?.reflectsPublic, activeCommunity?.id, hostCommunityResolved, authLoading]);
+  }, [lightseed?.uid, isSuperAdmin, isAdmin, refresh, activeDataDomain, activeCommunity?.reflectsPublic, activeCommunity?.id, hostCommunityResolved, authLoading, homeArrival]);
   return reading && reading.uid === lightseed?.uid ? reading.items : NONE;
 }

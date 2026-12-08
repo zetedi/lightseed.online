@@ -998,8 +998,10 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   rule, migration or command knows it by name. The single `featuredVideo` of the first ring was
   never released and is gone from the code.
 - **An offering on the home, and an event from an offering** (ring 2026-12-08): the signed-in
-  home carries a second banner beneath the events' — the same frame (`components/app/HeroBanner`),
-  holding `OfferingCard`s. `hooks/useHeroOfferings` reads the first page of the feed the Offerings
+  home carries a second banner beside the events' on a wide screen and beneath it on a narrow
+  one — the same frame (`components/app/HeroBanner`), holding `OfferingCard`s. Both banners read
+  again on their whisper and each time the home is returned to (`domain/arrival`).
+  `hooks/useHeroOfferings` reads the first page of the feed the Offerings
   tab reads, at the levels `domain/pulseVisibility` `feedLevels` names (the one sentence the
   events' scope and the pulses, offerings and reaches tabs now share), and
   `domain/offeringEvent` `offeringsOnHero` keeps the LISTINGS that stand: not paused, not made

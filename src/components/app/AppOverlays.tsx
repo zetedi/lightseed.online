@@ -248,9 +248,9 @@ export const AppOverlays: React.FC<{
               domain: placeOfRecordDomain(place, window.location.hostname),
               ...(hostStanding.keeper && place ? { communityId: place.id } : {}),
             }, heldFor ? { heldFor } : {});
-            // The home's banner hears the birth (an id-less whisper: a refetch, never a prune).
+            // The home's banner and the events list hear the birth (an id-less whisper: a
+            // refetch, never a prune).
             announce('events');
-            if (tab === 'events') loadContent(true);
             // Born from an offering, the event opens where the offering stood.
             if (fromOffering) { setSelectedPulse(born); notify(speak('offering_event_created')); }
           }}
@@ -262,7 +262,7 @@ export const AppOverlays: React.FC<{
           to={doors.offerTo ?? undefined}
           host={place}
           onClose={doors.closeOffer}
-          onCreated={() => { announce('pulses'); if (tab === 'offerings') loadContent(true); }}
+          onCreated={() => announce('pulses')}
         />
       )}
 

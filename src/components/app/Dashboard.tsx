@@ -140,6 +140,9 @@ export const Dashboard = ({ stats, hostCommunity, events, onViewEvent, offerings
     const carouselQuotes = hostCommunity?.carouselQuotes?.length ? hostCommunity.carouselQuotes : quotesFor(language);
     const featuredVideos = featuredVideosOf(hostCommunity?.featuredVideos);
 
+    // The home's two banners, for a signed-in reader, each only when it has something to show.
+    const showEvents = !!lightseed && !!events && events.length > 0;
+    const showOfferings = !!lightseed && !!offerings && offerings.length > 0;
     return (
         <div className="space-y-3 sm:space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
             {/* (The node banner that used to sit here is gone — About Node is the same page, and
@@ -155,16 +158,22 @@ export const Dashboard = ({ stats, hostCommunity, events, onViewEvent, offerings
                 the words. With none, the quotes keep the whole row as before. The row's gap is
                 wider than the page's, so the two cards' inner arrows, each hanging over its own
                 border, do not meet in it. */}
-            {(!lightseed || !events || events.length === 0) && (featuredVideos.length ? (
+            {!showEvents && (featuredVideos.length ? (
                 <div className="grid gap-3 sm:gap-6 md:grid-cols-2 md:gap-10">
                     <VideoCarousel videos={featuredVideos} className="md:order-last" />
                     <QuoteCarousel quotes={carouselQuotes} />
                 </div>
             ) : <QuoteCarousel quotes={carouselQuotes} />)}
 
-            {/* Events banner — logged-in only. Full width (home card → plant card), half a card
-                tall: the place's coming gatherings, each a card (HeroBanner holds the frame). */}
-            {lightseed && events && events.length > 0 && (
+            {/* Events banner — logged-in only, half a card tall: the place's coming gatherings,
+                each a card (HeroBanner holds the frame). ON A WIDE SCREEN THE TWO BANNERS STAND
+                SIDE BY SIDE (Zoltán, 2026-12-08): gatherings and offerings each keep half the
+                row; with only one of them, or on a narrower screen, each keeps the whole row.
+                The row's gap is wider than the page's so the two banners' arrows, each hanging
+                over its own border, do not meet in it. */}
+            {(showEvents || showOfferings) && (
+            <div className={showEvents && showOfferings ? 'grid grid-cols-1 gap-3 sm:gap-6 lg:grid-cols-2 lg:gap-10 [&>*]:min-w-0' : undefined}>
+            {showEvents && (
                 <HeroBanner title={t('events')} sub={t('events_sub')} surface={banner}>
                     {events.map(ev => (
                         <EventCard
@@ -184,7 +193,7 @@ export const Dashboard = ({ stats, hostCommunity, events, onViewEvent, offerings
                 beneath it: the listings standing at this place (domain/offeringEvent
                 offeringsOnHero), each a card that opens the offering's own face. With none
                 standing, nothing is drawn. */}
-            {lightseed && offerings && offerings.length > 0 && (
+            {showOfferings && (
                 <HeroBanner title={t('offerings')} sub={t('offerings_sub')} surface={banner}>
                     {offerings.map(o => (
                         <OfferingCard
@@ -196,6 +205,8 @@ export const Dashboard = ({ stats, hostCommunity, events, onViewEvent, offerings
                         />
                     ))}
                 </HeroBanner>
+            )}
+            </div>
             )}
 
             <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:gap-8">

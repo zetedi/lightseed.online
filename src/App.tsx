@@ -44,6 +44,7 @@ import { useDoorArrivals } from './hooks/useDoorArrivals';
 import { useCarrying } from './hooks/useCarrying';
 import { useHeroEvents } from './hooks/useHeroEvents';
 import { useHeroOfferings } from './hooks/useHeroOfferings';
+import { useArrivalSignal } from './hooks/useArrivalSignal';
 import { usePathwayInput } from './hooks/usePathwayInput';
 import { setActiveCoin } from './hooks/useCoin';
 import { useHostStanding } from './hooks/useHostStanding';
@@ -179,6 +180,17 @@ const AppContent = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setData is a stable setter
     }), []);
 
+    // A BIRTH IS WHISPERED WITHOUT AN ID (a new event, a copy held again, a new offering, an
+    // offering set in a garden): the open list of that kind reads again, wherever the birth was
+    // made (Zoltán, 2026-12-08). Before this each form reloaded the list itself, and a copy made
+    // on an event's page did not. (The id-less 'pulses' whisper speaks only of offerings today.)
+    const loadContentRef = useRef(loadContent);
+    useEffect(() => { loadContentRef.current = loadContent; });
+    useEffect(() => onBusRefresh(e => {
+        if (e.id) return;
+        if ((e.topic === 'events' && tab === 'events') || (e.topic === 'pulses' && tab === 'offerings')) loadContentRef.current(true);
+    }), [tab]);
+
     // Load the tab's content when the view changes — or when the active node's commons/domain
     // changes (flipping "reflect the commons" re-scopes the feed live, no refresh needed).
     // The first load waits until the feed knows WHERE it stands and WHO is looking: the host
@@ -209,9 +221,13 @@ const AppContent = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the tab alone; the two setters are stable
     }, [tab]);
 
-    const dashboardEvents = useHeroEvents({ hostCommunityResolved, authLoading, lightseed, isSuperAdmin, isAdmin, activeCommunity, activeDataDomain, memberEventsOf });
+    // THE HOME READS AGAIN WHEN IT IS RETURNED TO (Zoltán, 2026-12-08): from another tab, or from
+    // a being's page closed over it. A copy made on an event's page stands on the banner when
+    // the logo is clicked, whatever became of the whisper.
+    const homeArrival = useArrivalSignal(tab === 'dashboard' && !beings.selectedTree && !beings.selectedVision && !beings.selectedPulse);
+    const dashboardEvents = useHeroEvents({ hostCommunityResolved, authLoading, lightseed, isSuperAdmin, isAdmin, activeCommunity, activeDataDomain, memberEventsOf, homeArrival });
     // The offerings standing at this place, for the home's second banner (ring 2026-12-08).
-    const dashboardOfferings = useHeroOfferings({ hostCommunityResolved, authLoading, lightseed, isSuperAdmin, isAdmin, activeCommunity, activeDataDomain });
+    const dashboardOfferings = useHeroOfferings({ hostCommunityResolved, authLoading, lightseed, isSuperAdmin, isAdmin, activeCommunity, activeDataDomain, homeArrival });
 
     // Browser back closes overlays LAYER BY LAYER instead of leaving the app. Ordered base-first;
     // the last open layer is topmost (closed first on Back). See useHistoryLayers.

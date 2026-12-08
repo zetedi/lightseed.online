@@ -7445,3 +7445,39 @@ servers.
 
 Verified on 2026-12-08: `npm run check` (1578 tests), `npm run test:seed` (237),
 `npm run test:living` (24 steps on each soil), the independent build.
+
+### 2026-12-08 — The home reads again when it is returned to
+
+Three asks from Zoltán after using the face: the events and the offerings side by side on a
+desktop; "the offerings title breaks the profile offerings page on mobile"; and "refresh the
+lists when a new offering or event is created, I clicked on the logo after an event duplication
+and I haven't seen the event on hero."
+
+- SIDE BY SIDE. From the `lg` width up, when both banners have something to show, they share
+  one row, half each (`components/app/Dashboard`). With one of them, or on a narrower screen,
+  each keeps the whole row as before.
+- THE TITLE KEEPS ITS ROW. In `components/profile/ProfileOfferings` the standing ("Open —
+  awaiting an answer") stood beside the title and never shrank, so on a phone the title was cut
+  to a few letters. Below `sm` the standing now sits under the title, which may take two lines.
+- WHAT THE COPY'S ABSENCE WAS. The copy he made (10:16 UTC) was born wearing its parent's date,
+  30 September, as a copy is; the home shows what is coming, so it did not show a gathering
+  dated in the past. He moved the date 51 seconds later. Reading the code found the whisper
+  wired for both moments (`duplicateEvent`, `updateEvent`), so no missing line was found that
+  explains a banner still stale AFTER the date was saved; if that is what he saw, the cause is
+  not known. What is mended is the dependence itself:
+  - the home's two banners read again each time the home is RETURNED TO, from another tab or
+    from a being's page closed over it (`domain/arrival`, `hooks/useArrivalSignal`), whatever
+    became of the whisper;
+  - a birth is whispered without an id, and the open list of that kind now reads again by
+    hearing it (`App`), where before each form reloaded the list itself and a copy made on an
+    event's page did not.
+
+Plain contract. Guaranteed: the arrival count rises once per return and never while staying
+(`tests/arrival.test.ts`); the two hooks list it as a dependency. Not guaranteed: a copy still
+appears on the home only once its date is in the future, by the home's own law; whether a copy
+should be born without its parent's date is a question for the keeper, not decided here. The
+layout and the hook were not seen running signed-in at desktop width: the phone-width face was
+looked at, and the two layouts were tried there by rearranging the live page's own elements.
+Both soils: nothing here touches a hand, a rule or a command.
+
+Verified on 2026-12-08: `npm run check` (1578 tests). No rule, command or migration changed.

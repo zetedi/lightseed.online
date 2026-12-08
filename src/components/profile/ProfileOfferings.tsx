@@ -64,13 +64,18 @@ export const ProfileOfferings: React.FC<ProfileOfferingsProps> = ({ uid, onViewO
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-slate-400 dark:bg-slate-800">
                   {p.imageUrl ? <Picture size={480} src={p.imageUrl} className="h-full w-full object-cover" /> : <Icons.Handshake />}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span dir="auto" className="block truncate text-sm font-bold text-slate-700 dark:text-slate-200">{p.title}</span>
-                  {p.offeredToName && (
-                    <span dir="auto" className="block truncate text-[11px] text-slate-400">{t('offered_to').replace('{name}', p.offeredToName)}</span>
-                  )}
+                {/* On a narrow screen the standing sits UNDER the title, so the title keeps the
+                    row (it was cut to a few letters beside a long badge); from sm up it stands
+                    at the row's end as before. */}
+                <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-3">
+                  <span className="block min-w-0 sm:flex-1">
+                    <span dir="auto" className="line-clamp-2 break-words text-sm font-bold text-slate-700 dark:text-slate-200">{p.title}</span>
+                    {p.offeredToName && (
+                      <span dir="auto" className="block truncate text-[11px] text-slate-400">{t('offered_to').replace('{name}', p.offeredToName)}</span>
+                    )}
+                  </span>
+                  <span className={`mt-1 inline-block shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase sm:mt-0 ${tone(p)}`}>{t(statusKey(p))}</span>
                 </span>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${tone(p)}`}>{t(statusKey(p))}</span>
               </button>
             </li>
           ))}
