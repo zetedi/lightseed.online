@@ -1859,6 +1859,27 @@ new ones. Apply 075 before starting the API of the same commit. The other words 
 unchanged, and many of them still differ from the origin's (see Known debts in
 `root/ARCHITECTURE.md`).
 
+### The origin's words (migration 076)
+
+Thirteen more refusals are answered in the Firebase origin's words. Changed answers:
+`node_full` is now `node_full_seed`; `tree_limit` (from the planting command) is now
+`limit_lifetrees`, `limit_guarded` or `limit_secret_trees`; `role_already_held` is now
+`err_keeper_already` or `err_role_already`; `living_tree_required` is `guard_no_living_tree`;
+`rooted_tree_required` is `no_tree`; `love_target_missing` is `err_love_target`. Forming a
+tree's circle without the hand answers `not_hand` (403, was `forbidden`); a keeping offered at
+a tree with no anchor answers `tree_no_anchor` (was `identity_needs_review`); answering an
+alignment answers `align_not_pending`, `align_not_target`, `block_no_bearer` or
+`block_not_carer` (were `alignment_unavailable` and `forbidden`).
+
+Four answers carry a number: `{"error":"node_full_seed","params":{"max":144}}`, and the three
+planting caps likewise. `params` holds whole numbers only. The shell fills its sentence from
+them; a client of your own may ignore the field.
+
+The database refuses the same hands as before; only the codes and words changed (LS002 and
+LS021 keep their codes with new words; LS078 to LS086 are new). Apply 076 before starting the
+API of the same commit, and serve the shell of that commit with it. The migration-058 trigger
+on trees still answers `tree_limit`.
+
 ### Portable-name lookup (migration 049)
 
 `GET /v1/beings?lid=<UUIDv7>` resolves a local visible being to

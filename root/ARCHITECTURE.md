@@ -1096,17 +1096,23 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
 
 ## Known debts (kept honestly)
 
-- The node's refusal words are the origin's on four doors, not yet on all (ring 2026-12-08, the
-  words). Migration 075 and `seed/api/server.mjs` `NAMED_REFUSALS` name `block_not_carer`,
-  `event_circle_not_event`, `event_circle_not_hand`, `event_duplicate_not_hand`,
-  `event_circle_no_participants` and `tree_last_keeper` as the origin does; both living walks
-  assert them and `tests/parityAudit.test.ts` holds the table to the dictionary. Elsewhere the
-  node still speaks words of its own: a count by pattern on that day found about a hundred
-  words the API can say, of which 28 are dictionary keys. Many of the rest are the protocol's
-  (`invalid_json`, `authentication_required`) or are answered by the hand that sent the
-  command; some are refusals a person would meet with no sentence (`node_full` where the
-  origin says `node_full_seed`, `witness_refused`, `door_refused`, `forbidden`). No test yet
-  holds every word the node can say to a sentence or a named reason.
+- The node's refusal words are the origin's wherever the origin already has a word and a ring
+  has opened the door, not yet everywhere (rings 2026-12-08, the words and the origin's words).
+  Migrations 075 and 076 and `seed/api/server.mjs` `NAMED_REFUSALS` name seventeen codes as the
+  origin does, four of them with the number their sentence needs (`params.max`, turned into the
+  origin's spoken line by `src/domain/seedRefusal.ts`); `tests/parityAudit.test.ts` holds the
+  table to the dictionary and to the two migrations. Still open, by the audit of that day:
+  doors where the origin has a key and the node another (an alignment's note, a freeze that
+  predates its key, recovery, `hand_withdrawn`, the AI gate's `node_ai_validated_only`, which
+  the node's hand still translates); refusals for which NEITHER soil has a key (the origin
+  speaks an English sentence from its server: witnessing, taking up an offering, the key
+  doors, invitations); the node's own words a person can meet with no sentence (`forbidden`,
+  `door_refused`, `ray_moved`, `event_unavailable` and others); and places where the soils
+  behave differently (a keeper-member's removal, LS060 raised for two meanings, the tree
+  trigger of migration 058 that still says `tree_limit`). By one stated pattern the API holds
+  105 words, 35 of them dictionary keys; many of the rest are the protocol's own. No test yet
+  holds every word the node can say to a sentence or a named reason. The groups are listed in
+  `root/DECISIONS.md` (2026-12-08, The origin's words, on the node).
 
 - Grounded visions (rings 2026-11-17 and -18): no code reads `vision.lifetreeId` any more — a
   vision's tree is its HOME GROUND (`domain/grounding` `homeGroundOf`: the birth ground, else the

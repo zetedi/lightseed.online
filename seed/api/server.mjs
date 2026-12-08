@@ -24,11 +24,16 @@ const ORGAN_ERRORS={LS003:[404,'community_missing'],LS050:[409,'not_watering'],L
   LS058:[404,'person_missing'],LS059:[409,'keeper_stands'],LS060:[409,'no_domain'],LS061:[409,'door_taken'],LS062:[409,'door_is_domain'],
   LS063:[409,'door_already'],LS064:[409,'no_challenge'],LS065:[409,'challenge_expired'],LS066:[409,'domain_changed'],LS067:[429,'mail_quota'],LS068:[429,'ai_quota'],
   LS070:[409,'ground_refused'],LS071:[409,'light_vision_ungrounded']}; // the ground's last guard (seed/schema/064): the soil refused what the law should already have
-// ONE WORD FOR ONE REFUSAL, ON BOTH SOILS (migration 075): the origin's key for each refusal the
-// origin names, whether the database raised its code or the shared law (src/domain) judged it.
-// A tree's last keeper (LS077, tree_last_keeper) is named with the other tree and community words.
-const NAMED_REFUSALS=[['LS072',403,'block_not_carer'],['LS073',404,'event_circle_not_event'],['LS074',403,'event_circle_not_hand'],
-  ['LS075',403,'event_duplicate_not_hand'],['LS076',409,'event_circle_no_participants']];
+// ONE WORD FOR ONE REFUSAL, ON BOTH SOILS (migrations 075, 076): the origin's word for each
+// refusal the origin names, whether the database raised its code or the shared law (src/domain)
+// judged it. A fourth entry names a param the sentence needs; its value is the error's DETAIL
+// (a cap the database just read), sent as params so the shell fills the origin's own sentence.
+const NAMED_REFUSALS=[['LS033',404,'block_no_bearer'],['LS072',403,'block_not_carer'],['LS073',404,'event_circle_not_event'],['LS074',403,'event_circle_not_hand'],
+  ['LS075',403,'event_duplicate_not_hand'],['LS076',409,'event_circle_no_participants'],['LS077',409,'tree_last_keeper'],
+  ['LS078',403,'not_hand'],['LS079',409,'tree_no_anchor'],['LS080',409,'err_keeper_already'],['LS081',409,'err_role_already'],
+  ['LS082',409,'align_not_pending'],['LS083',403,'align_not_target'],['LS002',409,'node_full_seed','max'],
+  ['LS084',409,'limit_lifetrees','max'],['LS085',409,'limit_guarded','max'],['LS086',409,'limit_secret_trees','max']];
+const LAW_REJECTIONS=['EVENT_REJECTED','ALIGNMENT_REJECTED'];
 const escapeHtml=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 /** @param {*} database @param {(authorization: string) => Promise<string | null>} [authenticate]
  * @param {{nodeDomain: string | null, media?: *, faceDoors?: string[], resolveTxt?: (name: string) => Promise<string[][]>, mail?: * | null, ai?: * | null, face?: * | null}} [options] */
@@ -197,10 +202,10 @@ export function createApi(database, authenticate = async () => null, options = {
         if (!input) { send(400, { error: isCommunity ? 'invalid_command' : 'invalid_profile' }); return; }
         try { send(200, isTreeInvite ? await database.treeInviteCommand(uid,input) : isTree ? await database.treeCommand(uid, input, options.nodeDomain) : isInvite ? await database.inviteCommand(uid, input) : isCommunity ? await database.communityCommand(uid, input, options.nodeDomain) : await database.profile(uid, input)); }
         catch (error) {
-          if (isCommunity && ['42501', 'LS001', 'LS002', 'LS003', 'LS004', 'LS005', 'LS006', 'LS007', 'LS008', 'LS009', 'LS011', 'LS012', 'LS013', 'LS014', 'LS015', 'LS016', 'LS017', 'LS018', 'LS019', 'LS020', 'LS021', 'LS022', 'LS023', 'LS077', '22023'].includes(error.code)) {
-            const errors = { '42501': [403, 'forbidden'], LS001: [409, 'profile_required'], LS002: [409, 'node_full'],
+          if (isCommunity && ['42501', 'LS001', 'LS003', 'LS004', 'LS005', 'LS006', 'LS007', 'LS008', 'LS009', 'LS011', 'LS012', 'LS013', 'LS014', 'LS015', 'LS016', 'LS017', 'LS018', 'LS019', 'LS021', 'LS022', 'LS023', '22023'].includes(error.code)) {
+            const errors = { '42501': [403, 'forbidden'], LS001: [409, 'profile_required'],
               LS003: [404, 'community_missing'], LS004: [409, 'keeper_must_resign'], LS005: [403, 'door_refused'],
-              LS006: [409, 'request_missing'], LS007: [404, 'invite_missing'], LS008: [409, 'invite_revoked'], LS009: [409, 'invite_expired'], LS011: [409, 'last_keeper'], LS012: [409, 'identity_needs_review'], LS013: [409, 'membership_required'], LS014: [404, 'tree_missing'], LS015: [409, 'tree_limit'], LS016: [409, 'already_keeper'], LS017: [409, 'rooted_tree_required'], LS018: [409, 'invite_closed'], LS019: [409, 'secret_keepers_only'], LS020: [409, 'role_already_held'], LS021: [409, 'living_tree_required'], LS022: [409, 'not_circle'], LS023: [409, 'already_formed'], LS077: [409, 'tree_last_keeper'], '22023': [400, 'invalid_command'] };
+              LS006: [409, 'request_missing'], LS007: [404, 'invite_missing'], LS008: [409, 'invite_revoked'], LS009: [409, 'invite_expired'], LS011: [409, 'last_keeper'], LS012: [409, 'identity_needs_review'], LS013: [409, 'membership_required'], LS014: [404, 'tree_missing'], LS015: [409, 'tree_limit'], LS016: [409, 'already_keeper'], LS017: [409, 'no_tree'], LS018: [409, 'invite_closed'], LS019: [409, 'secret_keepers_only'], LS021: [409, 'guard_no_living_tree'], LS022: [409, 'not_circle'], LS023: [409, 'already_formed'], '22023': [400, 'invalid_command'] };
             const [status, message] = errors[error.code]; send(status, { error: message });
           } else if (['23514', '23505'].includes(error.code)) send(409, { error: 'identity_needs_review' });
           else if(error.code==='LS001')send(409,{error:'profile_required'});
@@ -222,8 +227,11 @@ export function createApi(database, authenticate = async () => null, options = {
       if(error.code==='LID_AMBIGUOUS'){send(409,{error:'identity_needs_review'});return;}
       if(error.code==='LS039'){send(409,{error:'event_circle_unavailable'});return;}
       if(error.code==='LS038'){send(404,{error:'event_unavailable'});return;}
-      const named=NAMED_REFUSALS.find(([code,,word])=>code===error.code||(error.code==='EVENT_REJECTED'&&word===error.refusal));
-      if(named){send(named[1],{error:named[2]});return;}
+      const named=NAMED_REFUSALS.find(([code,,word])=>code===error.code||(LAW_REJECTIONS.includes(error.code)&&word===error.refusal));
+      if(named){
+        const [,status,word,param]=named,detail=typeof error.detail==='string'&&/^[0-9]{1,9}$/.test(error.detail)?Number(error.detail):null;
+        send(status,param&&detail!==null?{error:word,params:{[param]:detail}}:{error:word});return;
+      }
       if(error.code==='EVENT_REJECTED'){send(409,{error:'event_unavailable'});return;}
       if(error.code==='LS036'){send(404,{error:'alignment_unavailable'});return;}
       if(error.code==='LS037'||error.code==='ALIGNMENT_REJECTED'){send(409,{error:'alignment_unavailable'});return;}
@@ -235,12 +243,10 @@ export function createApi(database, authenticate = async () => null, options = {
       if(error.code==='LS040'){send(404,{error:'doc_missing'});return;}
       if(error.code==='LS041'){send(409,{error:'doc_exists'});return;}
       if(error.code==='LS042'){send(409,{error:'doc_changed'});return;}
-      if(error.code==='LS043'){send(404,{error:'love_target_missing'});return;}
+      if(error.code==='LS043'){send(404,{error:'err_love_target'});return;}
       if(error.code==='LS046'){send(409,{error:'stay_overlaps'});return;}
-      if(error.code==='LS002'){send(409,{error:'node_full'});return;}
       if(error.code==='28000'){send(401,{error:'authentication_required'});return;}
       if(error.code==='LS032'){send(409,{error:'block_head_moved'});return;}
-      if(error.code==='LS033'){send(404,{error:'block_no_bearer'});return;}
       if(error.code==='22023'){send(400,{error:'invalid_command'});return;}
       if(error.code==='LS030'){send(409,{error:'recovery_quorum_required'});return;}
       if(error.code==='LS029'){send(409,{error:'recovery_not_open'});return;}

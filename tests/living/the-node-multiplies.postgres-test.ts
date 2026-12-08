@@ -534,7 +534,7 @@ describe('the Grove on the independent node — the living path, walked in paral
     expect(await done(love('ana', ids.treeBakr))).toMatchObject({ loved: true, loveCount: 1 });
     expect(await lovesOf(ids.treeBakr)).toBe(1);
     expect((await A.owner.query("SELECT count(*)::int AS n FROM loves WHERE parent_kind='lifetrees' AND parent_id=$1", [ids.treeBakr])).rows[0].n).toBe(1);
-    await refused(love('ana', 'no-such-tree'), 404, 'love_target_missing');
+    await refused(love('ana', 'no-such-tree'), 404, 'err_love_target');
   });
 
   it(step('parallelLoves', 'parallel loves hold their arithmetic — on distinct beings, and on ONE being at once'), async () => {

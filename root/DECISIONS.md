@@ -7347,3 +7347,101 @@ servers; the shell changes by one line that restores what it was two commits ago
 
 Verified on 2026-12-08: `npm run check` (1566 tests), `npm run test:living` (24 steps on each
 soil), `npm run test:seed` (236).
+
+### 2026-12-08 — The origin's words, on the node
+
+Zoltán, after the ring before: "Commit, deploy and continue." Continuing meant the audit that
+ring named: every word the node's API can say, held against the origin. Three readers went
+through the migrations, the API and the origin's servers. This ring takes the first group they
+found: refusals the ORIGIN ALREADY NAMES, where the node said something else. The rest is
+listed under "Not guaranteed", in groups, and is not begun.
+
+What stands now (migration 076; `seed/api/server.mjs` `NAMED_REFUSALS`).
+
+| Refused act | The word on both soils | Node status | The node said before |
+|---|---|---|---|
+| a community is founded, or an event's circle formed, on a full node | `node_full_seed` with `max` | 409 | `node_full` |
+| a tree is planted past the cap of its kind | `limit_lifetrees`, `limit_guarded`, `limit_secret_trees` with `max` | 409 | `tree_limit` |
+| a hand that keeps neither the circle nor the tree forms the tree's circle | `not_hand` | 403 | `forbidden` |
+| a keeping is offered at a tree that has no anchor | `tree_no_anchor` | 409 | `identity_needs_review` |
+| a keeping is offered to one who already keeps the tree | `err_keeper_already` | 409 | `role_already_held` |
+| a role is offered to one who already holds it | `err_role_already` | 409 | `role_already_held` |
+| a guarding is taken up by one with no living tree | `guard_no_living_tree` | 409 | `living_tree_required` |
+| a keeper's seat is taken up by one with no rooted tree | `no_tree` | 409 | `rooted_tree_required` |
+| an alignment is answered that is not pending | `align_not_pending` | 409 | `alignment_unavailable` |
+| an alignment is answered by a hand that is not its target's | `align_not_target` | 403 | `forbidden` |
+| an alignment is accepted after one of its trees is gone | `block_no_bearer` | 404 | `alignment_unavailable` |
+| an alignment is accepted after a hand stopped carrying its tree | `block_not_carer` | 403 | `forbidden` |
+| love is given to what is not there | `err_love_target` | 404 | `love_target_missing` |
+
+- THE DATABASE STILL REFUSES FIRST, and refuses whom it refused before. Six functions are
+  restated whole (`seed.community_command`, `seed.tree_invite_command`, `seed.form_circle`,
+  `seed.alignment_context`, `seed.apply_event_circle`, `seed.tree_command`); only the code and
+  message raised changed. One refusal became two: "already holds it" now asks the anchor first
+  and names a keeper as a keeper.
+- A REFUSAL MAY CARRY ITS NUMBER. The origin's sentences for a full node and a planting cap
+  hold `{max}`. The database raises the cap it just read as the error's DETAIL; the API sends it
+  as `params` (digits only, read from that one field); the shell's hand turns word and params
+  into the very line the origin's law speaks (`src/domain/seedRefusal.ts`, the `key::{json}`
+  form of `domain/words`). A body that is not a plain word, or params that are not one to four
+  small whole numbers under plain names, are dropped: nothing else from a node reaches a
+  sentence.
+- NO SHIM. The old words are gone from the API and no reader accepts both.
+
+Plain contract. Guaranteed: for these refusals the node answers with the origin's word and,
+where the sentence needs one, its number; each word has a sentence in the dictionary, or (for
+`not_hand` and `no_tree`, the shared law's own keys) the same shell mapping serves both soils.
+Enforced by `tests/seed/migrations.postgres-test.ts` (each code and message; one refusal
+through HTTP with its number, compared with `nodeCapacityGate`'s own line),
+`tests/seedRefusal.test.ts` (the hand's line equals the origin's law's line) and
+`tests/parityAudit.test.ts` (the whole table: read whole, no code or word twice, every word a
+sentence, every word raised under its code in 075 or 076 and under no other word there, a
+counted word raised with its detail, no older table answering a named code first).
+
+Not guaranteed.
+- THESE WORDS ARE NOT WALKED ON THE ORIGIN IN THIS RING. The living walk asserts the six of the
+  ring before on both soils; for the thirteen rows above the origin's word was read from where
+  the origin says it (`functions/src/invites.ts`, `blocks.ts`, `circles.ts`; the shared law in
+  `src/domain`; and, for `err_keeper_already`, `err_role_already` and `err_love_target`, the
+  origin's own hand in `src/services/firebase`), and only the node's side is tested. The love refusal is the one
+  the node's walk asserts.
+- The database's own message is the word only in the functions 075 and 076 restate. Elsewhere
+  the same code is raised under prose (`Bearer missing` for LS033); the API names by code, so
+  the answer is the same.
+- A backstop trigger on trees (migration 058) still raises LS015, said as `tree_limit`, and
+  does not excuse staff as the command does. A person reaches the command's refusal first.
+- THE AUDIT'S OTHER GROUPS, none begun:
+  - the origin has a key and the node another, on doors this ring did not open: an alignment's
+    note (`err_alignment_gone`, `err_aligned_only`, `err_alignment_settled`), a freeze that
+    predates the key (`err_compromise_predates` against `invalid_command`), recovery
+    (`err_recovery_*` against `recovery_not_open`, `recovery_changed`), `hand_withdrawn`
+    against `forbidden`, a tree invite's expiry (the origin's accept does not check it), and
+    `node_ai_validated_only` against `ai_validated_only`, which the node's hand still
+    translates;
+  - neither soil has a key: the origin speaks an English sentence written in its server and
+    the node a bare word (witnessing a watering, taking up an offering, the key and recovery
+    doors, the invitations' "not found" and "not for you", account deletion, the mail and AI
+    quotas where the node has the key and the origin the sentence);
+  - the node's own words a person can meet with no sentence (`ray_moved`, `event_unavailable`,
+    `vision_missing`, `doc_changed`, `media_busy`, `profile_required`, `keeper_must_resign`,
+    `door_refused`, `membership_required`, `request_missing`, `stay_overlaps`,
+    `identity_needs_review`, and `forbidden` wherever the database's general denial is said);
+  - places where the soils BEHAVE differently, which no word mends: a keeper who is also a
+    member is removed on the origin and refused on the node; a steward's seat given to one who
+    is not a member; a stay that overlaps; LS060 raised for two meanings (no domain, and a
+    picture missing), of which the API can say only the first; a staff grant in
+    `ProfileAdmin` with no catch.
+- THE COUNT, CORRECTED. The ring before wrote "about a hundred words, 28 dictionary keys". By
+  one stated pattern (the words in `seed/api/*.mjs` written as `error:'…'`, `[status, '…']`,
+  a `NAMED_REFUSALS` row or `new Error('…')`) the API held 97 words at that commit, 24 of them
+  dictionary keys, and holds 105 now, 35 of them keys. Many of the others are the protocol's
+  own and are never shown. No test yet holds every word to a sentence or a named reason.
+- A browser: none of this was seen on a face.
+
+Carrying it. A node: migration 076, then the API and shell of this commit together (an older
+shell would show `node_full_seed` with its `{max}` unfilled; an older API on 076 answers
+`forbidden` or `invalid_command` for the new codes). The origin: nothing to deploy for the
+servers.
+
+Verified on 2026-12-08: `npm run check` (1578 tests), `npm run test:seed` (237),
+`npm run test:living` (24 steps on each soil), the independent build.

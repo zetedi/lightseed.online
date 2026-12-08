@@ -4,6 +4,8 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, statSync
 import { join, resolve } from 'node:path';
 import { seedMigrationSql, type SeedMigration } from '../../src/domain/seedMigrations';
 import { seedRuntimeSql } from '../../src/domain/seedRuntime';
+import { seedRefusal } from '../../src/domain/seedRefusal';
+import { nodeCapacityGate, DEFAULT_NODE_LIMITS } from '../../src/domain/limits';
 import { createDatabase } from '../../seed/api/database.mjs';
 import { createAuthenticator } from '../../seed/api/auth.mjs';
 import { authFixture } from './auth-fixture.mjs';
@@ -1210,7 +1212,7 @@ describe('independent atomic planting', () => {
       await expect(db.treeCommand('alice',{ action:'plant',name:'Secret',body:'',treeType:'SECRET',visibility:'public' },'node.example')).rejects.toThrow('Invalid tree');
       await expect(db.treeCommand('alice',{ action:'edit',id:secret.id,name:'Secret',body:'',visibility:'public' },null)).rejects.toThrow('Invalid tree');
       for (let i=0;i<11;i++) await plant('SECRET');
-      await expect(plant('SECRET')).rejects.toThrow('Tree limit reached');
+      await expect(plant('SECRET')).rejects.toMatchObject({code:'LS086',message:'limit_secret_trees',detail:'12'});
       expect(sql("SELECT count(*) FROM lifetrees WHERE doc->>'treeType'='SECRET';")).toBe('12');
     } finally { await db.close(); }
   });
@@ -1358,10 +1360,33 @@ it('serves keeper offers only with verified identity and maps invitation refusal
     expect((await inbox.json()).invites).toHaveLength(1);
     expect((await post({action:'accept_keeper_offer',id:'garden',inviteId:invite.id})).status).toBe(403);
     const unrooted=await post({action:'accept_keeper_offer',id:'garden',inviteId:invite.id},bob);
-    expect(unrooted.status).toBe(409);expect(await unrooted.json()).toEqual({error:'rooted_tree_required'});
+    expect(unrooted.status).toBe(409);expect(await unrooted.json()).toEqual({error:'no_tree'});
     expect((await post({action:'decline_keeper_offer',id:'garden',inviteId:invite.id},bob)).status).toBe(200);
     const closed=await post({action:'accept_keeper_offer',id:'garden',inviteId:invite.id},bob);
     expect(closed.status).toBe(409);expect(await closed.json()).toEqual({error:'invite_closed'});
+  } finally {server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));await db.close();}
+});
+
+// A REFUSAL THAT CARRIES A NUMBER (ring 2026-12-08, the origin's words): the database raises the
+// origin's key with the cap as its detail; the API answers the word and its params; the shell's
+// hand (domain/seedRefusal) makes of both the very line the origin's law speaks.
+it('says the node is full in the origin\'s word, with its number, through HTTP', async () => {
+  const db=await apiDatabase();const fixture=authFixture();
+  const server=createApi(db,await createAuthenticator(fixture.config),{nodeDomain:'node.example.test'});
+  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
+  const address=server.address();if(!address || typeof address==='string')throw new Error('missing_address');
+  const create=()=>fetch(`http://127.0.0.1:${address.port}/v1/communities/command`,{method:'POST',headers:{authorization:'Bearer '+fixture.token(),'content-type':'application/json'},
+    body:JSON.stringify({action:'create',name:'Second',domain:'second.example.test',door:'open'})});
+  try {
+    await db.profile('alice',{displayName:'Alice'});
+    sql(`INSERT INTO communities VALUES ('garden','{"anchorUid":"alice"}');
+      INSERT INTO config VALUES ('limits','{"maxNodeCommunities":1}');`);
+    const full=await create();
+    expect(full.status).toBe(409);
+    const said=await full.json();
+    expect(said).toEqual({error:'node_full_seed',params:{max:1}});
+    expect(seedRefusal(said)).toBe(nodeCapacityGate({hostedCount:1,faceCount:0},'community',{...DEFAULT_NODE_LIMITS,maxNodeCommunities:1}));
+    expect(sql('SELECT count(*) FROM communities;')).toBe('1');
   } finally {server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));await db.close();}
 });
 
@@ -1495,7 +1520,7 @@ describe('independent tree invitations', () => {
         ('bed','{"anchorUid":"bob","treeType":"BED"}'),('dead','{"anchorUid":"bob","treeType":"LIFETREE","diedAt":123}');
         INSERT INTO config VALUES ('limits','{"guardiansToValidate":2}');`);
       const {invite}=await db.treeInviteCommand('alice',{action:'mint',treeId:'tree',open:false,member:'bob',role:'guardian'});
-      await expect(db.treeInviteCommand('bob',{action:'accept',id:invite.id})).rejects.toThrow('Living tree required');
+      await expect(db.treeInviteCommand('bob',{action:'accept',id:invite.id})).rejects.toThrow('guard_no_living_tree');
       sql(`INSERT INTO lifetrees VALUES ('living','{"anchorUid":"bob","treeType":"LIFETREE"}'),('carol-tree','{"anchorUid":"carol"}');`);
       expect(await db.treeInviteCommand('bob',{action:'accept',id:invite.id})).toMatchObject({validated:false,guardiansNeeded:1});
       const second=await db.treeInviteCommand('alice',{action:'mint',treeId:'tree',open:false,member:'carol',role:'guardian'});
@@ -1584,8 +1609,8 @@ describe('independent circle formation',()=>{
       sql(`INSERT INTO lifetrees VALUES ('tree','{"anchorUid":"bob","domain":" HTTPS://WWW.Garden.Example:443/path?q=a "}');
         INSERT INTO communities VALUES ('circle','{"anchorUid":"alice","rootLifetreeId":"tree","formation":"tree_keeping","domain":"","name":"Old Circle","lid":"stable","latestHash":"head","visibility":"invited"}');
         INSERT INTO links(from_id,rel,to_id,lid) VALUES ('sam','steward','tree','steward');`);
-      await expect(form('sam')).rejects.toThrow('Forbidden');
-      await expect(form('outsider')).rejects.toThrow('Forbidden');
+      await expect(form('sam')).rejects.toMatchObject({code:'LS078',message:'not_hand'});
+      await expect(form('outsider')).rejects.toMatchObject({code:'LS078',message:'not_hand'});
       expect((await db.communities({id:'circle'},'bob')).access.canFormCircle).toBe(true);
       const results=await Promise.allSettled([form('alice'),form('bob')]);
       expect(results.filter(x=>x.status==='fulfilled')).toHaveLength(1);
@@ -2557,7 +2582,7 @@ it('accepts an alignment once with reciprocal seals and current authority on bot
       ('target','{"anchorUid":"owner","name":"Willow","visibility":"public","genesisHash":"target-root"}');
       INSERT INTO links(from_id,rel,to_id,lid) VALUES ('bob','steward','target','bob-seat');
       INSERT INTO alignments VALUES ('a','{"status":"PENDING","initiatorUid":"alice","targetUid":"bob","initiatorTreeId":"source","targetTreeId":"target"}');`);
-    await expect(db.acceptAlignment('owner','a','node.example')).rejects.toMatchObject({code:'42501'});
+    await expect(db.acceptAlignment('owner','a','node.example')).rejects.toMatchObject({code:'LS083',message:'align_not_target'});
     const results=await Promise.allSettled([db.acceptAlignment('bob','a','node.example'),db.acceptAlignment('bob','a','node.example')]);
     expect(results.filter(result=>result.status==='fulfilled')).toHaveLength(1);
     const answer=JSON.parse(sql("SELECT doc FROM alignments WHERE id='a';"));expect(answer.status).toBe('ACCEPTED');
@@ -2580,9 +2605,9 @@ it('refuses alignment acceptance when either participant loses standing or trees
     sql(`INSERT INTO lifetrees VALUES ('source','{"anchorUid":"owner"}'),('target','{"anchorUid":"owner"}');
       INSERT INTO alignments VALUES ('a','{"status":"PENDING","initiatorUid":"alice","targetUid":"bob","initiatorTreeId":"source","targetTreeId":"target"}');
       INSERT INTO links(from_id,rel,to_id,lid) VALUES ('bob','keeper','target','bob-seat');`);
-    await expect(db.acceptAlignment('bob','a','node.example')).rejects.toMatchObject({code:'42501'});
+    await expect(db.acceptAlignment('bob','a','node.example')).rejects.toMatchObject({code:'LS072',message:'block_not_carer'});
     sql(`INSERT INTO links(from_id,rel,to_id,lid) VALUES ('alice','steward','source','alice-seat');DELETE FROM links WHERE from_id='bob';`);
-    await expect(db.acceptAlignment('bob','a','node.example')).rejects.toMatchObject({code:'42501'});
+    await expect(db.acceptAlignment('bob','a','node.example')).rejects.toMatchObject({code:'LS072',message:'block_not_carer'});
     sql(`UPDATE alignments SET doc=doc || '{"targetTreeId":"source"}';`);
     await expect(db.acceptAlignment('bob','a','node.example')).rejects.toMatchObject({code:'LS037'});
     expect(sql('SELECT count(*) FROM pulses;')).toBe('0');
@@ -2643,7 +2668,7 @@ it('creates alignment proposals from the matched pulse author and keeps negotiat
     await expect(db.alignmentCommand('alice',{action:'reject',id:alignment.id},'node.example')).rejects.toMatchObject({code:'42501'});
     await db.alignmentCommand('bob',{action:'reject',id:alignment.id},'node.example');
     await expect(db.alignmentCommand('alice',{action:'note',id:alignment.id,text:'Too late'},'node.example')).rejects.toMatchObject({code:'LS037'});
-    await expect(db.acceptAlignment('bob',alignment.id,'node.example')).rejects.toMatchObject({code:'LS037'});
+    await expect(db.acceptAlignment('bob',alignment.id,'node.example')).rejects.toMatchObject({code:'LS082',message:'align_not_pending'});
     expect(sql('SELECT count(*) FROM pulses;')).toBe('1');
   }finally{await db.close();}
 });
@@ -2881,7 +2906,7 @@ it('serializes event-circle capacity across different lineages',async()=>{
       INSERT INTO links(from_id,rel,to_id,lid) VALUES ('tree','participant','first','first-link'),('tree','participant','second','second-link');`);
     const results=await Promise.allSettled([db.eventCommand('alice',{action:'form_circle',id:'first'}),db.eventCommand('bob',{action:'form_circle',id:'second'})]);
     expect(results.filter(result=>result.status==='fulfilled')).toHaveLength(1);
-    expect(results.find(result=>result.status==='rejected')).toMatchObject({reason:{code:'LS002'}});
+    expect(results.find(result=>result.status==='rejected')).toMatchObject({reason:{code:'LS002',message:'node_full_seed',detail:'1'}});
     expect(sql('SELECT count(*) FROM communities;')).toBe('1');expect(sql("SELECT count(*) FROM pulses WHERE doc ? 'circleCommunityId';")).toBe('1');
   }finally{await db.close();}
 });

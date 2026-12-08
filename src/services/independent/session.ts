@@ -12,6 +12,7 @@ import { seedTreeCommand } from '../../domain/seedTree.mjs';
 import { seedInviteCommand } from '../../domain/seedInvite.mjs';
 import { seedCommunityCommand } from '../../domain/seedCommunity.mjs';
 import { seedSessionIdentity } from '../../domain/seedBrowser';
+import { seedRefusal } from '../../domain/seedRefusal';
 import { seedDocCommand } from '../../domain/seedDocs.mjs';
 import { seedLightCommand, seedStaffCommand, seedAccountCommand, seedDomainCommand, seedMailCommand, seedAiCommand, seedRepairCommand, seedGroundCommand } from '../../domain/seedOrgans.mjs';
 import type { IssuerDoor } from '../../domain/issuerDoors';
@@ -99,9 +100,11 @@ export function createSeedSession(identity: IdentityClient, fetcher: typeof fetc
     // A door that may honestly stand empty: the caller asked for null on 404 (a being by id).
     if (options?.missing && result.status === 404) return null;
     if (!result.ok) {
-      // The node's refusal names itself (forbidden, doc_changed, node_full …); the shell speaks that word.
-      const said = await result.json().catch(() => null) as { error?: unknown } | null;
-      throw new Error(typeof said?.error === 'string' && /^[a-z_]{1,64}$/.test(said.error) ? said.error : 'api_unavailable');
+      // The node's refusal names itself (forbidden, doc_changed, no_tree …); the shell speaks that
+      // word. A refusal whose sentence needs a number (node_full_seed, limit_lifetrees: {max})
+      // carries it as params, and travels on as the one spoken-line shape (domain/words `line`).
+      const said = await result.json().catch(() => null) as { error?: unknown; params?: unknown } | null;
+      throw new Error(seedRefusal(said));
     }
     const body: unknown = await result.json();
     if (mine !== generation) throw new Error('session_changed');
