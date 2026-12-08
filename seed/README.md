@@ -1662,9 +1662,11 @@ and complete OIDC browser journeys remain unfinished.
 `POST /v1/events/command` accepts `{action:"duplicate", id}`.
 `session.eventCommand` validates and submits once. The server locks the source event,
 profile and current authority: its author, a keeper of its existing community, or staff.
-The copied fields match the existing event callable. A fresh author/LID replaces the
-old identity; counters reset, and participation, signatures and formed-circle state
-are omitted. Date span, pictures, links, place and visibility are preserved.
+The copied fields are the one list the event callable reads (`src/domain/eventLineage.ts`
+`COPIED_EVENT_FIELDS`). A fresh author/LID replaces the old identity; counters reset, and
+participation, signatures and formed-circle state are omitted. Pictures, links, place and
+visibility are preserved. The date span is not (since 2026-12-08): a copy is born without
+`eventDate` and `eventEndDate`, and its host gives it its day.
 
 The copy, protected `seed.event_birth_proofs` entry and permanent `descends_from` link
 commit atomically. Neither the source nor any tree head changes. The protected

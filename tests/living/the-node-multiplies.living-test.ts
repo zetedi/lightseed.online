@@ -438,6 +438,9 @@ describe('the Grove — the living path, walked in parallel', () => {
     await expect(httpsCallable(bakr.fns, 'duplicateEvent')({ eventId: 'no-such-event' })).rejects.toThrow(/event_circle_not_event/);
     const copy = (await httpsCallable<{ eventId: string }, Record<string, unknown>>(bakr.fns, 'duplicateEvent')({ eventId: ids.event })).data;
     expect(copy.title).toBe('Grove Gathering');
+    // A copy is born without a day (domain/eventLineage): the first gathering's date stays its own.
+    expect(copy.eventLocation).toBe('The Grove');
+    expect(copy).not.toHaveProperty('eventDate');
     expect(copy.authorId).toBe(bakr.uid);
     expect(copy).toMatchObject({ descendsFromId: ids.event, lineageRootId: ids.event, generation: 1 });
     expect(copy.circleCommunityId).toBeUndefined();

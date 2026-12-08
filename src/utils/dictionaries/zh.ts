@@ -733,7 +733,7 @@ const zh = {
   circle_formed: "{name} 现已成为一个社区。",
   circle_form_not_hand: "只有圈子的守护者或其树的守护者才能组建社区。",
   circle_form_already: "这个圈子已经组建了它的社区。",
-  event_duplicate: "复制", event_duplicated: "已复制一份——修改不同之处，然后保存。",
+  event_duplicate: "复制", event_duplicated: "已复制一份，尚无日期——请定下日子，修改不同之处，然后保存。",
   event_circle_title: "从参与者组建一个圈子",
   event_circle_desc: "曾站在这里的树成为一个社区：树加入过的人都是成员，门仍凭邀请而开。只组建一次。",
   event_circle_name_ph: "圈子的名字……", event_circle_button: "组建圈子",

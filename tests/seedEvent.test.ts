@@ -9,8 +9,10 @@ const parent={type:'event',title:'Gathering',body:'Welcome',content:'Welcome',ev
 const args=()=>({uid:'bob',parentId:'parent',parent,profile:{displayName:'Bob'},isHand:true});
 it('copies the gathering frame and lineage while resetting identity, attribution and social state',()=>{
   const result=eventDuplicationPayload(args());expect(result.outcome).toBe('copy');if(result.outcome!=='copy')return;
-  expect(result.root).toBe('COMMUNITY_EVENT');expect(result.payload).toMatchObject({title:'Gathering',eventDate:parent.eventDate,eventEndDate:parent.eventEndDate,communityId:'garden',visibility:'community',authorId:'bob',authorName:'Bob',descendsFromId:'parent',lineageRootId:'parent',generation:1});
+  expect(result.root).toBe('COMMUNITY_EVENT');expect(result.payload).toMatchObject({title:'Gathering',eventLocation:'Garden',eventMaxParticipants:21,communityId:'garden',visibility:'community',authorId:'bob',authorName:'Bob',descendsFromId:'parent',lineageRootId:'parent',generation:1});
   for(const key of ['id','lid','hash','authorSignature','circleCommunityId','participantUids','loveCount','commentCount'])expect(result.payload).not.toHaveProperty(key);
+  // A copy is born without a day: neither the beginning nor the end is carried.
+  for(const key of ['eventDate','eventEndDate'])expect(result.payload).not.toHaveProperty(key);
   expect(result.payload.imageUrls).not.toBe(parent.imageUrls);expect(result.payload.webLinks).toEqual(parent.webLinks);
 });
 it('preserves lineage roots, standalone defaults and anonymous naming without inventing authority',()=>{

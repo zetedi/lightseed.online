@@ -509,6 +509,9 @@ describe('the Grove on the independent node — the living path, walked in paral
     await refused(events('bakr', { action: 'duplicate', id: 'no-such-event' }), 404, 'event_circle_not_event');
     const copy = (await done(events('bakr', { action: 'duplicate', id: ids.event }))).event as Json;
     expect(copy.title).toBe('Grove Gathering');
+    // A copy is born without a day (domain/eventLineage): the first gathering's date stays its own.
+    expect(copy.eventLocation).toBe('The Grove');
+    expect(copy).not.toHaveProperty('eventDate');
     expect(copy.authorId).toBe('bakr');
     expect(copy).toMatchObject({ descendsFromId: ids.event, lineageRootId: ids.event, generation: 1 });
     expect(copy.circleCommunityId).toBeUndefined();

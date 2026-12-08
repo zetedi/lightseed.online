@@ -730,7 +730,7 @@ const en = {
   circle_form_not_hand: "Only a keeper of the circle or a keeper of its tree may form the community.",
   circle_form_already: "This circle has already formed its community.",
   // The event circle (domain/eventCircle, ring 2026-09-27) — and the duplicate of an event.
-  event_duplicate: "Duplicate", event_duplicated: "A copy was made — change what differs, then save.",
+  event_duplicate: "Duplicate", event_duplicated: "A copy was made, with no date yet — give it its day, change what differs, then save.",
   event_circle_title: "Form a circle from the participants",
   event_circle_desc: "The trees that stood here become a community: everyone whose tree joined is a member, and the door stays by invitation. It forms once.",
   event_circle_name_ph: "The circle's name…", event_circle_button: "Form the circle",

@@ -482,7 +482,7 @@ fixture verifies proposals, notes, acceptance, rejection and lost-response recon
 Original-app integration and complete OIDC browser journeys remain unfinished.
 
 Independent event duplication (migration 046) copies the existing gathering frame
-and place/visibility into a fresh standalone event, with the duplicator as author.
+and place/visibility, not its date, into a fresh standalone event, with the duplicator as author.
 Current author, community keeper or staff authority is checked under locks. The new
 event, protected legacy birth proof and permanent `descends_from` link commit together;
 participation, social counts, signatures and formed-circle state are not inherited.
@@ -935,7 +935,10 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   client key set names it). Law in `domain/eventCircle`, mirrored, `tests/eventCircle.test.ts`.
   `functions/duplicateEvent` births a new occurrence in the duplicator's name, mints its
   `descends_from` edge and the lineage cache (`descendsFromId`, `lineageRootId`, `generation`),
-  and the face opens its edit. The circle belongs to the LINEAGE: it forms once at the root
+  and the face opens its edit. A copy is born WITHOUT A DATE (2026-12-08): it carries the
+  gathering's words, pictures, place and visibility by the one list both soils read
+  (`domain/eventLineage` `COPIED_EVENT_FIELDS`), never its day, so it stands among the coming
+  gatherings at once instead of hiding as a past one. The circle belongs to the LINEAGE: it forms once at the root
   from every occurrence's trees; a later occurrence's ask gathers newcomers into it.
 - **Signed blocks** (ring 2026-09-23): a person with a published signing key signs every block
   they mint — over the chain position and `signedContentOf` the content (the same pure

@@ -735,7 +735,7 @@ const ar = {
   circle_formed: "{name} يقف الآن مجتمعًا.",
   circle_form_not_hand: "لا يكوّن المجتمع إلا حارس الحلقة أو حارس شجرتها.",
   circle_form_already: "هذه الحلقة كوّنت مجتمعها بالفعل.",
-  event_duplicate: "نسخ", event_duplicated: "صُنعت نسخة — غيّر ما يختلف ثم احفظ.",
+  event_duplicate: "نسخ", event_duplicated: "صُنعت نسخة بلا تاريخ بعد — حدّد يومها وغيّر ما يختلف ثم احفظ.",
   event_circle_title: "كوّن حلقة من المشاركين",
   event_circle_desc: "الأشجار التي وقفت هنا تصبح مجتمعًا: كل من انضمت شجرته عضو، ويبقى الباب بالدعوة. تتكوّن مرة واحدة.",
   event_circle_name_ph: "اسم الحلقة…", event_circle_button: "كوّن الحلقة",

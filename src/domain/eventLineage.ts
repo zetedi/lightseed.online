@@ -62,3 +62,17 @@ export function lineageReach(nodes: readonly LineageNode[]): LineageReach {
     hosts: new Set(nodes.map(n => n.authorId || '').filter(Boolean)).size,
   };
 }
+
+// WHAT A COPY CARRIES from its parent: the gathering's words and frame, never its previous
+// author, identity, signatures, participation or remembered community formation.
+// A COPY IS BORN WITHOUT A DATE (Zoltán, 2026-12-08). It once wore its parent's day, so a copy
+// of a gathering already held was itself a past gathering until its date was changed, and the
+// home, which shows what is coming, hid it. Now neither `eventDate` nor `eventEndDate` is
+// carried: the new occurrence has no day until its host gives it one.
+// Plain contract — guaranteed: the copy's record holds neither key, on both soils (this one
+// list is read by the origin's `duplicateEvent` and, through domain/eventDuplication, by the
+// node's `prepareEventDuplication`; tests/seedEvent.test.ts and both living walks assert it).
+// NOT guaranteed: that a day is ever given — an undated gathering is lawful (domain/calendar
+// isPastEvent: what cannot be dated never ages out), so an unedited copy stands among the
+// coming gatherings until it is dated or removed.
+export const COPIED_EVENT_FIELDS = ['title', 'body', 'content', 'imageUrl', 'imageUrls', 'eventLocation', 'eventMaxParticipants', 'webLinks', 'visibility', 'communityId', 'communityName', 'domain'] as const;

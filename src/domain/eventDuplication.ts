@@ -1,9 +1,9 @@
-import {lineageOfCopy} from './eventLineage';
+import {COPIED_EVENT_FIELDS,lineageOfCopy} from './eventLineage';
 import {publicNameOf} from './publicName';
 
 // A new occurrence carries the gathering's words and frame, never its previous
-// author, identity, signatures, participation or remembered community formation.
-export const COPIED_EVENT_FIELDS=['title','body','content','imageUrl','imageUrls','eventDate','eventEndDate','eventLocation','eventMaxParticipants','webLinks','visibility','communityId','communityName','domain'] as const;
+// author, identity, signatures, participation or remembered community formation
+// (the list of what it carries is domain/eventLineage COPIED_EVENT_FIELDS).
 export function eventDuplicationPayload({uid,parentId,parent,profile,isHand}:{uid:string;parentId:string;parent:Record<string,unknown>|null;profile:Record<string,unknown>;isHand:boolean}) {
   if(!parent||parent.type!=='event')return {outcome:'reject' as const,refusal:'event_circle_not_event' as const};
   if(!uid||!isHand)return {outcome:'reject' as const,refusal:'event_duplicate_not_hand' as const};

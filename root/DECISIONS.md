@@ -7481,3 +7481,31 @@ looked at, and the two layouts were tried there by rearranging the live page's o
 Both soils: nothing here touches a hand, a rule or a command.
 
 Verified on 2026-12-08: `npm run check` (1578 tests). No rule, command or migration changed.
+
+### 2026-12-08 — A copy is born without a date
+
+The ring before left a question for the keeper: a copy wore its parent's day, so a copy of a
+gathering already held was itself past, and the home hid it. Zoltán: "yes, born without a date."
+
+- THE LAW. `COPIED_EVENT_FIELDS` no longer holds `eventDate` or `eventEndDate`. It is ONE list
+  now (`src/domain/eventLineage.ts`): the origin's `duplicateEvent` kept a hand copy of it,
+  which is removed; the node reads the same list through `domain/eventDuplication`. (It lives
+  beside `lineageOfCopy` because the functions build cannot compile `eventDuplication`'s
+  import of the public-name law.)
+- WHAT FOLLOWS, BY LAWS ALREADY STANDING. An undated gathering never ages out
+  (`domain/calendar` `isPastEvent`), so the copy stands on the home and in the events list
+  from its birth; its card shows no countdown and its edit form opens with an empty date.
+- THE WORD. `event_duplicated` now says the copy has no date yet (English, Arabic, Chinese).
+
+Plain contract. Guaranteed: a copy's record carries neither date key, on both soils. Enforced
+by `tests/seedEvent.test.ts` (the law) and the `heldAgain` step of both living walks (the
+origin's callable in the emulators, the node's command over HTTP). Not guaranteed: that the
+host ever gives the day; an unedited copy stays among the coming gatherings until it is dated
+or removed. No rule, no migration: the node's `apply_event_copy` never required a date.
+Copies made before this keep the date they were born with. Not seen on a face.
+
+Carrying it. The origin: the functions (`duplicateEvent`) and the shell (the toast's words).
+A node: the API of this commit; no migration.
+
+Verified on 2026-12-08: `npm run check`, `npm run test:seed`, `npm run test:living` (both
+soils), the functions build.
