@@ -6,6 +6,7 @@ import { SectionHeader } from '../components/ui/SectionHeader';
 import { ListBox } from '../components/ui/ListBox';
 import { Loading } from '../components/ui/Loading';
 import { ViewDensityToggle } from '../components/ui/ViewDensityToggle';
+import { BedsCalendar } from '../components/beds/BedsCalendar';
 import { useListDensity, densityGridClass, type ListDensity } from '../hooks/useListDensity';
 import { useVisibleLightHouses } from '../hooks/useVisibleLightHouses';
 import { useRefreshSignal } from '../hooks/useRefreshSignal';
@@ -103,6 +104,11 @@ export const BedsBrowsePage = ({ onViewTree, lightHouseDomain = null, lightHouse
   const { lightseed } = useSession();
   const [density, setDensity] = useListDensity('beds');
   const [search, setSearch] = useState('');
+  // THE BEDS AS A CALENDAR (ring 2026-12-09): the page's other reading — the same beds, night
+  // by night (components/beds/BedsCalendar) — opened by the small calendar beside the search.
+  const [view, setView] = useState<'list' | 'calendar'>('list');
+  const calendar = view === 'calendar';
+  const toggleView = () => setView(v => (v === 'calendar' ? 'list' : 'calendar'));
 
   // Every Light House the viewer may see (already gated by canViewLightHouse + publicOnly when
   // signed out). Beds stack beneath each — the mirror of Light Houses stacking under communities.
@@ -184,20 +190,43 @@ export const BedsBrowsePage = ({ onViewTree, lightHouseDomain = null, lightHouse
         tone={tone}
         tabs={tabs}
         searchOnTablet
-        toggle={<ViewDensityToggle value={density} onChange={setDensity} />}
+        // A month has one density, so the switch rests while the calendar is open.
+        toggle={calendar ? undefined : <ViewDensityToggle value={density} onChange={setDensity} />}
         footer={
-          <div className="relative w-full">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><Icons.Search /></div>
-            <input
-              dir="auto"
-              type="text"
-              className="block w-full rounded-xl border border-emerald-100 bg-white/80 py-2 pl-10 pr-3 leading-5 text-slate-900 placeholder-slate-400 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-100 dark:placeholder-slate-500"
-              placeholder={t('search_beds_ph')}
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-            />
+          <div className="flex w-full items-center gap-2">
+            <div className="relative min-w-0 flex-1">
+              <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400"><Icons.Search /></div>
+              <input
+                dir="auto"
+                type="text"
+                className="block w-full rounded-xl border border-emerald-100 bg-white/80 py-2 pl-10 pr-3 leading-5 text-slate-900 placeholder-slate-400 shadow-sm focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500 sm:text-sm dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-100 dark:placeholder-slate-500"
+                placeholder={t('search_beds_ph')}
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+            </div>
+            <button
+              onClick={toggleView}
+              title={t('calendar')} aria-label={t('calendar')} aria-pressed={calendar}
+              className={`flex shrink-0 items-center justify-center rounded-xl border px-2.5 py-2 shadow-sm transition-colors ${calendar
+                ? 'border-emerald-600 bg-emerald-600 text-white'
+                : 'border-emerald-100 bg-white/80 text-slate-500 hover:text-slate-700 dark:border-emerald-900 dark:bg-slate-900/80'}`}
+            >
+              <Icons.Calendar />
+            </button>
           </div>
         }
+        // On phones the search folds behind the magnifier; the calendar keeps a seat beside it.
+        besideSearch={(chip) => (
+          <button
+            onClick={toggleView}
+            title={t('calendar')} aria-label={t('calendar')} aria-pressed={calendar}
+            className={`flex shrink-0 items-center justify-center rounded-full p-2 backdrop-blur-sm transition-colors ${calendar ? 'bg-white text-emerald-700 hover:bg-white' : chip.className}`}
+            style={calendar ? undefined : chip.style}
+          >
+            <Icons.Calendar />
+          </button>
+        )}
       >
         <ListBox tone={tone}>
           {!lightseed && (
@@ -209,6 +238,11 @@ export const BedsBrowsePage = ({ onViewTree, lightHouseDomain = null, lightHouse
             <div className="flex justify-center py-24"><Loading /></div>
           ) : visibleGroups.length === 0 ? (
             <p className="py-16 text-center text-slate-500">{term ? t('no_beds_match') : t('no_beds_yet')}</p>
+          ) : calendar ? (
+            <BedsCalendar
+              beds={visibleGroups.flatMap(g => g.beds.map(bed => ({ bed, houseName: g.house.name })))}
+              onViewTree={onViewTree}
+            />
           ) : (
             <div className="space-y-8">
               {visibleGroups.map(({ house, beds }) => (

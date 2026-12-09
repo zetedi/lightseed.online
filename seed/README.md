@@ -1861,6 +1861,14 @@ new ones. Apply 075 before starting the API of the same commit. The other words 
 unchanged, and many of them still differ from the origin's (see Known debts in
 `root/ARCHITECTURE.md`).
 
+### The days of a place (no migration)
+
+The events tab and the beds page can be read as a month of days (ring 2026-12-09). The node
+needs nothing new for it: the events come through the pulses page the tab already reads
+(`type=event`, its bookmark followed to the end while the calendar is open), and a bed's busy
+nights through the document door's `lifetree_occupancy` (world-readable, dates alone — the
+`stays_occupancy` trigger's mirror of accepted stays). One read per listed bed.
+
 ### The origin's words (migration 076)
 
 Thirteen more refusals are answered in the Firebase origin's words. Changed answers:

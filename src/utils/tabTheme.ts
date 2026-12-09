@@ -60,6 +60,19 @@ export const tabTint = (hex: string, strength = 0.88, night = false): string => 
   return `#${((r << 16) | (g << 8) | b).toString(16).padStart(6, '0')}`;
 };
 
+// THE HOVER OF A DESTINATION (2026-12-09). A menu pill or tile the pointer rests on wears a
+// whisper of the pigment it will fill with once chosen, instead of a grey that belongs to no
+// destination: the same hue, at the old grey's intensity. On a light bar the tone is carried
+// most of the way to white (the list box's own tint, as pale as the slate-100 it replaces); on
+// a dark bar the tone is first lifted toward white — the deep minerals would vanish on night
+// ground — and laid on thinly, like the white/10 it replaces.
+export const tabHover = (tab: string, dark = false): string => {
+  const tone = tabTone(tab);
+  if (!dark) return tabTint(tone);
+  const n = parseInt(tabTint(tone, 0.4).slice(1), 16);
+  return `rgba(${n >> 16 & 255}, ${n >> 8 & 255}, ${n & 255}, 0.24)`;
+};
+
 // The lightseed glow — the same warm ring the Care button carries. Worn by the create CTAs in the
 // list header bands so the "grow something" action is always the lit one.
 export const CTA_GLOW = 'ring-2 ring-yellow-300/60 shadow-[0_0_18px_rgba(250,204,21,0.45)] hover:shadow-[0_0_28px_rgba(250,204,21,0.7)]';

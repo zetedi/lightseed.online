@@ -1015,6 +1015,16 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   form out with the offering's title, words, pictures and door, at a level never wider than the
   offering's own, and the event is then born by the ORDINARY birth (`createEvent`). The banner
   and the form's layout ride hands both soils already had (`fetchOfferingPulses`, `createEvent`).
+- **The days of a place** (ring 2026-12-09): the events tab and the beds page each have a
+  second reading, a month of days (`components/ui/MonthCalendar`), opened by the small calendar
+  beside the search — and, for the events, beside the title of the home's banner. The law is
+  `domain/placeCalendar`: a gathering stands on every local day it touches, an undated one is
+  listed apart, and a bed is occupied on a day when its public occupancy holds the night that
+  begins on it (the day wears occupied/all, and names the beds free and occupied beneath).
+  Nothing new is read: the tab's own feed — read to its end while the calendar is open
+  (`domain/wholeFeed`, `hooks/useWholeFeed`), and named a beginning until it is whole — the
+  beds page's own list, and one `readBedOccupancy` per listed bed (`hooks/useBedsOccupancy`).
+  The same on both soils, through hands both already had.
 - **An event held for an offering is a link** (ring 2026-12-08, the link): `held_for`, from =
   the event, to = the offering (`domain/offeringEvent` `HELD_FOR`, `mayRecordHeldFor`). It is
   minted WITH the event's birth and in the same atomic write, by the hand that authors both, and

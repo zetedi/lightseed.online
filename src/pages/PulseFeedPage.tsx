@@ -31,10 +31,13 @@ interface PulseFeedPageProps {
   searchOnTablet?: boolean; // unfold the full search from tablet (roomy pages)
   besideSearch?: React.ComponentProps<typeof SectionHeader>['besideSearch']; // a chip beside the folded search (phones)
   fg?: string;              // the band's text/icon colour (tabFg); dark on the solar gold
+  // The same items as a calendar (the events tab, ring 2026-12-09): when given it stands in the
+  // list's place, and the density switch rests — a month has one density.
+  calendar?: React.ReactNode;
 }
 
 export const PulseFeedPage = ({
-  title, tone, densityKey, searchBox, action, items, emptyText, loadingMore, lightseed, onMatch, onView, pattern, renderBigCard, tabs, searchOnTablet, fg, besideSearch,
+  title, tone, densityKey, searchBox, action, items, emptyText, loadingMore, lightseed, onMatch, onView, pattern, renderBigCard, tabs, searchOnTablet, fg, besideSearch, calendar,
 }: PulseFeedPageProps) => {
   const [density, setDensity] = useListDensity(densityKey);
   return (
@@ -44,7 +47,7 @@ export const PulseFeedPage = ({
         tone={tone}
         footer={searchBox}
         besideSearch={besideSearch}
-        toggle={<ViewDensityToggle value={density} onChange={setDensity} dark={!!fg && fg !== '#ffffff'} />}
+        toggle={calendar ? undefined : <ViewDensityToggle value={density} onChange={setDensity} dark={!!fg && fg !== '#ffffff'} />}
         action={action}
         pattern={pattern}
         tabs={tabs}
@@ -52,6 +55,7 @@ export const PulseFeedPage = ({
         fg={fg}
       >
         <ListBox tone={tone}>
+          {calendar ?? <>
           <div className={densityGridClass(density)}>
             {items.length === 0 && !loadingMore ? (
               <EmptyLine>{emptyText}</EmptyLine>
@@ -66,6 +70,7 @@ export const PulseFeedPage = ({
             )}
           </div>
           {loadingMore && <div className="mt-6 flex justify-center"><Loading /></div>}
+          </>}
         </ListBox>
       </SectionHeader>
     </div>

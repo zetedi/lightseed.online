@@ -45,6 +45,10 @@ export function useForestFeed(params: {
   const [lastDoc, setLastDoc] = useState<any>(null);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
+  // Which tab the pages in hand were read for. The feed begins again only after the tab has
+  // changed, so for one render it still holds the tab before's pages and bookmark; whoever
+  // reads on from the bookmark (hooks/useWholeFeed) must know whose it is.
+  const [feedTab, setFeedTab] = useState<string | null>(null);
   const forestSentinelRef = useRef<HTMLDivElement>(null);
   // Only the NEWEST load may land. A reset (tab change, re-scope, a sign-in resolving) that
   // fires while an older query is still in flight used to lose the race: whichever response
@@ -59,6 +63,7 @@ export function useForestFeed(params: {
       setData([]);
       setLastDoc(null);
       setHasMore(true);
+      setFeedTab(tab);
       // Note: synergies are intentionally NOT cleared here — they're tab-independent and
       // cached, so they remain visible in the Observatory after analysing in Visions.
     }
@@ -257,5 +262,7 @@ export function useForestFeed(params: {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- loadContent is recreated each render; its inputs (tab, lastDoc, hasMore, loadingMore) are already deps, adding it would rebuild the observer every render
   }, [tab, viewMode, hasMore, loadingMore, lastDoc]);
 
-  return { data, setData, loadContent, loadingMore, forestSentinelRef };
+  // hasMore and the bookmark itself are handed out for the calendar (hooks/useWholeFeed), which
+  // reads the feed to its end instead of waiting for a scroll.
+  return { data, setData, loadContent, loadingMore, hasMore, cursor: lastDoc as unknown, feedTab, forestSentinelRef };
 }

@@ -1,4 +1,4 @@
-import React, { lazy } from 'react';
+import React, { lazy, useMemo, useState } from 'react';
 import type { Alignment, Lifetree, Pulse, ReachAudience, Vision } from '../../types';
 import type { BeingOverlays } from '../../hooks/useBeingOverlays';
 import type { ModalDoors } from '../../hooks/useModalDoors';
@@ -15,7 +15,8 @@ import type { ViewMode } from '../../hooks/useAppRouting';
 import { useSession } from '../../contexts/SessionContext';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { validateLifetree, unvalidateLifetree, claimSuperAdmin, grantAdmin, revokeAdmin } from '@backend';
-import { placeOfRecordDomain } from '../../domain/pulseVisibility';
+import { placeOfRecordDomain, eventsOnView } from '../../domain/pulseVisibility';
+import { useWholeFeed } from '../../hooks/useWholeFeed';
 import { tabTone, tabFg, CTA_GLOW } from '../../utils/tabTheme';
 import { Icons } from '../ui/Icons';
 import { Loading } from '../ui/Loading';
@@ -38,6 +39,7 @@ const ObservatoryPage = lazy(() => import('../../pages/ObservatoryPage').then(m 
 const ForestPage = lazy(() => import('../../pages/ForestPage').then(m => ({ default: m.ForestPage })));
 const BedsBrowsePage = lazy(() => import('../../pages/BedsBrowsePage').then(m => ({ default: m.BedsBrowsePage })));
 const VisionsPage = lazy(() => import('../../pages/VisionsPage').then(m => ({ default: m.VisionsPage })));
+const EventsCalendar = lazy(() => import('../event/EventsCalendar').then(m => ({ default: m.EventsCalendar })));
 const PulseFeedPage = lazy(() => import('../../pages/PulseFeedPage').then(m => ({ default: m.PulseFeedPage })));
 
 type EffectiveTheme = ReturnType<typeof useSiteTheme>['effectiveTheme'];
@@ -61,7 +63,7 @@ export const MainContent: React.FC<{
   theme: EffectiveTheme;
   isDark: boolean;
   stats: ReturnType<typeof useDashboardStats>;
-  feed: Pick<ReturnType<typeof useForestFeed>, 'data' | 'loadContent' | 'loadingMore' | 'forestSentinelRef'>;
+  feed: Pick<ReturnType<typeof useForestFeed>, 'data' | 'loadContent' | 'loadingMore' | 'hasMore' | 'cursor' | 'feedTab' | 'forestSentinelRef'>;
   filteredData: ReturnType<typeof useForestFeed>['data'];
   filters: ReturnType<typeof useForestFilters>;
   resonance: ReturnType<typeof useResonance>;
@@ -92,6 +94,24 @@ export const MainContent: React.FC<{
   const { hostCommunity, setHostCommunity, impersonatedCommunity, setImpersonatedCommunity, defaultCommunity, setDefaultCommunity, activeCommunity, activeDataDomain, hostCommunityResolved, defaultCommunityResolved } = host;
   const { data, loadContent, loadingMore, forestSentinelRef } = feed;
   const place = impersonatedCommunity || hostCommunity;
+  // THE EVENTS AS A CALENDAR (ring 2026-12-09): the events tab's other reading, opened by the
+  // small calendar beside the search and beside the home banner's title. While it is open the
+  // feed is read to its end (hooks/useWholeFeed) — a month drawn from the first page alone
+  // would show empty days that are not empty.
+  const [eventsView, setEventsView] = useState<'list' | 'calendar'>('list');
+  const eventsCalendar = tab === 'events' && eventsView === 'calendar';
+  // For one render after the tab turns to events the feed still holds the tab before's pages
+  // (useForestFeed feedTab): until it has begun again the calendar reads nothing from it and
+  // asks nothing of it.
+  const feedIsEvents = feed.feedTab === 'events';
+  const eventsFeed = useWholeFeed(eventsCalendar && feedIsEvents, feed);
+  // Every day's gatherings, past ones too: in a calendar the month chooses, not the Past switch.
+  // (The signed-out cut is the list's own, domain/pulseVisibility eventsOnView; with the past
+  // shown it does not read the clock.)
+  const calendarEvents = useMemo(
+    () => (eventsCalendar && feedIsEvents ? eventsOnView(filteredData as Pulse[], { signedIn: !!lightseed, showPast: true, nowMs: 0 }) : []),
+    [eventsCalendar, feedIsEvents, filteredData, lightseed],
+  );
 
   if (tab === 'dashboard') {
     return (
@@ -109,6 +129,7 @@ export const MainContent: React.FC<{
           isDark={isDark}
           events={events.orderedDashboard}
           onViewEvent={(p: Pulse) => { void onViewPulseOrAlignment(p); }}
+          onOpenEventsCalendar={() => { setEventsView('calendar'); setTab('events'); }}
           offerings={heroOfferings}
           onViewOffering={(p: Pulse) => { void onViewPulseOrAlignment(p); }}
           onViewCommunity={setSelectedCommunity}
@@ -211,6 +232,7 @@ export const MainContent: React.FC<{
     );
   }
 
+  const toggleEventsView = () => setEventsView(v => (v === 'calendar' ? 'list' : 'calendar'));
   // Search box reused inside the Visions/Events/Pulses headers (under the title).
   const searchBox = <SearchBox value={search.term} onChange={search.setTerm} suggestions={search.suggestions} />;
 
@@ -341,8 +363,21 @@ export const MainContent: React.FC<{
           searchBox={
             <div className="flex w-full items-center gap-2">
               <div className="min-w-0 flex-1">{searchBox}</div>
+              {/* The calendar's door, beside the search (ring 2026-12-09): the same events on
+                  the days of a month. */}
+              <button
+                onClick={toggleEventsView}
+                title={t('calendar')} aria-label={t('calendar')} aria-pressed={eventsCalendar}
+                className={`flex shrink-0 items-center justify-center rounded-xl border px-2.5 py-2 shadow-sm transition-colors ${eventsCalendar
+                  ? 'border-emerald-600 bg-emerald-600 text-white'
+                  : 'border-emerald-100 bg-white/80 text-slate-500 hover:text-slate-700 dark:border-emerald-900 dark:bg-slate-900/80'}`}
+              >
+                <Icons.Calendar />
+              </button>
               {/* Past events rest behind this toggle; the clock snapshot refreshes
-                  on each touch so "today" stays honest in a long-lived session. */}
+                  on each touch so "today" stays honest in a long-lived session. In the
+                  calendar the month chooses, so the switch rests. */}
+              {!eventsCalendar && (
               <button
                 onClick={events.togglePast}
                 title={t('past_events_hint')}
@@ -352,20 +387,41 @@ export const MainContent: React.FC<{
               >
                 {t('past_events')}
               </button>
+              )}
             </div>
           }
-          // On phones the search (and the Past switch inside it) folds behind the magnifier;
-          // the switch keeps a seat beside it as a small clock-turned-back chip (ring 2026-09-27).
+          // On phones the search (and the switches inside it) folds behind the magnifier; the
+          // calendar and the Past switch keep seats beside it as small chips (ring 2026-09-27).
           besideSearch={(chip) => (
-            <button
-              onClick={events.togglePast}
-              title={t('past_events_hint')} aria-label={t('past_events')} aria-pressed={events.showPast}
-              className={`flex shrink-0 items-center justify-center rounded-full p-2 backdrop-blur-sm transition-colors ${events.showPast ? 'bg-white text-emerald-700 hover:bg-white' : chip.className}`}
-              style={events.showPast ? undefined : chip.style}
-            >
-              <Icons.History />
-            </button>
+            <span className="flex items-center gap-2">
+              <button
+                onClick={toggleEventsView}
+                title={t('calendar')} aria-label={t('calendar')} aria-pressed={eventsCalendar}
+                className={`flex shrink-0 items-center justify-center rounded-full p-2 backdrop-blur-sm transition-colors ${eventsCalendar ? 'bg-white text-emerald-700 hover:bg-white' : chip.className}`}
+                style={eventsCalendar ? undefined : chip.style}
+              >
+                <Icons.Calendar />
+              </button>
+              {!eventsCalendar && (
+              <button
+                onClick={events.togglePast}
+                title={t('past_events_hint')} aria-label={t('past_events')} aria-pressed={events.showPast}
+                className={`flex shrink-0 items-center justify-center rounded-full p-2 backdrop-blur-sm transition-colors ${events.showPast ? 'bg-white text-emerald-700 hover:bg-white' : chip.className}`}
+                style={events.showPast ? undefined : chip.style}
+              >
+                <Icons.History />
+              </button>
+              )}
+            </span>
           )}
+          calendar={eventsCalendar ? (
+            <EventsCalendar
+              events={calendarEvents}
+              onOpen={(p: Pulse) => { void onViewPulseOrAlignment(p); }}
+              wholeness={feedIsEvents ? eventsFeed.wholeness : 'gathering'}
+              onRetry={eventsFeed.retry}
+            />
+          ) : undefined}
           action={lightseed && (
             <button onClick={() => doors.setShowEventModal(true)} className={`btn-theme text-white px-4 py-1.5 rounded-full text-sm font-bold transition-all flex items-center gap-2 active:scale-95 whitespace-nowrap ${CTA_GLOW}`}>
               <Icons.Plus /> <span>{t('create_event')}</span>

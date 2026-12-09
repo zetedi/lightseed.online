@@ -1835,6 +1835,17 @@ const ar = {
   charter_attest_none: "لا مجتمع مشهود له بعد.",
   err_charter_attest: "تعذّر إعطاء الشهادة.", err_charter_withdraw: "تعذّر سحب الشهادة.",
   err_charter_papers: "تعذّرت قراءة الميثاق الآن. حاول بعد لحظة.",
+  calendar_open: "افتح التقويم",
+  calendar_day_empty: "لا لقاء في هذا اليوم.",
+  calendar_no_date: "بلا تاريخ بعد",
+  calendar_events_n: "{n} فعالية",
+  calendar_gathering: "ما زلنا نجمع بقية الفعاليات…",
+  calendar_stalled: "تعذّر تحميل كل الفعاليات. قد ينقص التقويم بعضها.",
+  calendar_retry: "حاول مجددًا",
+  occupied: "مشغول",
+  beds_calendar_note: "كل يوم يُظهر الليلة التي تبدأ فيه: الأسرّة المشغولة / كل الأسرّة. يوم المغادرة متاح.",
+  beds_calendar_day: "{occupied} من {all} سريرًا مشغول",
+  beds_calendar_unread: "تعذّرت قراءة {n} سرير لهذه الليلة، ولم تُحسب في أيٍّ من القائمتين:",
 } satisfies Partial<Dictionary>;
 
 export default ar;

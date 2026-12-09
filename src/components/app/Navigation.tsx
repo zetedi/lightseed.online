@@ -6,7 +6,7 @@ import { useSession } from '../../contexts/SessionContext';
 import { Icons } from '../ui/Icons';
 import { Modal, modalButton } from '../ui/Modal';
 import Logo from '../ui/Logo';
-import { tabTone, tabFg } from '../../utils/tabTheme';
+import { tabTone, tabFg, tabHover } from '../../utils/tabTheme';
 import { crownName, type CrownRole } from '../../domain/dataAuthority';
 
 
@@ -100,7 +100,10 @@ const NavTab = ({ tab, activeTab, theme, navIsDark, setTab, t, getTabStyle, getT
             // Always paint the active pill with the shared tabTone and tabFg, so the pill and
             // the list page's header band underneath are literally the same pigment and voice
             // (the solar gold carries dark text; every other destination carries white).
-            style={activeTab === tab ? { backgroundColor: tabTone(tab, theme), color: tabFg(tab) } : undefined}
+            // An idle pill carries its own hover: a whisper of the same pigment (tabHover).
+            style={activeTab === tab
+                ? { backgroundColor: tabTone(tab, theme), color: tabFg(tab) }
+                : { '--tab-hover': tabHover(tab, navIsDark) } as React.CSSProperties}
         >
             <span>{getTabLabel(tab)}</span>
             {count > 0 && (
@@ -172,21 +175,25 @@ interface MobileNavTileProps {
 // ONE TILE GRAMMAR (Zoltán, 2026-07-22): every menu destination is the same size, an emerald
 // border around the HEADER's own colour (so the tiles and the bar read as one surface); the
 // active page fills with its tab colour. Icons speak only on phones; the tablet reads clean text.
-const MobileNavTile = ({ tab, label, activeTab, navBorder, navBackground, navText, tabIcons, setTab, setIsMenuOpen, getTabCount, getTabLabel, getActiveTabColor }: MobileNavTileProps) => {
+// The words are sized to be read at arm's length (2026-12-09: 8px was a caption, not a label),
+// and an idle tile under the pointer wears a whisper of its own pigment (tabHover), not a grey.
+const MobileNavTile = ({ tab, label, activeTab, navIsDark = false, navBorder, navBackground, navText, tabIcons, setTab, setIsMenuOpen, getTabCount, getTabLabel, getActiveTabColor }: MobileNavTileProps) => {
     const active = activeTab === tab;
     const count = getTabCount(tab);
     return (
         <button
             onClick={() => { setTab(tab); setIsMenuOpen(false); }}
-            className={`relative flex min-h-[50px] flex-col items-center justify-center gap-1 rounded-xl border px-0.5 py-2 text-center transition-all ${
-                active ? 'border-transparent shadow-lg' : 'border-emerald-200 hover:brightness-95 dark:border-emerald-900'
+            className={`relative flex min-h-[60px] flex-col items-center justify-center gap-1.5 rounded-xl border px-0.5 py-2 text-center transition-all ${
+                active ? 'border-transparent shadow-lg' : 'border-emerald-200 bg-[var(--tile-bg)] hover:bg-[var(--tab-hover)] dark:border-emerald-900'
             }`}
-            style={active ? { backgroundColor: getActiveTabColor(tab) || navBorder, color: tabFg(tab) } : { backgroundColor: navBackground, color: navText }}
+            style={active
+                ? { backgroundColor: getActiveTabColor(tab) || navBorder, color: tabFg(tab) }
+                : { '--tile-bg': navBackground, '--tab-hover': tabHover(tab, navIsDark), color: navText } as React.CSSProperties}
         >
-            <span className="opacity-90 [&>svg]:h-4 [&>svg]:w-4 sm:hidden">{tabIcons[tab]}</span>
-            <span className="text-[8px] font-bold uppercase leading-none tracking-tight sm:text-[11px]">{label ?? getTabLabel(tab)}</span>
+            <span className="opacity-90 [&>svg]:h-5 [&>svg]:w-5 sm:hidden">{tabIcons[tab]}</span>
+            <span className="text-[11px] font-bold uppercase leading-none tracking-tight sm:text-sm">{label ?? getTabLabel(tab)}</span>
             {count > 0 && (
-                <span className="absolute right-0.5 top-0.5 flex h-3.5 min-w-[14px] items-center justify-center rounded-full bg-red-500 px-0.5 text-[8px] font-black text-white">{count}</span>
+                <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-0.5 text-[10px] font-black text-white">{count}</span>
             )}
         </button>
     );
@@ -261,8 +268,8 @@ export const Navigation = ({
             return 'shadow-lg shadow-black/20 font-bold tracking-wide';
         }
         return navIsDark
-            ? 'text-slate-300 hover:text-white hover:bg-white/10 font-medium'
-            : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100 font-medium dark:text-slate-300';
+            ? 'text-slate-300 hover:text-white hover:bg-[var(--tab-hover)] font-medium'
+            : 'text-slate-600 hover:text-slate-950 hover:bg-[var(--tab-hover)] font-medium dark:text-slate-300';
     }
 
     // The mobile tile's active colour comes from the same single source as the desktop pill
@@ -557,7 +564,7 @@ export const Navigation = ({
                         {lightseed && reachNotificationsCount > 0 && (
                             <button
                                 onClick={() => { if (onlyInvitations) onOpenInvitations!(); else onOpenReachInbox?.(); setIsMenuOpen(false); }}
-                                className="mb-1.5 flex w-full items-center justify-center gap-2 rounded-xl border border-red-300 bg-red-50 py-2 text-xs font-bold text-red-600 dark:bg-red-950/40 dark:text-red-300"
+                                className="mb-1.5 flex w-full items-center justify-center gap-2 rounded-xl border border-red-300 bg-red-50 py-2 text-sm font-bold text-red-600 dark:bg-red-950/40 dark:text-red-300"
                             >
                                 <span className="[&>svg]:h-4 [&>svg]:w-4"><Icons.Mail /></span>
                                 <span>{t('nav_new_reaches').replace('{n}', String(reachNotificationsCount))}</span>
@@ -569,19 +576,21 @@ export const Navigation = ({
                         <div className={`grid gap-2 ${lightseed ? 'grid-cols-2' : 'grid-cols-1'}`}>
                             <button
                                 onClick={() => { setTab('about'); setIsMenuOpen(false); }}
-                                className={`flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold transition-all ${
+                                className={`flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-base font-bold transition-all ${
                                     activeTab === 'about'
                                         ? 'border-transparent text-white shadow-lg'
-                                        : 'border-emerald-200 bg-white/95 text-slate-700 hover:bg-white dark:border-emerald-900 dark:bg-slate-900/95 dark:text-slate-200'
+                                        : 'border-emerald-200 bg-white/95 text-slate-700 hover:bg-[var(--tab-hover)] dark:border-emerald-900 dark:bg-slate-900/95 dark:text-slate-200'
                                 }`}
-                                style={activeTab === 'about' ? { backgroundColor: getActiveTabColor('about') || navBorder } : undefined}
+                                style={activeTab === 'about'
+                                    ? { backgroundColor: getActiveTabColor('about') || navBorder }
+                                    : { '--tab-hover': tabHover('about', isNightMode) } as React.CSSProperties}
                             >
                                 <span className="[&>svg]:h-[18px] [&>svg]:w-[18px] sm:hidden"><Icons.Info /></span>
                                 <span>{getTabLabel('about')}</span>
                             </button>
 
                             {lightseed && (
-                                <button onClick={() => { onProfile(); setIsMenuOpen(false); }} className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white/95 px-3 py-2.5 text-sm font-bold text-slate-700 transition-all hover:bg-white dark:bg-slate-900/95 dark:text-slate-200 dark:border-emerald-900">
+                                <button onClick={() => { onProfile(); setIsMenuOpen(false); }} className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-white/95 px-3 py-2.5 text-base font-bold text-slate-700 transition-all hover:bg-white dark:bg-slate-900/95 dark:text-slate-200 dark:border-emerald-900">
                                     <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-emerald-200 bg-white dark:bg-slate-900 dark:border-emerald-900">
                                         {activeTreeImage
                                             ? <Picture size={480} src={activeTreeImage} className="h-full w-full object-cover" alt="" referrerPolicy="no-referrer" />

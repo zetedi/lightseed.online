@@ -8,9 +8,11 @@ import { ScrollChevrons } from '../ui/ScrollChevrons';
 // arrows can overhang the banner's border; the inner banner keeps overflow-hidden for its
 // rounded corners. The header-colour fill is the appearance setting, framed by only the amber
 // border.
-export const HeroBanner = ({ title, sub, surface, children }: {
+export const HeroBanner = ({ title, sub, beside, surface, children }: {
     title: string;
     sub?: string;
+    // A small door beside the title (the events' calendar, ring 2026-12-09), in the title's ink.
+    beside?: React.ReactNode;
     // The header's actual surface (domain/themeSurface headerSurface): light where the header is
     // light, themed where a community themes it.
     surface: { background: string; text: string; muted: string };
@@ -33,6 +35,7 @@ export const HeroBanner = ({ title, sub, surface, children }: {
                 <div className="relative z-10 flex h-full flex-col px-4 py-3">
                     <div className="mb-2 flex items-baseline gap-2">
                         <span className="text-sm sm:text-lg font-bold uppercase tracking-widest" style={{ color: surface.text }}>{title}</span>
+                        {beside && <span className="shrink-0 self-center" style={{ color: surface.text }}>{beside}</span>}
                         {sub && <span className="truncate text-[11px]" style={{ color: surface.muted }}>{sub}</span>}
                     </div>
                     {/* A half-seen card at a scrollable edge dissolves into the fill rather than

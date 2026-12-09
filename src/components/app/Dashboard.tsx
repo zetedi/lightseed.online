@@ -33,6 +33,8 @@ export interface DashboardProps {
     hostCommunity?: Community | null;
     events?: Pulse[];
     onViewEvent?: (event: Pulse) => void;
+    // The small door beside the events banner's title: the place's gatherings as a calendar.
+    onOpenEventsCalendar?: () => void;
     // The offerings standing at this place (hooks/useHeroOfferings), and the door to one.
     offerings?: Pulse[];
     onViewOffering?: (offering: Pulse) => void;
@@ -48,7 +50,7 @@ export interface DashboardProps {
 
 
 
-export const Dashboard = ({ stats, hostCommunity, events, onViewEvent, offerings, onViewOffering, onViewCommunity, onSetTab, onPlant, onLogin, theme, isDark = false }: DashboardProps) => {
+export const Dashboard = ({ stats, hostCommunity, events, onViewEvent, onOpenEventsCalendar, offerings, onViewOffering, onViewCommunity, onSetTab, onPlant, onLogin, theme, isDark = false }: DashboardProps) => {
     // Themed domains colour the planting CTAs from Appearance (hub default stays emerald).
     const ctaPrimary = theme?.primary || '#059669';
     // The events banner wears the HEADER's actual surface — light where the header is
@@ -174,7 +176,13 @@ export const Dashboard = ({ stats, hostCommunity, events, onViewEvent, offerings
             {(showEvents || showOfferings) && (
             <div className={showEvents && showOfferings ? 'grid grid-cols-1 gap-3 sm:gap-6 lg:grid-cols-2 lg:gap-10 [&>*]:min-w-0' : undefined}>
             {showEvents && (
-                <HeroBanner title={t('events')} sub={t('events_sub')} surface={banner}>
+                <HeroBanner title={t('events')} sub={t('events_sub')} surface={banner}
+                    beside={onOpenEventsCalendar && (
+                        <button type="button" onClick={onOpenEventsCalendar} title={t('calendar_open')} aria-label={t('calendar_open')}
+                            className="flex items-center justify-center rounded-full p-1 opacity-70 transition-opacity hover:opacity-100 [&>svg]:h-4 [&>svg]:w-4 sm:[&>svg]:h-5 sm:[&>svg]:w-5">
+                            <Icons.Calendar />
+                        </button>
+                    )}>
                     {events.map(ev => (
                         <EventCard
                             key={ev.id}

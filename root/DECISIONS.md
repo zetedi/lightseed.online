@@ -7509,3 +7509,62 @@ A node: the API of this commit; no migration.
 
 Verified on 2026-12-08: `npm run check`, `npm run test:seed`, `npm run test:living` (both
 soils), the functions build.
+
+### 2026-12-09 — The days of a place
+
+Zoltán asked for a calendar view of a community: a small icon beside the title of the home's
+events banner and beside the search of the events and the beds; and, in the beds' calendar, for
+each day a list of the beds available and occupied and a number like 1/12 — one occupied. In
+the same breath: the mobile menu's words a little larger, and the pointer's hover in the menu
+in the colour the item wears when active, as light as the grey was.
+
+- THE LAW (`src/domain/placeCalendar.ts`). A gathering stands on every local day it touches,
+  first to last (`eventDays`, over `domain/eventSpan`); `eventsByDay` lays a list on its days in
+  the order the gatherings begin; `undatedOf` returns apart what has no readable date — a copy
+  is born without one since yesterday's ring, and a calendar that dropped it would lose it. A
+  day of the beds' calendar is the NIGHT that begins on it: `bedsOnNight` sorts the beds into
+  occupied, free and unread by each bed's public occupancy, [arrival, departure) — the single
+  bed's own reading (`domain/calendar` `isNightBooked`).
+- NOTHING NEW IS READ. The events are the events tab's own feed; the beds are the beds page's
+  own list (so each search narrows its calendar); a bed's nights are `readBedOccupancy`, dates
+  alone and no guest, public on both soils — one read per listed bed when the calendar opens
+  (`hooks/useBedsOccupancy`). No rule, no migration, no command, no new `@backend` name.
+- THE FEED IS READ TO ITS END (`src/domain/wholeFeed.ts`, `hooks/useWholeFeed`). The events
+  feed arrives 24 at a time as the reader scrolls; a month drawn from the first page would show
+  empty days that are not empty. While the calendar is open the next page is asked for as each
+  lands, never twice from one bookmark; the calendar says "still gathering" until the door has
+  no more, and "not every event could be loaded" with a retry when a page did not arrive.
+  `useForestFeed` now says which tab its pages were read for (`feedTab`): for one render after
+  a tab change it still holds the tab before's bookmark, and the calendar must not ask from it.
+- THE FACES. `components/ui/MonthCalendar` is the frame both share; `event/EventsCalendar`
+  shows a day's count on a phone and its first two names from a tablet up, the chosen day's
+  gatherings beneath, and "No date yet" apart; `beds/BedsCalendar` shows occupied/all on each
+  day and, for the chosen day, the beds available and the beds occupied, each a door to the
+  bed. In a calendar the Past switch and the density switch rest: the month chooses.
+- THE MENU (`utils/tabTheme` `tabHover`). An idle pill or tile under the pointer wears its own
+  destination's pigment — on a light bar the list box's tint (as pale as the slate-100 it
+  replaces), on a dark bar the tone lifted and laid on thinly (as the white/10 was). The mobile
+  tiles' words go from 8px to 11px (11px to 14px on a tablet), their icons from 16px to 20px.
+
+Plain contract. Guaranteed: a gathering stands on each day it touches and on no other, at most
+366 days of it; an undated gathering is listed apart; a bed counts occupied exactly on the
+nights an accepted stay holds, the departure day free; a bed whose occupancy was not read is in
+neither list and not in the total, and is named beneath. Enforced by
+`tests/placeCalendar.test.ts`, `tests/wholeFeed.test.ts` and `tests/tabTheme.test.ts`.
+Not guaranteed: that the number's total is every bed of the community — it is the beds this
+reader may see on the beds page (housed beds of the visible Light Houses; loose beds have no
+fetcher yet); a requested, unanswered stay reads free; a date is read in the reader's zone,
+not the gathering's; a place with very many events is read whole, with no ceiling; the
+calendar is not yet on a community's own profile tab.
+
+Not seen running: the icon on the home's banner (the banner shows only to a signed-in reader,
+and the local page reads production, where no write walk and no borrowed session belong); the
+feed read page after page (its law is tested; its hook was read, not driven). Seen in a
+browser with sample data: both calendars at 360px, 390px, 820px and desktop width; the events
+and beds bands' new icons on the real local page; the menu's words and hover, English and
+Arabic.
+
+Carrying it. The shell only — on the origin a hosting release; a node carries it with its next
+build. No rule, function or migration.
+
+Verified on 2026-12-09: `npm run check`.

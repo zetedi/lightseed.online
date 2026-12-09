@@ -1833,6 +1833,17 @@ const zh = {
   charter_attest_none: "尚无社区获得证明。",
   err_charter_attest: "无法给出证明。", err_charter_withdraw: "无法撤回证明。",
   err_charter_papers: "此刻无法读取宪章。请稍后再试。",
+  calendar_open: "打开日历",
+  calendar_day_empty: "这一天没有聚会。",
+  calendar_no_date: "尚无日期",
+  calendar_events_n: "{n} 场活动",
+  calendar_gathering: "仍在汇集其余的活动…",
+  calendar_stalled: "未能载入全部活动。日历可能缺少一些。",
+  calendar_retry: "再试一次",
+  occupied: "已占用",
+  beds_calendar_note: "每一天显示从当天开始的那一夜：已占用床位 / 全部床位。离开当天为空闲。",
+  beds_calendar_day: "{all} 张床中 {occupied} 张已占用",
+  beds_calendar_unread: "这一夜有 {n} 张床无法读取，未计入任何一列：",
 } satisfies Partial<Dictionary>;
 
 export default zh;

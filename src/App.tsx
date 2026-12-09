@@ -740,7 +740,7 @@ const AppContent = () => {
                         beings={beings} doors={doors} host={host} config={config}
                         theme={effectiveTheme} isDark={effectiveIsDark}
                         stats={stats}
-                        feed={{ data, loadContent, loadingMore, forestSentinelRef: feed.forestSentinelRef }}
+                        feed={{ data, loadContent, loadingMore, hasMore: feed.hasMore, cursor: feed.cursor, feedTab: feed.feedTab, forestSentinelRef: feed.forestSentinelRef }}
                         filteredData={filteredData}
                         filters={filters}
                         resonance={resonance}

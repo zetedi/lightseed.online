@@ -1869,6 +1869,18 @@ const en = {
   charter_attest_none: "No community is attested yet.",
   err_charter_attest: "The attestation could not be made.", err_charter_withdraw: "The attestation could not be withdrawn.",
   err_charter_papers: "The charter could not be read just now. Try again in a moment.",
+  // The calendar of a place (ring 2026-12-09): the events and the beds on the days of a month.
+  calendar_open: "Open the calendar",
+  calendar_day_empty: "Nothing gathers on this day.",
+  calendar_no_date: "No date yet",
+  calendar_events_n: "{n} event(s)",
+  calendar_gathering: "Still gathering the rest of the events…",
+  calendar_stalled: "Not every event could be loaded. The calendar may be missing some.",
+  calendar_retry: "Try again",
+  occupied: "Occupied",
+  beds_calendar_note: "Each day shows the night that begins on it: beds occupied / all beds. A departure day is free.",
+  beds_calendar_day: "{occupied} of {all} beds occupied",
+  beds_calendar_unread: "{n} bed(s) could not be read for this night, and are counted in neither list:",
 };
 
 export type Dictionary = typeof en;

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { tabTone, tabTint, tabFg, SPECTRUM, SPECTRUM_DEEP } from '../src/utils/tabTheme';
+import { tabTone, tabTint, tabFg, tabHover, SPECTRUM, SPECTRUM_DEEP } from '../src/utils/tabTheme';
 
 // The spectral grammar (prototype 2026-07-25): the seven destinations ascend root to crown in
 // deep mineral tones, stable across nodes so the menu is learned orientation. Sub-destinations
@@ -53,5 +53,48 @@ describe('tabTint — the quiet version of the same hue', () => {
 
   it('passes through malformed input untouched', () => {
     expect(tabTint('teal')).toBe('teal');
+  });
+});
+
+// THE HOVER OF A DESTINATION (2026-12-09): the pointer's rest wears the destination's own hue,
+// at a grey's intensity — never a grey that belongs to no destination.
+describe('tabHover: a whisper of the pigment the pill will fill with', () => {
+  const channels = (css: string): number[] => {
+    const hex = /^#([0-9a-f]{6})$/i.exec(css);
+    if (hex) { const n = parseInt(hex[1], 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+    return /^rgba\((\d+), (\d+), (\d+), /.exec(css)!.slice(1, 4).map(Number);
+  };
+  const dominant = (rgb: number[]) => rgb.indexOf(Math.max(...rgb));
+  const tabs = ['forest', 'visions', 'events', 'offerings', 'collab', 'communities', 'about'];
+
+  it('on a light bar it is the list box\'s own tint: pale, and never grey', () => {
+    for (const tab of tabs) {
+      const hover = tabHover(tab);
+      expect(hover).toBe(tabTint(tabTone(tab)));
+      const rgb = channels(hover);
+      expect(Math.min(...rgb)).toBeGreaterThanOrEqual(200);            // as pale as the grey it replaces
+      expect(Math.max(...rgb) - Math.min(...rgb)).toBeGreaterThan(6);  // but a hue, not a grey
+    }
+  });
+
+  it('keeps the destination\'s hue on both bars', () => {
+    for (const tab of tabs) {
+      const tone = channels(tabTone(tab));
+      expect(dominant(channels(tabHover(tab)))).toBe(dominant(tone));
+      expect(dominant(channels(tabHover(tab, true)))).toBe(dominant(tone));
+    }
+  });
+
+  it('on a dark bar it is laid on thinly, lifted so the deep minerals stay visible', () => {
+    for (const tab of tabs) {
+      const hover = tabHover(tab, true);
+      expect(hover).toMatch(/^rgba\(\d+, \d+, \d+, 0\.24\)$/);
+      expect(Math.max(...channels(hover))).toBeGreaterThanOrEqual(140);
+    }
+  });
+
+  it('every destination has its own hover', () => {
+    expect(new Set(tabs.map(tab => tabHover(tab))).size).toBe(tabs.length);
+    expect(new Set(tabs.map(tab => tabHover(tab, true))).size).toBe(tabs.length);
   });
 });
