@@ -78,7 +78,7 @@ describe('the node names these refusals by the origin\'s keys', () => {
     .map(m => ({ code: m[1], status: Number(m[2]), word: m[3], param: m[4] as string | undefined }));
   const dictionary = en as unknown as Record<string, string>;
   // The migrations that restate the refusals (each `create or replace`s whole functions).
-  const migrations = ['075_refusal_words.sql', '076_origin_words.sql'].map(name => read(`seed/schema/${name}`)).join('\n');
+  const migrations = ['075_refusal_words.sql', '076_origin_words.sql', '077_stay_units.sql'].map(name => read(`seed/schema/${name}`)).join('\n');
   const raised = [...migrations.matchAll(/raise exception '([a-z_]+)' using errcode='(LS\d{3})'(, detail=)?/g)]
     .map(m => ({ word: m[1], code: m[2], detail: !!m[3] }));
   // A word of the shared law that is NOT a dictionary key: the shell turns it into its sentence

@@ -520,7 +520,9 @@ the five Firestore actions), the row-level SELECT policies call the same `list` 
 array union/remove, increment, dotted keys, set-merge, optimistic `expect`). Writes by an
 anonymous hand are allowed to reach the door; the rules decide. Records that never travel
 (push subscriptions, bed holds) live in the `seed` schema; the stays occupancy mirror is a
-trigger that refuses a double booking. With this one door some two hundred client hands
+trigger that refuses a double booking — since migration 077 over the stay's whole UNIT
+(`seed.stay_unit`: a private room, a double; ring 2026-12-10, `src/domain/bedUnit.ts`).
+With this one door some two hundred client hands
 were ported mechanically and the application's Firebase-free bundle runs against a local
 Compose node. `tests/seedDocs.test.ts` holds the registry to the SQL map and the travel
 plan; `tests/seed/documents.postgres-test.ts` proves the refusals through the API.
@@ -1113,10 +1115,11 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
 
 - The node's refusal words are the origin's wherever the origin already has a word and a ring
   has opened the door, not yet everywhere (rings 2026-12-08, the words and the origin's words).
-  Migrations 075 and 076 and `seed/api/server.mjs` `NAMED_REFUSALS` name seventeen codes as the
-  origin does, four of them with the number their sentence needs (`params.max`, turned into the
-  origin's spoken line by `src/domain/seedRefusal.ts`); `tests/parityAudit.test.ts` holds the
-  table to the dictionary and to the two migrations. Still open, by the audit of that day:
+  Migrations 075, 076 and 077 and `seed/api/server.mjs` `NAMED_REFUSALS` name nineteen codes as
+  the origin does (the two of 2026-12-10 are a stay's: `stay_overlaps`, `stay_unit_changed`),
+  four of them with the number their sentence needs (`params.max`, turned into the origin's
+  spoken line by `src/domain/seedRefusal.ts`); `tests/parityAudit.test.ts` holds the table to
+  the dictionary and to the three migrations. Still open, by the audit of that day:
   doors where the origin has a key and the node another (an alignment's note, a freeze that
   predates its key, recovery, `hand_withdrawn`, the AI gate's `node_ai_validated_only`, which
   the node's hand still translates); refusals for which NEITHER soil has a key (the origin

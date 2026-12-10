@@ -8,6 +8,7 @@ import { startCluster, type Cluster } from './harness';
 import { createApi } from '../../seed/api/server.mjs';
 import { createAuthenticator } from '../../seed/api/auth.mjs';
 import { authFixture } from './auth-fixture.mjs';
+import type { BedMarks } from '../../src/domain/bedUnit';
 
 let cluster: Cluster;
 beforeAll(() => { cluster = startCluster(55441); });
@@ -154,7 +155,7 @@ describe('the document door', () => {
       expect((await t.post({ action: 'update', collection: 'stays', id: 's1', patch: { status: 'accepted' } }, 'bob')).status).toBe(403);
       expect((await t.post({ action: 'update', collection: 'stays', id: 's1', patch: { status: 'accepted', bedId: 'other' } }, 'alice')).status).toBe(403);
       expect((await t.post({ action: 'update', collection: 'stays', id: 's1', patch: { status: 'accepted', updatedAt: { $op: 'serverTime' } } }, 'alice')).status).toBe(200);
-      expect((await t.get('/v1/docs/lifetree_occupancy?parent=bed1')).body.items).toEqual([{ id: 's1', fromDate: '2026-12-01', toDate: '2026-12-03' }]);
+      expect((await t.get('/v1/docs/lifetree_occupancy?parent=bed1')).body.items).toEqual([{ id: 's1', fromDate: '2026-12-01', toDate: '2026-12-03', stayId: 's1' }]);
       expect((await stay('carol', 's4', '2026-12-02', '2026-12-05')).status).toBe(200);
       expect((await t.post({ action: 'update', collection: 'stays', id: 's4', patch: { status: 'accepted' } }, 'alice')).body.error).toBe('stay_overlaps');
       expect((await t.post({ action: 'update', collection: 'stays', id: 's1', patch: { status: 'declined' } }, 'alice')).status).toBe(200);
@@ -168,6 +169,109 @@ describe('the document door', () => {
       expect((await t.post({ action: 'set', collection: 'bed_holds', parent: 'bed1', id: 'bob', data: { holderUid: 'bob', expiresAt: Date.now() + 86_400_000 } }, 'bob')).status).toBe(403);
       expect((await t.get('/v1/docs/bed_holds?parent=bed1', 'carol')).body.items).toHaveLength(1);
       expect((await t.get('/v1/docs/bed_holds?parent=bed1')).body.items).toHaveLength(0);
+    } finally { await t.close(); }
+  });
+
+  // ROOMS AND FURNITURE (ring 2026-12-10, migration 077): a stay is asked of one bed and holds
+  // a unit — closed is atomic. The origin judges with domain/bedUnit in functions/onStayWritten;
+  // the node's seed.stay_unit is held to the same answers below.
+  it('holds a closed unit whole: a private room, a double in a dormitory, freed whole, never given less than it asked', async () => {
+    const t = await serve();
+    try {
+      const plant = (id: string, marks: Json = {}, anchor = 'alice', house = 'h1') =>
+        t.sql(`INSERT INTO lifetrees VALUES ('${id}','${JSON.stringify({ name: id, anchorUid: anchor, treeType: 'BED', visibility: 'node', lightHouseId: house, ...marks })}');`);
+      plant('oak1', { roomId: 'oak', roomName: 'Oak' }); plant('oak2', { roomId: 'oak', roomName: 'Oak' }); plant('oak3', { roomId: 'oak', roomName: 'Oak' });
+      plant('dbl1', { roomId: 'dorm', roomShared: true, pieceId: 'p', pieceKind: 'one' }); plant('dbl2', { roomId: 'dorm', roomShared: true, pieceId: 'p', pieceKind: 'one' });
+      plant('dorm3', { roomId: 'dorm', roomShared: true });
+      const ask = (uid: string, id: string, bedId: string, from: string, to: string, unit?: string) =>
+        t.post({ action: 'create', collection: 'stays', id, data: { uid, bedId, hostUid: 'alice', fromDate: from, toDate: to, status: 'requested', nights: 2, lightHouseId: 'h1', ...(unit ? { unit } : {}) } }, uid);
+      const answer = (id: string, status: string) => t.post({ action: 'update', collection: 'stays', id, patch: { status } }, 'alice');
+      const nights = async (bedId: string) => (await t.get(`/v1/docs/lifetree_occupancy?parent=${bedId}`)).body.items.map((o: Json) => o.id).sort();
+
+      // The marks are the bed's own fields: its keeper sets them through the bed's edit door, no one else.
+      expect((await t.post({ action: 'update', collection: 'lifetrees', id: 'oak1', patch: { roomName: 'The Oak Room' } }, 'alice')).status).toBe(200);
+      expect((await t.post({ action: 'update', collection: 'lifetrees', id: 'oak1', patch: { roomShared: true } }, 'bob')).status).toBe(403);
+      expect((await t.post({ action: 'update', collection: 'lifetrees', id: 'dbl1', patch: { pieceId: '' } }, 'bob')).status).toBe(403);
+      // A stay may name its unit, and only a known one.
+      expect((await ask('bob', 'r1', 'oak2', '2027-01-10', '2027-01-12', 'room')).status).toBe(200);
+      expect((await ask('bob', 'bad', 'oak2', '2027-01-10', '2027-01-12', 'palace')).status).toBe(403);
+      // The private room is held whole, whichever bed was asked.
+      expect((await answer('r1', 'accepted')).status).toBe(200);
+      expect([await nights('oak1'), await nights('oak2'), await nights('oak3')]).toEqual([['r1'], ['r1'], ['r1']]);
+      // Another party cannot take a bed of it for those nights, by any bed.
+      expect((await ask('carol', 'r2', 'oak3', '2027-01-11', '2027-01-13', 'room')).status).toBe(200);
+      expect((await answer('r2', 'accepted')).body.error).toBe('stay_overlaps');
+      // The unit is frozen with the rest of the stay.
+      expect((await ask('carol', 'r3', 'oak1', '2027-02-01', '2027-02-03')).status).toBe(200);
+      expect((await t.post({ action: 'update', collection: 'stays', id: 'r3', patch: { status: 'accepted', unit: 'room' } }, 'alice')).status).toBe(403);
+      // A bed alone asked of a closed room (a guest who saw less than the place is) is given
+      // more, never less: the stay stands and holds the whole room.
+      expect((await answer('r3', 'accepted')).status).toBe(200);
+      expect([await nights('oak1'), await nights('oak2'), await nights('oak3')]).toEqual([['r1', 'r3'], ['r1', 'r3'], ['r1', 'r3']]);
+      expect((await answer('r3', 'declined')).status).toBe(200);
+      // Freed whole: the guest withdraws and every bed is free again.
+      expect((await t.post({ action: 'delete', collection: 'stays', id: 'r1' }, 'bob')).status).toBe(200);
+      expect([await nights('oak1'), await nights('oak2'), await nights('oak3')]).toEqual([[], [], []]);
+      expect((await answer('r2', 'accepted')).status).toBe(200);
+      expect((await answer('r2', 'declined')).status).toBe(200);
+      expect(await nights('oak2')).toEqual([]);
+
+      // A double in a dormitory: both sides go together, the single beside it stays its own.
+      expect((await ask('bob', 'd1', 'dbl1', '2027-01-10', '2027-01-12', 'piece')).status).toBe(200);
+      expect((await answer('d1', 'accepted')).status).toBe(200);
+      expect([await nights('dbl1'), await nights('dbl2'), await nights('dorm3')]).toEqual([['d1'], ['d1'], []]);
+      expect((await ask('carol', 'd2', 'dorm3', '2027-01-10', '2027-01-12')).status).toBe(200);
+      expect((await answer('d2', 'accepted')).status).toBe(200);
+      expect(await nights('dorm3')).toEqual(['d2']);
+      // A stay is never given less than it asked: the double is opened to another party while
+      // a request for the whole piece waits — refused, the guest asks again.
+      expect((await ask('carol', 'd3', 'dbl2', '2027-03-01', '2027-03-03', 'piece')).status).toBe(200);
+      t.sql(`UPDATE lifetrees SET doc=doc||'{"pieceShared":true}' WHERE id IN ('dbl1','dbl2');`);
+      expect((await answer('d3', 'accepted')).body.error).toBe('stay_unit_changed');
+      // The keeper closes the dormitory while a bed-alone request waits: given more, it stands,
+      // and holds the whole room.
+      expect((await ask('carol', 'd4', 'dorm3', '2027-04-01', '2027-04-03')).status).toBe(200);
+      t.sql(`UPDATE lifetrees SET doc=doc||'{"roomShared":false}' WHERE id IN ('dbl1','dbl2','dorm3');`);
+      expect((await answer('d4', 'accepted')).status).toBe(200);
+      // …and what was accepted before keeps exactly the nights it held.
+      expect([await nights('dbl1'), await nights('dbl2'), await nights('dorm3')]).toEqual([['d1', 'd4'], ['d1', 'd4'], ['d2', 'd4']]);
+
+      // Accepted at the same moment, asked of different beds of one room: exactly one stands,
+      // the other is told the nights are taken (neither waits on the other's bed forever).
+      for (let round = 0; round < 6; round++) {
+        const from = `2027-0${round + 5}-01`, to = `2027-0${round + 5}-03`;
+        expect((await ask('bob', `c${round}a`, 'oak1', from, to, 'room')).status).toBe(200);
+        expect((await ask('carol', `c${round}b`, 'oak3', from, to, 'room')).status).toBe(200);
+        const both = await Promise.all([answer(`c${round}a`, 'accepted'), answer(`c${round}b`, 'accepted')]);
+        expect(both.map(r => r.status).sort()).toEqual([200, 409]);
+        expect(both.find(r => r.status === 409)?.body.error).toBe('stay_overlaps');
+      }
+    } finally { await t.close(); }
+  });
+
+  it('seed.stay_unit answers as domain/bedUnit unitOf does, bed for bed', async () => {
+    const t = await serve();
+    try {
+      const { unitOf } = await import('../../src/domain/bedUnit');
+      const beds: Json[] = [
+        { id: 'plain' },
+        { id: 'oak1', roomId: 'oak' }, { id: 'oak2', roomId: 'oak', roomShared: true }, { id: 'oak-theirs', roomId: 'oak', anchorUid: 'bob' },
+        { id: 'dorm1', roomId: 'dorm', roomShared: true }, { id: 'dorm2', roomId: 'dorm', roomShared: true, pieceId: 'p1' }, { id: 'dorm3', roomId: 'dorm', roomShared: true, pieceId: 'p1' },
+        { id: 'open1', roomId: 'open', roomShared: true, pieceId: 'p2', pieceShared: true }, { id: 'open2', roomId: 'open', roomShared: true, pieceId: 'p2', pieceShared: true },
+        { id: 'split1', roomId: 'a', roomShared: true, pieceId: 'p3' }, { id: 'split2', roomId: 'b', roomShared: true, pieceId: 'p3' },
+        { id: 'lonely', pieceId: 'p4' }, { id: 'said', roomId: 'said', roomShared: 'true' },
+        { id: 'far', roomId: 'oak', lightHouseId: 'h2' },
+        { id: 'loose1', lightHouseId: '', roomId: 'oak', pieceId: 'p5', latitude: 1, longitude: 2 }, { id: 'loose2', lightHouseId: '', roomId: 'elsewhere', pieceId: 'p5', latitude: 1, longitude: 2 },
+        { id: 'orphan1', roomId: 'none', anchorUid: '' }, { id: 'orphan2', roomId: 'none', anchorUid: '' },
+        { id: 'Zed', roomId: 'case' }, { id: 'abe', roomId: 'case' },
+      ].map(b => ({ treeType: 'BED', anchorUid: 'alice', lightHouseId: 'h1', visibility: 'node', ...b }));
+      const tree = { id: 'tree', treeType: 'LIFETREE', anchorUid: 'alice', lightHouseId: 'h1', roomId: 'oak', visibility: 'node' };
+      for (const b of [...beds, tree]) { const { id, ...doc } = b; t.sql(`INSERT INTO lifetrees VALUES ('${id}','${JSON.stringify(doc)}');`); }
+      for (const b of beds) {
+        const law = unitOf(b as BedMarks, [...beds, tree] as BedMarks[]);
+        const soil = t.sql(`SELECT kind||'|'||array_to_string(bed_ids,',') FROM seed.stay_unit('${b.id}');`);
+        expect(soil, b.id).toBe(`${law.kind}|${law.beds.map(x => x.id).join(',')}`);
+      }
     } finally { await t.close(); }
   });
 

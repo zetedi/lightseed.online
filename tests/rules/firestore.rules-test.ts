@@ -1889,6 +1889,21 @@ describe("beds — housed by a keeper or loose at a place; a bed never forges in
     await assertSucceeds(updateDoc(doc(db(BOB), 'lifetrees', 'treeB'), { treeType: 'GUARDED', isNature: true })); // convert still breathes
   });
 
+  // ROOMS AND FURNITURE (ring 2026-12-10, domain/bedUnit): a room and a piece of furniture are
+  // marks on the bed, so they are set through the bed's own edit door — its carer's hand.
+  it("a bed's room and furniture are its keeper's to mark — at birth and after — and no stranger's", async () => {
+    const room = { roomId: 'r-oak', roomName: 'Oak', roomShared: false };
+    await assertSucceeds(setDoc(doc(db(ALICE), 'lifetrees', 'bedRoom'), bed(room)));          // born in a room
+    await env.withSecurityRulesDisabled(async (ctx) =>
+      setDoc(doc(ctx.firestore(), 'lifetrees', 'bed1'), bed()));
+    await assertSucceeds(updateDoc(doc(db(ALICE), 'lifetrees', 'bed1'), room));
+    await assertSucceeds(updateDoc(doc(db(ALICE), 'lifetrees', 'bed1'), { roomShared: true }));  // opened to others
+    await assertSucceeds(updateDoc(doc(db(ALICE), 'lifetrees', 'bed1'), { pieceId: 'p1', pieceKind: 'one', pieceShared: false }));
+    await assertSucceeds(updateDoc(doc(db(ALICE), 'lifetrees', 'bed1'), { roomId: '', roomName: '', roomShared: false })); // out of the room
+    await assertFails(updateDoc(doc(db(BOB), 'lifetrees', 'bed1'), { roomShared: true }));      // a guest opens no room
+    await assertFails(updateDoc(doc(db(BOB), 'lifetrees', 'bed1'), { pieceId: '' }));           // and parts no double
+  });
+
   it("containment is soft: a bed may go loose or come home, but never into a house its writer doesn't keep", async () => {
     await env.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'lifetrees', 'bed1'), bed({ latitude: 6.03, longitude: 81.33 }));
@@ -1975,6 +1990,16 @@ describe('stays — a request to sleep in a BED; hostUid is the bed keeper, froz
     await assertSucceeds(updateDoc(doc(db(ALICE), 'stays', 's1'), { status: 'accepted' }));     // keeper can
     await assertFails(updateDoc(doc(db(ALICE), 'stays', 's1'), { status: 'accepted', bedId: 'other' })); // bedId frozen
     await assertFails(updateDoc(doc(db(ALICE), 'stays', 's1'), { guestTreeName: 'spoofed' }));  // the face is frozen
+  });
+
+  it('a stay may name the unit it asks for — its room or its piece — and nothing else; frozen after birth', async () => {
+    await assertSucceeds(setDoc(doc(db(BOB), 'stays', 'u1'), stay({ unit: 'room' })));
+    await assertSucceeds(setDoc(doc(db(BOB), 'stays', 'u2'), stay({ unit: 'piece' })));
+    await assertFails(setDoc(doc(db(BOB), 'stays', 'u3'), stay({ unit: 'palace' })));
+    await assertFails(setDoc(doc(db(BOB), 'stays', 'u4'), stay({ unit: 'bed' })));   // a bed alone says nothing
+    await assertFails(setDoc(doc(db(BOB), 'stays', 'u5'), stay({ unit: null })));
+    await assertFails(updateDoc(doc(db(ALICE), 'stays', 'u1'), { status: 'accepted', unit: 'piece' })); // the keeper cannot change what was asked
+    await assertSucceeds(updateDoc(doc(db(ALICE), 'stays', 'u1'), { status: 'accepted' }));
   });
 
   it('occupancy is public to read, keeper-only to write — no forged availability', async () => {

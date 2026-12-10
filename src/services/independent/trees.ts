@@ -131,6 +131,7 @@ export const plantBed: typeof F.plantBed = async (draft) => {
         ...(draft.imageUrls?.length ? { imageUrls: draft.imageUrls } : {}),
         body: draft.body?.trim() || '', treeType: BED_TREE_TYPE, domain: '',
         ...(draft.lightHouseId ? { lightHouseId: draft.lightHouseId } : {}),
+        ...(draft.lightHouseId && draft.room?.roomId ? draft.room : {}),
         ...(hasPlace ? { latitude: draft.latitude, longitude: draft.longitude } : {}),
         ...(draft.locationName?.trim() ? { locationName: draft.locationName.trim() } : {}),
         visibility: BED_DEFAULT_VISIBILITY, createdAt: serverTime(), genesisHash, latestHash: genesisHash, blockHeight: 0,

@@ -11,6 +11,7 @@ import { mergeLinks } from '../../domain/secretTree';
 import { createBlock } from '../../utils/crypto';
 import { treePlantingGate, normalizeNodeLimits, DEFAULT_NODE_LIMITS, type NodeLimits } from '../../domain/limits';
 import { BED_DEFAULT_VISIBILITY, BED_TREE_TYPE, bedPlantingProblem, excludeBedTrees, isBedTree, isRealPlace } from '../../domain/bed';
+import type { RoomMarks } from '../../domain/bedUnit';
 import { uuidv7 } from '../../utils/id';
 import { GENESIS_MOMENT_MS, GENESIS_PLACE } from '../../domain/genesis';
 import { oldEmeraldEarthThemeValues } from '../../utils/theme';
@@ -297,6 +298,8 @@ export const plantLifetree = async (data: Partial<Lifetree> & { anchorUid: strin
 export const plantBed = async (draft: {
     name: string; lightHouseId?: string; latitude?: number; longitude?: number;
     locationName?: string; imageUrl?: string; imageUrls?: string[]; body?: string;
+    // The room a housed bed is born in (domain/bedUnit roomMarks) — a room needs a roof.
+    room?: RoomMarks;
 }) => {
     const user = auth.currentUser;
     if (!user) throw new Error('err_signin_bed');
@@ -322,6 +325,7 @@ export const plantBed = async (draft: {
         treeType: BED_TREE_TYPE,
         // A housed bed carries its house; a loose bed carries NO lightHouseId — its place is enough.
         ...(draft.lightHouseId ? { lightHouseId: draft.lightHouseId } : {}),
+        ...(draft.lightHouseId && draft.room?.roomId ? draft.room : {}),
         ...(hasPlace ? { latitude: draft.latitude, longitude: draft.longitude } : {}),
         ...(draft.locationName?.trim() ? { locationName: draft.locationName.trim() } : {}),
         visibility: BED_DEFAULT_VISIBILITY,

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { LightHouseCareCard } from './LightHouseCareCard';
 import { Icons } from '../ui/Icons';
 import { OutwardLink } from '../ui/OutwardLink';
@@ -14,6 +14,8 @@ import { mintBeingQr } from '@backend/beings';
 import { getCommunityById, updateLightHouse, getLifetreeById, getBedsForLightHouse } from '@backend';
 import { useRefreshSignal } from '../../hooks/useRefreshSignal';
 import { PlantBedModal } from '../modals/PlantBedModal';
+import { RoomHeading } from '../beds/RoomHeading';
+import { roomsOf } from '../../domain/bedUnit';
 import { useSession } from '../../contexts/SessionContext';
 import { graphStore } from '../../services/store';
 import { LocationPicker } from '../ui/LocationPicker';
@@ -134,6 +136,14 @@ export const LightHouseProfile = ({ lightHouse, onClose, backLabel, canEdit = fa
     const bedsBump = useRefreshSignal(['beds']);
     const [bedList, setBedList] = useState<Lifetree[]>([]);
     const [showOfferBed, setShowOfferBed] = useState(false);
+    // The beds laid out by room (domain/bedUnit roomsOf), those in no room last.
+    const bedGroups = useMemo(() => {
+        const { rooms, unroomed } = roomsOf(bedList);
+        return [
+            ...rooms.map(room => ({ room: room as { id: string; name: string; shared: boolean } | null, beds: room.beds })),
+            ...(unroomed.length ? [{ room: null, beds: unroomed }] : []),
+        ];
+    }, [bedList]);
     useEffect(() => {
         let alive = true;
         getBedsForLightHouse(lightHouse.id).then(list => { if (alive) setBedList(list); }).catch(() => {});
@@ -307,9 +317,12 @@ export const LightHouseProfile = ({ lightHouse, onClose, backLabel, canEdit = fa
                     <div className="space-y-6">
                         <SectionTitle title={t('beds')} sub={t('lh_beds_sub')} />
 
-                        {bedList.length > 0 ? (
+                        {bedList.length > 0 ? bedGroups.map(group => (
+                            <div key={group.room?.id ?? ''}>
+                            {/* The beds by room (domain/bedUnit); no heading while the house has no rooms. */}
+                            {bedGroups.some(g => g.room) && <RoomHeading room={group.room} count={group.beds.length} />}
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                                {bedList.map(bed => {
+                                {group.beds.map(bed => {
                                     const img = bed.latestGrowthUrl || bed.imageUrl || '';
                                     return (
                                         <button key={bed.id} type="button" onClick={() => onViewTree?.(bed)}
@@ -326,7 +339,8 @@ export const LightHouseProfile = ({ lightHouse, onClose, backLabel, canEdit = fa
                                     );
                                 })}
                             </div>
-                        ) : (
+                            </div>
+                        )) : (
                             <EmptyState size="md">{t('no_beds_yet')}</EmptyState>
                         )}
 

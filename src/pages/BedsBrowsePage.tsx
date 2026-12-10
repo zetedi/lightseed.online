@@ -7,6 +7,8 @@ import { ListBox } from '../components/ui/ListBox';
 import { Loading } from '../components/ui/Loading';
 import { ViewDensityToggle } from '../components/ui/ViewDensityToggle';
 import { BedsCalendar } from '../components/beds/BedsCalendar';
+import { RoomHeading } from '../components/beds/RoomHeading';
+import { roomsOf } from '../domain/bedUnit';
 import { useListDensity, densityGridClass, type ListDensity } from '../hooks/useListDensity';
 import { useVisibleLightHouses } from '../hooks/useVisibleLightHouses';
 import { useRefreshSignal } from '../hooks/useRefreshSignal';
@@ -25,6 +27,16 @@ interface BedGroup {
   house: LightHouse;
   beds: Lifetree[];
 }
+
+// A house's beds laid out by room (domain/bedUnit roomsOf), those in no room last. `headed`
+// is false while the house has no rooms at all, so a house without rooms reads as it always did.
+const roomGroups = (beds: Lifetree[]) => {
+  const { rooms, unroomed } = roomsOf(beds);
+  return [
+    ...rooms.map(room => ({ room: room as { id: string; name: string; shared: boolean } | null, beds: room.beds, headed: true })),
+    ...(unroomed.length ? [{ room: null, beds: unroomed, headed: rooms.length > 0 }] : []),
+  ];
+};
 
 // One bed as a density card — the same shape as the Light House profile's beds tab: the bed's
 // latest growth (or a Moon-lit gradient tile), its name, a truncated welcome, and a chevron.
@@ -262,11 +274,17 @@ export const BedsBrowsePage = ({ onViewTree, lightHouseDomain = null, lightHouse
                       {t('beds_count').replace('{n}', String(beds.length))}
                     </span>
                   </div>
-                  <div className={densityGridClass(density)}>
-                    {beds.map(bed => (
-                      <BedCard key={bed.id} bed={bed} onViewTree={onViewTree} density={density} />
-                    ))}
-                  </div>
+                  {/* The beds by room (domain/bedUnit); one plain grid while the house has no rooms. */}
+                  {roomGroups(beds).map(group => (
+                    <div key={group.room?.id ?? ''} className="mb-4 last:mb-0">
+                      {group.headed && <RoomHeading room={group.room} count={group.beds.length} />}
+                      <div className={densityGridClass(density)}>
+                        {group.beds.map(bed => (
+                          <BedCard key={bed.id} bed={bed} onViewTree={onViewTree} density={density} />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
                 </section>
               ))}
             </div>

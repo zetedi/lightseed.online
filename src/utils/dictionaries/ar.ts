@@ -1846,6 +1846,28 @@ const ar = {
   beds_calendar_note: "كل يوم يُظهر الليلة التي تبدأ فيه: الأسرّة المشغولة / كل الأسرّة. يوم المغادرة متاح.",
   beds_calendar_day: "{occupied} من {all} سريرًا مشغول",
   beds_calendar_unread: "تعذّرت قراءة {n} سرير لهذه الليلة، ولم تُحسب في أيٍّ من القائمتين:",
+  // الغرف والأثاث (حلقة 2026-12-10، domain/bedUnit): الوحدة التي تحجزها الإقامة.
+  stay_unit_changed: "تغيّرت هذه الغرفة أو هذا السرير منذ تقديم الطلب. ارفضه، ويمكن للضيف أن يطلب من جديد.",
+  stay_overlaps: "هذه الليالي محجوزة بالفعل.",
+  room_name: "أعطِ الغرفة اسمًا.",
+  piece_apart: "لا تُضمّ إلا الأسرّة التي في الغرفة نفسها وتحت الراعي نفسه.",
+  piece_full: "قطعة الأثاث لها ثلاثة جوانب على الأكثر.",
+  room: "الغرفة", room_none: "بلا غرفة", room_new: "غرفة جديدة…", room_name_ph: "غرفة البلوط · العلّية…",
+  room_private: "غرفة خاصة", room_dorm: "مهجع",
+  room_shared_toggle: "يجوز أن يأتي آخرون (مهجع)",
+  room_private_note: "تُؤخذ كاملة: الإقامة المطلوبة على أي سرير تحجز كل أسرّة الغرفة.",
+  room_dorm_note: "كل سرير يُطلب على حدة.",
+  piece: "الأثاث", piece_alone: "سرير مستقل.", piece_join: "ضُمَّه إلى سرير آخر…", piece_separate: "افصل",
+  piece_kind_one: "سرير واحد كبير", piece_kind_joined: "أسرّة مضمومة معًا",
+  piece_with: "مع {names}",
+  piece_shared_toggle: "يجوز لطرف آخر أن يأخذ الجانب الآخر",
+  piece_closed_note: "يُؤخذ معًا: الإقامة المطلوبة على جانب تحجز كل الجوانب.",
+  piece_shared_note: "كل جانب يُطلب على حدة.",
+  unit_room: "الغرفة كاملة", unit_piece: "كل جوانب السرير",
+  unit_room_note: "{room} غرفة خاصة: الإقامة هنا تحجز الغرفة كاملة",
+  unit_piece_note: "هذا السرير جانب من سرير أكبر: الإقامة هنا تحجز كل الجوانب",
+  stay_holds: "تحجز {n} أسرّة", stay_asked_of: "طُلبت على {bed}",
+  err_bed_marks: "تعذّر حفظ الغرفة أو الأثاث. حاول من جديد.",
 } satisfies Partial<Dictionary>;
 
 export default ar;

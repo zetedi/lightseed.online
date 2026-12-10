@@ -48,6 +48,16 @@ export interface Lifetree extends Being {
   // belonging stays LIN links. A bed carries NO `domain`, so domain-scoped forest queries
   // never surface it.
   lightHouseId?: string;
+  // The marks of a BED's room and furniture (domain/bedUnit, ring 2026-12-10): the room a
+  // housed bed stands in and whether others may come (a dormitory), and the piece of furniture
+  // it is one side of (a double is two beds, one piece). '' and absent both mean none. A room
+  // IS the beds that wear its mark — there is no room record besides.
+  roomId?: string;
+  roomName?: string;
+  roomShared?: boolean;
+  pieceId?: string;
+  pieceKind?: string;
+  pieceShared?: boolean;
   createdAt: Stamp;
 
   // Who can see this tree. 'public' = the whole world (the forest); 'node' = signed-in members

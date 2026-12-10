@@ -1869,6 +1869,32 @@ needs nothing new for it: the events come through the pulses page the tab alread
 nights through the document door's `lifetree_occupancy` (world-readable, dates alone — the
 `stays_occupancy` trigger's mirror of accepted stays). One read per listed bed.
 
+### Rooms and furniture (migration 077)
+
+A bed may stand in a room and be one side of a piece of furniture (ring 2026-12-10). Both are
+fields of the bed's own document, written through the ordinary `lifetrees` update by whoever
+may edit the bed: `roomId`, `roomName`, `roomShared`, `pieceId`, `pieceKind` (`one` or
+`joined`), `pieceShared`. There is no room table.
+
+A stay is still created for one bed. It may carry `unit`: `"room"` or `"piece"` (leave it out
+for a bed alone); any other value is refused, and the field cannot change afterwards. When
+the host sets `status` to `accepted`, the `stays_occupancy` trigger works out what the stay
+holds (`seed.stay_unit`): the whole room if the room is not shared, else every side of the
+piece if the piece is not shared, else the bed. It writes one `lifetree_occupancy` row per
+held bed (`{fromDate, toDate, stayId}`), so each bed's own calendar is right without further
+reads. Declining, withdrawing or deleting the stay removes all of them.
+
+Two refusals, both 409:
+
+- `stay_overlaps` (LS046): a bed the stay would hold is taken for one of the nights.
+- `stay_unit_changed` (LS087): the room or piece was opened to others after the stay was
+  asked, so it would now hold less than it asked. The guest asks again. A place that was
+  closed since is accepted and holds the larger unit.
+
+Only beds of the same Light House under the same anchor join a unit. A bed without a Light
+House has no room; it can still be one side of a double. Stays accepted before this migration
+keep their single row. Apply 077 before starting the API of the same commit.
+
 ### The origin's words (migration 076)
 
 Thirteen more refusals are answered in the Firebase origin's words. Changed answers:

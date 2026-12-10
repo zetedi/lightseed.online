@@ -24,7 +24,7 @@ const ORGAN_ERRORS={LS003:[404,'community_missing'],LS050:[409,'not_watering'],L
   LS058:[404,'person_missing'],LS059:[409,'keeper_stands'],LS060:[409,'no_domain'],LS061:[409,'door_taken'],LS062:[409,'door_is_domain'],
   LS063:[409,'door_already'],LS064:[409,'no_challenge'],LS065:[409,'challenge_expired'],LS066:[409,'domain_changed'],LS067:[429,'mail_quota'],LS068:[429,'ai_quota'],
   LS070:[409,'ground_refused'],LS071:[409,'light_vision_ungrounded']}; // the ground's last guard (seed/schema/064): the soil refused what the law should already have
-// ONE WORD FOR ONE REFUSAL, ON BOTH SOILS (migrations 075, 076): the origin's word for each
+// ONE WORD FOR ONE REFUSAL, ON BOTH SOILS (migrations 075, 076, 077): the origin's word for each
 // refusal the origin names, whether the database raised its code or the shared law (src/domain)
 // judged it. A fourth entry names a param the sentence needs; its value is the error's DETAIL
 // (a cap the database just read), sent as params so the shell fills the origin's own sentence.
@@ -32,7 +32,8 @@ const NAMED_REFUSALS=[['LS033',404,'block_no_bearer'],['LS072',403,'block_not_ca
   ['LS075',403,'event_duplicate_not_hand'],['LS076',409,'event_circle_no_participants'],['LS077',409,'tree_last_keeper'],
   ['LS078',403,'not_hand'],['LS079',409,'tree_no_anchor'],['LS080',409,'err_keeper_already'],['LS081',409,'err_role_already'],
   ['LS082',409,'align_not_pending'],['LS083',403,'align_not_target'],['LS002',409,'node_full_seed','max'],
-  ['LS084',409,'limit_lifetrees','max'],['LS085',409,'limit_guarded','max'],['LS086',409,'limit_secret_trees','max']];
+  ['LS084',409,'limit_lifetrees','max'],['LS085',409,'limit_guarded','max'],['LS086',409,'limit_secret_trees','max'],
+  ['LS046',409,'stay_overlaps'],['LS087',409,'stay_unit_changed']];
 const LAW_REJECTIONS=['EVENT_REJECTED','ALIGNMENT_REJECTED'];
 const escapeHtml=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 /** @param {*} database @param {(authorization: string) => Promise<string | null>} [authenticate]
@@ -244,7 +245,6 @@ export function createApi(database, authenticate = async () => null, options = {
       if(error.code==='LS041'){send(409,{error:'doc_exists'});return;}
       if(error.code==='LS042'){send(409,{error:'doc_changed'});return;}
       if(error.code==='LS043'){send(404,{error:'err_love_target'});return;}
-      if(error.code==='LS046'){send(409,{error:'stay_overlaps'});return;}
       if(error.code==='28000'){send(401,{error:'authentication_required'});return;}
       if(error.code==='LS032'){send(409,{error:'block_head_moved'});return;}
       if(error.code==='22023'){send(400,{error:'invalid_command'});return;}

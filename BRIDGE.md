@@ -224,6 +224,13 @@ What a being LOOKS like: `src/components/sections/BeingProfile.tsx` + `src/compo
   can one day **graduate** into a mother tree (seed → bed → gathering → Light House).
 - **Pure logic:** `src/domain/bed.ts` — `isBedTree`/`excludeBedTrees`, `isHousedBed`/`isLooseBed`,
   `isRealPlace` (the ±90/±180 guard), `bedPlantingProblem`; tested in `tests/bed.test.ts`.
+- **Rooms and furniture** (ring 2026-12-10): marks on the bed (`roomId`/`roomName`/`roomShared`,
+  `pieceId`/`pieceKind`/`pieceShared`), no record of their own. `src/domain/bedUnit.ts` — `unitOf`
+  (what a stay asked of a bed holds: its private room, its double, or itself), `stayAcceptProblem`
+  (`stay_unit_changed`, `stay_overlaps`), `roomsOf`/`pieceOf` for the faces; tested in
+  `tests/bedUnit.test.ts`. Origin hand `functions/src/lifetrees.ts` `onStayWritten`; node hand
+  `seed/schema/077_stay_units.sql`. Faces: `beds/BedPlace.tsx`, `beds/RoomHeading.tsx`,
+  `hooks/useBedKin.ts`, `hooks/useBedMarksHand.ts`.
 - **Service:** `plantBed` + `getBedsForLightHouse` (`services/firebase/trees.ts`); the exclusion
   belt lives there and in `useForestFeed`, `domain/limits.ts`, `services/firebase/accounts.ts`.
 - **Law:** `firestore.rules` — housed-or-loose-real-place create gate (binds staff for data

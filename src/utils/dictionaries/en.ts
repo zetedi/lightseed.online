@@ -1881,6 +1881,28 @@ const en = {
   beds_calendar_note: "Each day shows the night that begins on it: beds occupied / all beds. A departure day is free.",
   beds_calendar_day: "{occupied} of {all} beds occupied",
   beds_calendar_unread: "{n} bed(s) could not be read for this night, and are counted in neither list:",
+  // Rooms and furniture (ring 2026-12-10, domain/bedUnit): the unit a stay holds.
+  stay_unit_changed: "This room or bed has changed since the request was made. Decline it, and the guest can ask again.",
+  stay_overlaps: "Those nights are already taken.",
+  room_name: "Give the room a name.",
+  piece_apart: "Only beds in the same room, under the same keeper, can be joined.",
+  piece_full: "A piece of furniture has at most three sides.",
+  room: "Room", room_none: "No room", room_new: "New room…", room_name_ph: "The Oak Room · the loft…",
+  room_private: "Private room", room_dorm: "Dormitory",
+  room_shared_toggle: "Others may come (a dormitory)",
+  room_private_note: "Taken whole: a stay asked of any bed holds every bed in the room.",
+  room_dorm_note: "Each bed is requested on its own.",
+  piece: "Furniture", piece_alone: "A bed on its own.", piece_join: "Join with another bed…", piece_separate: "Separate",
+  piece_kind_one: "One big bed", piece_kind_joined: "Beds joined together",
+  piece_with: "with {names}",
+  piece_shared_toggle: "Another party may take the other side",
+  piece_closed_note: "Taken together: a stay asked of one side holds every side.",
+  piece_shared_note: "Each side is requested on its own.",
+  unit_room: "Whole room", unit_piece: "All sides of the bed",
+  unit_room_note: "{room} is a private room: a stay here holds the whole room",
+  unit_piece_note: "This bed is one side of a larger bed: a stay here holds every side",
+  stay_holds: "holds {n} beds", stay_asked_of: "asked of {bed}",
+  err_bed_marks: "Could not save the room or furniture. Try again.",
 };
 
 export type Dictionary = typeof en;

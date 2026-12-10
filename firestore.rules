@@ -1496,6 +1496,11 @@ service cloud.firestore {
         && request.resource.data.fromDate is string
         && request.resource.data.toDate is string
         && request.resource.data.fromDate < request.resource.data.toDate
+        // The unit asked for (domain/bedUnit, ring 2026-12-10): nothing for a bed alone, else
+        // the bed's whole room or the whole piece of furniture it is one side of. Frozen with
+        // the rest of the stay (the update below moves the status alone); the server judges
+        // the acceptance against it.
+        && (!('unit' in request.resource.data) || request.resource.data.unit in ['piece', 'room'])
         && get(/databases/$(database)/documents/lifetrees/$(request.resource.data.bedId)).data.get('treeType', '') == 'BED'
         && request.resource.data.get('hostUid', '') ==
              get(/databases/$(database)/documents/lifetrees/$(request.resource.data.bedId)).data.anchorUid;

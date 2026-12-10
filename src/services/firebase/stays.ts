@@ -3,6 +3,7 @@ import { db, mapDoc } from './core';
 import { uuidv7 } from '../../utils/id';
 import { nightsBetween, type Stay, type StayStatus } from '../../domain/stay';
 import type { Lifetree } from '../../types';
+import type { AskedUnit } from '../../domain/bedUnit';
 
 // Stays — a request to sleep in a specific BED (housed or loose). The stay denormalises the
 // bed's keeper (hostUid) and the guest's chosen face (guestTree*) so the rules, the keeper's
@@ -15,12 +16,14 @@ const staysCollection = collection(db, 'stays');
 export const requestStay = async (
     bed: Lifetree,
     guest: { uid: string; name?: string; tree?: { id: string; name?: string; growthUrl?: string } },
-    draft: { fromDate: string; toDate: string; note?: string },
+    // `unit`: the unit asked for when it is more than the bed alone (domain/bedUnit unitToAsk).
+    draft: { fromDate: string; toDate: string; note?: string; unit?: AskedUnit },
 ): Promise<string> => {
     const ref = await addDoc(staysCollection, {
         lid: uuidv7(),
         bedId: bed.id,
         bedName: bed.name || '',
+        ...(draft.unit ? { unit: draft.unit } : {}),
         lightHouseId: bed.lightHouseId || '', // '' for a loose bed
         uid: guest.uid,
         guestName: guest.name || '',
@@ -38,23 +41,15 @@ export const requestStay = async (
     return ref.id;
 };
 
-// The keeper's view of ONE bed's stays — constrained by hostUid so the query is provable
-// under the rules (only the host or the guest may read a stay).
-export const getBedStaysForHost = async (bedId: string, hostUid: string): Promise<Stay[]> =>
-    (await getDocs(query(staysCollection, where('bedId', '==', bedId), where('hostUid', '==', hostUid))))
-        .docs.map(d => (mapDoc(d) as Stay));
-
-// A guest's own requests for ONE bed (so they see their pending/accepted nights).
-export const getMyBedStays = async (bedId: string, uid: string): Promise<Stay[]> =>
-    (await getDocs(query(staysCollection, where('bedId', '==', bedId), where('uid', '==', uid))))
-        .docs.map(d => (mapDoc(d) as Stay));
-
 // PUBLIC availability — the bed's accepted date-ranges, no identity. Any signed-in being may
-// read this to see busy/free nights; the full stays stay host/guest-only.
-export const readBedOccupancy = async (bedId: string): Promise<{ fromDate: string; toDate: string }[]> =>
+// read this to see busy/free nights; the full stays stay host/guest-only. Each range carries
+// the id of the stay that holds it (the entry's own id, as public as the entry): a stay of a
+// room or a double holds the same nights on every bed of its unit (domain/bedUnit), and by the
+// id a stay is told from the others — it names no one.
+export const readBedOccupancy = async (bedId: string): Promise<{ id: string; fromDate: string; toDate: string }[]> =>
     (await getDocs(collection(db, 'lifetrees', bedId, 'occupancy'))).docs.map(d => {
         const x = d.data() as { fromDate?: string; toDate?: string };
-        return { fromDate: x.fromDate || '', toDate: x.toDate || '' };
+        return { id: d.id, fromDate: x.fromDate || '', toDate: x.toDate || '' };
     });
 
 // The keeper's whole-inbox view across all their beds (hostUid makes the query provable).

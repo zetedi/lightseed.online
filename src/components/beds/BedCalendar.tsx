@@ -9,7 +9,13 @@ import { addMonths, monthGrid, parseYmd, todayStr } from '../../domain/calendar'
 import { stayRequestProblem, type Stay } from '../../domain/stay';
 import { holdBlocks, type Hold } from '../../domain/hold';
 import {
-  requestStay, getBedStaysForHost, getMyBedStays, readBedOccupancy, setStayStatus, withdrawStay,
+  unitOf, unitToAsk, unitIsFreeFor, unitNightTaken, stayAcceptProblem, askedUnitOf, unitGivesLess, roomsOf,
+  type HeldNights,
+} from '../../domain/bedUnit';
+import { useBedKin } from '../../hooks/useBedKin';
+import { useBedsOccupancy } from '../../hooks/useBedsOccupancy';
+import {
+  requestStay, getStaysForHost, getMyStays, readBedOccupancy, setStayStatus, withdrawStay,
   placeHold, releaseHold, getBedHolds, getLifetreeById,
 } from '@backend';
 import type { Lifetree } from '../../types';
@@ -19,6 +25,13 @@ import { speak } from '../../utils/translations';
 // is read from the bed's public occupancy (identity-free), so a prospective guest sees busy/free
 // without reading anyone's stay. The host additionally sees the real reservations, each wearing the
 // guest's chosen tree. A soft view-hold (domain/hold.ts) whispers when another is choosing.
+//
+// A stay is asked of this bed and holds a UNIT (domain/bedUnit, ring 2026-12-10): the bed's whole
+// room when the room is private, else the whole piece of furniture it is one side of, else the
+// bed alone. So a night reads taken when ANY bed of the unit holds it, the request says what it
+// will hold, and the keeper sees every stay that touches this bed — also one asked of another
+// bed of the room. The keeper's yes is judged first here (stayAcceptProblem, with the beds'
+// nights read at that moment) so a refusal is said in words; the soil judges again.
 
 // Weekday and month names are translation keys — the calendar speaks the viewer's tongue.
 const WEEKDAY_KEYS = ['wd_su', 'wd_mo', 'wd_tu', 'wd_we', 'wd_th', 'wd_fr', 'wd_sa'] as const;
@@ -36,22 +49,40 @@ export const BedCalendar: React.FC<{ bed: Lifetree; onViewTree?: (t: Lifetree) =
 
   const start = parseYmd(todayStr(nowMs))!;
   const [ym, setYm] = useState({ year: start.year, month: start.month });
-  const [occupancy, setOccupancy] = useState<{ fromDate: string; toDate: string }[]>([]);
+  // The unit a stay asked of this bed holds, as this reader may see it, and its beds' nights.
+  const kin = useBedKin(bed, uid);
+  const unit = useMemo(() => unitOf(bed, kin), [bed, kin]);
+  const unitIds = useMemo(() => unit.beds.map(b => b.id), [unit]);
+  const read = useBedsOccupancy(unitIds);
+  const occupancy = useMemo(() => {
+    const held = new Map<string, HeldNights[]>();
+    read?.forEach((nights, id) => held.set(id, nights ?? []));
+    return held;
+  }, [read]);
+  const room = useMemo(() => roomsOf(unit.beds).rooms[0], [unit]);
   const [stays, setStays] = useState<Stay[]>([]);
   const [holds, setHolds] = useState<Hold[]>([]);
   const [pick, setPick] = useState<{ from?: string; to?: string }>({});
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
 
+  // The reader's stays in this bed's home (its house, or — loose — wherever they are): the ones
+  // that touch this bed are chosen below, once its unit and its nights are known.
+  const home = bed.lightHouseId || undefined;
   useEffect(() => {
     let alive = true;
-    readBedOccupancy(bed.id).then(o => { if (alive) setOccupancy(o); }).catch(() => {});
     getBedHolds(bed.id).then(h => { if (alive) setHolds(h); }).catch(() => {});
-    (isHost ? getBedStaysForHost(bed.id, uid!) : uid ? getMyBedStays(bed.id, uid) : Promise.resolve<Stay[]>([]))
+    (isHost ? getStaysForHost(uid!, home) : uid ? getMyStays(uid, home) : Promise.resolve<Stay[]>([]))
       .then(s => { if (alive) setStays(s.slice().sort((a, b) => a.fromDate.localeCompare(b.fromDate))); })
       .catch(() => {});
     return () => { alive = false; };
-  }, [bed.id, uid, isHost, bump]);
+  }, [bed.id, home, uid, isHost, bump]);
+  // A stay touches this bed when it was asked of it, or of another bed of its unit, or holds
+  // nights on it (a stay accepted when the room stood otherwise).
+  const touching = useMemo(() => {
+    const heldHere = new Set((occupancy.get(bed.id) ?? []).map(h => h.id));
+    return stays.filter(s => unitIds.includes(s.bedId) || heldHere.has(s.id));
+  }, [stays, unitIds, occupancy, bed.id]);
 
   // A guest choosing nights places a soft hold; it lapses on its own, and we release on leaving.
   useEffect(() => {
@@ -64,12 +95,12 @@ export const BedCalendar: React.FC<{ bed: Lifetree; onViewTree?: (t: Lifetree) =
   const today = todayStr(nowMs);
   const othersChoosing = !!holds.find(h => holdBlocks(h, uid || '', nowMs));
 
-  // A night is taken if any public occupancy range covers it ([from, to) — departure is free).
+  // A night is taken if any bed of the unit holds it ([from, to) — departure is free).
   const nightTaken = useCallback(
-    (dateStr: string) => occupancy.some(o => dateStr >= o.fromDate && dateStr < o.toDate),
-    [occupancy],
+    (dateStr: string) => unitNightTaken(unitIds, occupancy, dateStr),
+    [unitIds, occupancy],
   );
-  const rangeFree = (from: string, to: string) => !occupancy.some(o => o.fromDate < to && from < o.toDate);
+  const rangeFree = (from: string, to: string) => unitIsFreeFor(unitIds, occupancy, from, to);
 
   // `asDeparture` marks a click on an occupied cell being used as the check-out morning (a taken
   // cell later than the chosen arrival — legitimately free; rangeFree validates the span).
@@ -101,7 +132,7 @@ export const BedCalendar: React.FC<{ bed: Lifetree; onViewTree?: (t: Lifetree) =
           name: nameAs(activeTree?.name) || '',
           tree: activeTree ? { id: activeTree.id, name: activeTree.name, growthUrl: activeTree.latestGrowthUrl || activeTree.imageUrl || '' } : undefined,
         },
-        { fromDate: pick.from, toDate: pick.to, note },
+        { fromDate: pick.from, toDate: pick.to, note, unit: unitToAsk(unit.kind) },
       );
       notify(`🛏️ ${t('stay_requested_toast')}`);
       announce('beds', bed.id);
@@ -114,14 +145,30 @@ export const BedCalendar: React.FC<{ bed: Lifetree; onViewTree?: (t: Lifetree) =
     setBusy(false);
   };
 
+  // The unit a stay holds as the place now stands: the unit of the bed it was asked of.
+  const unitOfStay = useCallback(
+    (stay: Stay) => unitOf(kin.find(b => b.id === stay.bedId) ?? bed, kin),
+    [kin, bed],
+  );
+
   const answer = async (stay: Stay, status: 'accepted' | 'declined') => {
     setBusy(true);
     try {
+      if (status === 'accepted') {
+        // The courteous refusal before the write (the soil judges again): the nights of every
+        // bed the stay would hold, read now.
+        const held = unitOfStay(stay);
+        const nights = new Map(await Promise.all(held.beds.map(async b => [b.id, await readBedOccupancy(b.id)] as const)));
+        const refusal = stayAcceptProblem({ stayId: stay.id, stay, unit: held, occupancy: nights });
+        if (refusal) { notify(speak(refusal), 'error'); setBusy(false); return; }
+      }
       await setStayStatus(stay.id, status);
       notify(status === 'accepted' ? `🛏️ ${t('stay_welcomed_toast')}` : t('offer_declined_toast'));
       announce('beds', bed.id);
-    } catch {
-      notify(speak('err_stay_answer'), 'error');
+    } catch (e) {
+      // The node refuses at the write and names why; any other failure keeps the plain line.
+      const word = e instanceof Error ? e.message : '';
+      notify(speak(word === 'stay_overlaps' || word === 'stay_unit_changed' ? word : 'err_stay_answer'), 'error');
     }
     setBusy(false);
   };
@@ -173,6 +220,15 @@ export const BedCalendar: React.FC<{ bed: Lifetree; onViewTree?: (t: Lifetree) =
             <span className="inline-block [&>svg]:h-4 [&>svg]:w-4"><Icons.ChevronRight /></span>
           </button>
         </div>
+        {/* What a stay here holds, when it is more than this bed (domain/bedUnit). */}
+        {unit.kind !== 'bed' && (
+          <p className="mb-3 rounded-lg bg-indigo-50 px-3 py-2 text-center text-xs text-indigo-700 dark:bg-indigo-950/40 dark:text-indigo-300">
+            {unit.kind === 'room'
+              ? t('unit_room_note').replace('{room}', room?.name || t('room'))
+              : t('unit_piece_note')}
+            {unit.beds.length > 1 && <> · {t('beds_count').replace('{n}', String(unit.beds.length))}</>}
+          </p>
+        )}
         {uid && (
           <p className="mb-2 text-center text-[11px] text-slate-400">{t('stay_tap_nights')}</p>
         )}
@@ -243,11 +299,16 @@ export const BedCalendar: React.FC<{ bed: Lifetree; onViewTree?: (t: Lifetree) =
       )}
 
       {/* The reservations — host sees every guest's tree; a guest sees their own requests */}
-      {uid && stays.length > 0 && (
+      {uid && touching.length > 0 && (
         <div className="rounded-2xl border border-slate-100 bg-white p-5 dark:bg-slate-900 dark:border-slate-800">
           <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-slate-400">{isHost ? t('who_stayed') : t('reserve')}</h3>
           <div className="space-y-2">
-            {stays.map(s => (
+            {touching.map(s => {
+              // What the stay asked for, and — for the keeper, before the yes — what it would hold.
+              const asked = askedUnitOf(s);
+              const held = isHost && s.status === 'requested' ? unitOfStay(s) : null;
+              const elsewhere = s.bedId !== bed.id;
+              return (
               <div key={s.id} className="flex items-center gap-3 rounded-xl border border-slate-100 p-2.5 dark:border-slate-800">
                 {isHost && s.guestTreeId
                   ? <button type="button" onClick={() => openGuestTree(s)} aria-label={s.guestTreeName || t('guest_tree')}
@@ -257,10 +318,20 @@ export const BedCalendar: React.FC<{ bed: Lifetree; onViewTree?: (t: Lifetree) =
                   : <img src={growth(s)} alt="" className="h-9 w-9 flex-none rounded-full object-cover" />}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium text-slate-700 dark:text-slate-200">{isHost ? (s.guestTreeName || s.guestName || t('a_guest')) : bed.name}</span>
+                    <span className="truncate text-sm font-medium text-slate-700 dark:text-slate-200">{isHost ? (s.guestTreeName || s.guestName || t('a_guest')) : (s.bedName || bed.name)}</span>
                     {statusPill(s.status)}
                   </div>
                   <div className="text-xs text-slate-400">{s.fromDate} → {s.toDate} · {s.nights} {t('nights').toLowerCase()}</div>
+                  {(asked !== 'bed' || elsewhere || (held && held.beds.length > 1)) && (
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-indigo-600 dark:text-indigo-300">
+                      {asked !== 'bed' && <span>{t(asked === 'room' ? 'unit_room' : 'unit_piece')}</span>}
+                      {elsewhere && <span>{t('stay_asked_of').replace('{bed}', s.bedName || '')}</span>}
+                      {held && held.beds.length > 1 && !unitGivesLess(asked, held.kind) && (
+                        <span>{t('stay_holds').replace('{n}', String(held.beds.length))}</span>
+                      )}
+                      {held && unitGivesLess(asked, held.kind) && <span className="text-rose-500">{t('stay_unit_changed')}</span>}
+                    </div>
+                  )}
                 </div>
                 {isHost && s.status === 'requested' && (
                   <div className="flex flex-none gap-1.5">
@@ -275,7 +346,8 @@ export const BedCalendar: React.FC<{ bed: Lifetree; onViewTree?: (t: Lifetree) =
                     className="flex-none rounded-full px-2 py-1 text-[11px] text-slate-400 hover:text-rose-500">{t('withdraw').toLowerCase()}</button>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

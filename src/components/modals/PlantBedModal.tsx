@@ -10,6 +10,9 @@ import { generateImage } from '@backend/gemini';
 import { checkAndIncrementAiUsage, uploadBase64Image, plantBed } from '@backend';
 import { announce } from '../../services/refreshBus';
 import { bedPlantingProblem } from '../../domain/bed';
+import { roomsOf, roomMarks, roomNameProblem, ROOM_NAME_MAX, type RoomMarks } from '../../domain/bedUnit';
+import { useBedKin } from '../../hooks/useBedKin';
+import { uuidv7 } from '../../utils/id';
 import type { LightHouse } from '../../types';
 import { speak } from '../../utils/translations';
 import { ErrorNote, Caption } from '../ui/Field';
@@ -17,6 +20,8 @@ import { ErrorNote, Caption } from '../ui/Field';
 // Offer a bed inside a Light House — the keeper-only door. A bed is a being (plantBed seals its
 // genesis chain), so this is deliberately light: a name, a word of welcome, a face. The house
 // gives it a home; the rules give it its law. (Loose beds — under open stars — come later.)
+// The select's own word for "a new room" — no room's id (ids are uuids).
+const NEW_ROOM = '__new__';
 
 export const PlantBedModal: React.FC<{ lightHouse: LightHouse; onClose: () => void; onPlanted?: () => void }> = ({ lightHouse, onClose, onPlanted }) => {
   const { t } = useLanguage();
@@ -28,6 +33,11 @@ export const PlantBedModal: React.FC<{ lightHouse: LightHouse; onClose: () => vo
   const [imagining, setImagining] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // The room the bed is born in (domain/bedUnit): one of the house's rooms, a new one named
+  // here (private until its keeper opens it), or none.
+  const rooms = roomsOf(useBedKin({ id: '', lightHouseId: lightHouse.id, anchorUid: lightHouse.anchorUid || '' })).rooms;
+  const [roomChoice, setRoomChoice] = useState('');
+  const [roomName, setRoomName] = useState('');
 
   const imagine = async () => {
     if (imagining || uploading) return;
@@ -53,12 +63,15 @@ export const PlantBedModal: React.FC<{ lightHouse: LightHouse; onClose: () => vo
   };
 
   const submit = async () => {
-    const problem = bedPlantingProblem({ name, lightHouseId: lightHouse.id });
+    const problem = bedPlantingProblem({ name, lightHouseId: lightHouse.id }) || (roomChoice === NEW_ROOM ? roomNameProblem(roomName) : null);
     if (problem) { setErr(problem); return; }
+    const chosen = rooms.find(r => r.id === roomChoice);
+    const room: RoomMarks | undefined = roomChoice === NEW_ROOM ? roomMarks({ id: uuidv7(), name: roomName, shared: false })
+      : chosen ? roomMarks(chosen) : undefined;
     setSubmitting(true);
     try {
       const stored = picturesToStore(images);
-      await plantBed({ name: name.trim(), lightHouseId: lightHouse.id, imageUrl: stored.imageUrl || undefined, imageUrls: stored.imageUrls.length > 1 ? stored.imageUrls : undefined, body: body.trim() || undefined });
+      await plantBed({ name: name.trim(), lightHouseId: lightHouse.id, imageUrl: stored.imageUrl || undefined, imageUrls: stored.imageUrls.length > 1 ? stored.imageUrls : undefined, body: body.trim() || undefined, room });
       notify(`🛏️ ${speak('bed_offered_toast')}`);
       announce('beds', lightHouse.id);
       onPlanted?.();
@@ -77,6 +90,22 @@ export const PlantBedModal: React.FC<{ lightHouse: LightHouse; onClose: () => vo
           <input value={name} onChange={e => setName(e.target.value)} autoFocus
             placeholder={t('bed_name_ph')}
             className="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:text-slate-50" />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-400">{t('room')}</label>
+          <div className="flex flex-wrap items-center gap-2">
+            <select value={roomChoice} onChange={e => setRoomChoice(e.target.value)} aria-label={t('room')}
+              className="rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50">
+              <option value="">{t('room_none')}</option>
+              {rooms.map(r => <option key={r.id} value={r.id}>{r.name || t('room')} · {t(r.shared ? 'room_dorm' : 'room_private')}</option>)}
+              <option value={NEW_ROOM}>{t('room_new')}</option>
+            </select>
+            {roomChoice === NEW_ROOM && (
+              <input value={roomName} onChange={e => setRoomName(e.target.value)} maxLength={ROOM_NAME_MAX} dir="auto"
+                placeholder={t('room_name_ph')}
+                className="min-w-0 flex-1 rounded-xl border border-slate-200 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 dark:border-slate-700 dark:text-slate-50" />
+            )}
+          </div>
         </div>
         <div>
           <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-400">{t('body')}</label>

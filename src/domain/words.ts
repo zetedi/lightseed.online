@@ -15,6 +15,8 @@ export const DOMAIN_KEYS = [
   'signing_seed_bytes', 'signing_phrase_words', 'signing_unknown_word',
   // stay — a request to sleep in a bed
   'stay_choose_nights', 'stay_order', 'stay_max_nights', 'stay_past',
+  // bedUnit — rooms, furniture and the unit a stay holds (ring 2026-12-10)
+  'stay_unit_changed', 'stay_overlaps', 'room_name', 'piece_apart', 'piece_full',
   // gift — the suspended gift's refusals
   'gift_nothing', 'gift_whole_units', 'gift_needs_both', 'gift_own_offering',
   'gift_resting', 'gift_hold_less',

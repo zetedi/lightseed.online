@@ -7568,3 +7568,89 @@ Carrying it. The shell only — on the origin a hosting release; a node carries 
 build. No rule, function or migration.
 
 Verified on 2026-12-09: `npm run check`.
+
+### 2026-12-10 — Rooms and furniture are marks on the bed
+
+While adding beds Zoltán felt the rooms missing between a Light House and its beds, and asked
+whether a bed container that can itself be booked was the way. His answers shaped the ring: a
+double bed counts as two beds, each wearing a mark that says it is one side of a piece of
+furniture and what kind — one big bed, or two or three that can be parted; the same idea for a
+room, with a switch that lets other people come, so a room can also be a dormitory; and
+*closed is atomic*.
+
+- NO NEW BEING. A room and a piece of furniture are MARKS ON THE BEDS that wear them
+  (`roomId`, `roomName`, `roomShared`; `pieceId`, `pieceKind` `'one' | 'joined'`,
+  `pieceShared`), fields of the bed's own record. A guest may read a bed without reading its
+  house, a bed already travels whole across the seam, and the bed's keeper already holds its
+  edit door: no collection, no table, no export path, no new permission.
+- THE LAW (`src/domain/bedUnit.ts`). A stay is asked of ONE bed and holds a UNIT: the bed's
+  whole room when the room is not shared, else the whole piece it is one side of when the
+  piece has other sides and is not shared, else the bed alone (`unitOf`; the outermost closed
+  set wins). Only beds of one home under one keeper join a unit — a mark copied onto another
+  keeper's bed reaches nothing. Marks that disagree read CLOSED (shared only when every bed
+  says so). A room needs a roof: a loose bed stands in none; a loose double still stands. A
+  piece does not stand in two rooms.
+- NEVER LESS THAN WAS ASKED. The stay names what it asked (`unit`: `'piece'`, `'room'`,
+  nothing for a bed alone), frozen with the rest of it. At the keeper's yes the unit is read
+  as the place stands NOW: opened since, so that the stay would hold less — refused
+  (`stay_unit_changed`, the guest asks again); closed since — accepted, and it holds the
+  larger unit. So a guest who could not see every bed of a room is not trapped in refusals.
+- ONE PLACE A NIGHT IS TAKEN. An accepted stay publishes its identity-free nights on EVERY
+  bed of its unit, each entry carrying the stay's id; leaving `accepted` withdraws them from
+  every bed. The refusal of a taken night (`stay_overlaps`) is judged on that occupancy, not
+  on the list of accepted stays, so a stay collides with whatever holds a bed, whichever bed
+  the other stay was asked of. Each bed's own calendar, and the beds' calendar of 2026-12-09,
+  stay true with no change.
+- BOTH SOILS. Origin: `functions/onStayWritten` reads the stay, the unit's beds and their
+  occupancy in one transaction and judges with the same `stayAcceptProblem` the shell reads
+  first; a refused yes is returned to `declined`; the withdrawal finds the entries by
+  `stayId` (a collection-group field index, `firestore.indexes.json`). `firestore.rules`
+  lets a stay carry `unit`. Node: migration 077 — `seed.stay_unit` (the law in SQL, held to
+  `unitOf` bed for bed by `tests/seed/documents.postgres-test.ts`), the `stays_occupancy`
+  trigger refusing at the write (LS046 `stay_overlaps`, LS087 `stay_unit_changed`) under a
+  lock on the keeper, `seed.rule_stays` allowing `unit`. The same two words in
+  `NAMED_REFUSALS`.
+- THE FACES. `beds/BedPlace` on a bed's page: everyone reads its room and furniture; its
+  keeper chooses or names the room, opens it, joins the bed to another as one piece, says
+  its kind, opens a side, parts it (`hooks/useBedKin`, `hooks/useBedMarksHand`). A bed may be
+  born in a room (`PlantBedModal`). Lists stand by room (`beds/RoomHeading` in the Light
+  House and on the beds page). `BedCalendar` reads a night as taken when any bed of the unit
+  holds it, says what a stay here will hold, and shows the keeper every stay that touches
+  the bed. `getBedStaysForHost` and `getMyBedStays` are gone: the calendar reads the home's
+  stays.
+
+Plain contract. Guaranteed: no bed is held by two accepted stays on one night; a closed room
+or piece is never split between parties; an accepted stay keeps exactly the nights it was
+given, whatever the keeper marks afterwards; an open bed behaves as before; a stay is never
+given less than it asked; only the bed's own writers set its marks. Enforced by
+`tests/bedUnit.test.ts` (the law), `tests/rules/firestore.rules-test.ts` (the `unit` field,
+the marks' writers), `tests/seed/documents.postgres-test.ts` (the node's trigger, the SQL
+held to the domain, two acceptances at one moment), `tests/indexes.test.ts` and
+`tests/parityAudit.test.ts`.
+Not guaranteed: a request for several open beds at once (a party in a dormitory asks bed by
+bed); a count of guests; a leaf on every bed of the unit (the leaf grows on the asked bed);
+the shape of the marks at rest (neither soil validates them; every reader reads defensively);
+a room's existence apart from its beds (it is there while a bed wears its mark); that a
+change of room or piece lands on all its beds at once (one write per bed; a half-landed
+change reads closed, the safe side); that a guest sees the whole unit (the soil judges with
+every bed); that the beds' calendar tells one party in a private room from a full room (every
+bed of it reads occupied). The origin's reconciler has no test of its own: it is the tested
+law between Firestore reads and writes.
+
+Not seen running: the origin's function and index (no emulator walk; they work only after
+they are deployed), and the real pages against real data (the local page reads production,
+where no write walk belongs). Seen in a browser, on a throwaway page over an in-memory soil
+that judges with the real law: the lists by room, the keeper's controls (a new room, a
+double joined), a private room asked through one bed and held on all three, another party
+refused those nights by any bed, a double in a dormitory holding both sides and not the bunk
+beside it, and a piece opened while a request waited — refused in words, then accepted once
+closed again.
+
+Carrying it. Origin, in this order: the rules, `firestore:indexes` (the function's
+withdrawal needs the index built), the functions, then the shell on the app and each face.
+An entry published before this ring carries no `stayId`; it held one bed and is withdrawn
+there by path. A node applies migration 077 before starting the API of this commit and
+serves this commit's shell with it.
+
+Verified on 2026-12-10: `npm run check`, `npm run test:rules`, `npm run test:seed`, the
+functions' `tsc`, `npm run build:independent`.

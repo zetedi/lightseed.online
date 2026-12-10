@@ -4,6 +4,7 @@
 // later with the rest of the care economy (domain/support.ts) — the structure is whole now.
 
 import type { Being } from './being';
+import type { AskedUnit } from './bedUnit';
 import { spokenLine } from './words';
 
 export type StayStatus = 'requested' | 'accepted' | 'declined';
@@ -15,6 +16,10 @@ export interface Stay extends Being {
   bedId: string;        // the reserved BED being — the anchor of a stay (a bed holds one guest
                         // at a time). The rules verify hostUid against THIS bed's anchorUid.
   bedName?: string;     // denormalised for the host inbox and the guest's own list
+  // The unit the stay was asked for when it is more than the bed alone (domain/bedUnit): its
+  // whole room, or the whole piece of furniture the bed is one side of. Absent = the bed alone.
+  // The acceptance is judged against it — a stay is never given less than it asked.
+  unit?: AskedUnit;
   lightHouseId: string; // the bed's house for context/queries — '' for a loose bed
   lightHouseName?: string;
   uid: string;          // the guest

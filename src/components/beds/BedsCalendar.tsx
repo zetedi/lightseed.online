@@ -6,6 +6,7 @@ import { MonthCalendar, type YearMonth } from '../ui/MonthCalendar';
 import { useBedsOccupancy } from '../../hooks/useBedsOccupancy';
 import { parseYmd, todayStr, type CalendarDay } from '../../domain/calendar';
 import { bedsOnNight } from '../../domain/placeCalendar';
+import { roomIdOf } from '../../domain/bedUnit';
 import type { Lifetree } from '../../types';
 
 // THE BEDS OF A PLACE, NIGHT BY NIGHT (domain/placeCalendar, ring 2026-12-09). The beds are the
@@ -79,7 +80,7 @@ export const BedsCalendar = ({ beds, onViewTree }: {
           : <span className={`flex h-9 w-9 flex-none items-center justify-center rounded-lg bg-gradient-to-br from-indigo-400 to-violet-500 text-white [&>svg]:h-5 [&>svg]:w-5 ${taken ? 'opacity-60' : ''}`}><Icons.Moon /></span>}
         <span className="min-w-0 flex-1">
           <span dir="auto" className="block truncate text-sm font-bold text-slate-800 dark:text-slate-100">{bed.name}</span>
-          <span dir="auto" className="block truncate text-[11px] text-slate-400">{houseOf.get(bed.id)}</span>
+          <span dir="auto" className="block truncate text-[11px] text-slate-400">{[houseOf.get(bed.id), roomIdOf(bed) && bed.roomName].filter(Boolean).join(' · ')}</span>
         </span>
         <span className="flex-none text-slate-300 group-hover:text-slate-500 rtl:rotate-180 [&>svg]:h-4 [&>svg]:w-4"><Icons.ChevronRight /></span>
       </button>

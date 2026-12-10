@@ -11,6 +11,7 @@ import { BeingProfile, type BeingSection } from '../sections/BeingProfile';
 import { ChainTree } from '../sections/ChainTree';
 import { TreeCircle } from '../lifetree/TreeCircle';
 import { BedCalendar } from './BedCalendar';
+import { BedPlace } from './BedPlace';
 import { getPulsesByTreeId, getLightHouseById, updateLifetree, deleteLifetree } from '@backend';
 import { graphStore } from '../../services/store';
 import { treeCircle } from '../../domain/views/circle';
@@ -178,6 +179,8 @@ export const BedProfile: React.FC<BedProfileProps> = ({ bed, onClose, onViewTree
               <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600 dark:text-slate-300">{bed.body}</p>
             </div>
           )}
+          {/* Its room and its furniture (domain/bedUnit): read by all, set by its keeper. */}
+          <BedPlace bed={bed} canEdit={isAnchor} onUpdate={onUpdate} />
           {isAnchor && (
             <div className="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
               <Caption>{t('visibility')}</Caption>

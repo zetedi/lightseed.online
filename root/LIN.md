@@ -99,7 +99,9 @@ a point of orientation on the map, rooted in a mother tree) ·
 *bed* (a being: a Lifetree with a place to sleep, inside a Light House *or* loose under open
 stars at a coordinate; each stay a leaf on its chain, each tender a guardian. Home is soft and
 optional: a loose bed that gathers can **graduate**, its tree becoming the mother tree a Light
-House roots into. Seed → bed → gathering → Light House) ·
+House roots into. Seed → bed → gathering → Light House. A *room* and a *piece of furniture*
+are not beings but marks the beds wear: a set of beds that belongs to one party at a time —
+a private room, a double — unless its keeper opens it to others; closed is atomic) ·
 *vision* (a being: an idea a being voices, growing its own chain of **contributions**. It needs
 no tree to exist. A vision with no ground is **seeking ground** and says so on its face) ·
 *ground* (the relation where idea meets matter: a vision's author asks a tree, a carer of the

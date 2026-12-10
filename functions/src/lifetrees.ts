@@ -5,6 +5,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { FieldValue } from "firebase-admin/firestore";
 import { db, isStaffUid, mintLid } from "./core";
 import { sealBlock } from "./blocks";
+import { unitOf, stayAcceptProblem, type BedMarks, type HeldNights } from "../../src/domain/bedUnit";
 
 // --- Planting caps, enforced server-side -------------------------------------------------
 // The client gate (domain/limits + plantLifetree) is advisory — a direct Firestore write
@@ -169,22 +170,29 @@ export const onBedHomeMoved = onDocumentUpdated("lifetrees/{treeId}", async (eve
 // --- Beds: availability + the leaves of who stayed -------------------------------------------
 // A stay is a request to sleep in a specific BED (domain/stay.ts). Two server duties keep a bed's
 // calendar honest and its story permanent.
-const stayRangesOverlap = (a: { fromDate: string; toDate: string }, b: { fromDate: string; toDate: string }): boolean =>
-    a.fromDate < b.toDate && b.fromDate < a.toDate; // half-open [from, to) — the departure day is free
 
-// When a keeper ACCEPTS a stay: refuse a double-booking (a bed holds one guest at a time), then
-// publish the identity-free occupancy so any guest sees busy/free nights. When a stay LEAVES
-// 'accepted' (declined or withdrawn/deleted), withdraw that occupancy. Reverting a conflicting
-// accept to 'declined' re-fires this trigger (accepted→declined), which finds no occupancy to
-// remove and rests — convergent. (In the rare case a keeper accepts two overlapping requests in
-// the very same instant, both may be declined; that is safe — a bed is never double-booked — and
-// the keeper simply re-accepts one.)
+// When a keeper ACCEPTS a stay: judge it as it was asked (domain/bedUnit stayAcceptProblem — the
+// ONE law, the keeper's own shell reads it before the write), then publish its identity-free
+// nights. A stay is asked of one bed and holds a UNIT (ring 2026-12-10): the bed's whole room
+// when the room is not shared, else the whole piece of furniture it is one side of, else the bed
+// alone — and the nights are published on EVERY bed of the unit, so closed is atomic and each
+// bed's own calendar stays true. Refused — the stay returned to 'declined' — when the place has
+// been opened since and would give less than was asked (stay_unit_changed) or any bed of the
+// unit is taken for one of the nights (stay_overlaps). The judgement reads the beds' OCCUPANCY,
+// the one place a night is taken, so a stay collides with whatever holds a bed, whichever bed
+// that stay was asked of; and of two overlapping acceptances exactly one stands (the second
+// meets the first's nights).
+// When a stay LEAVES 'accepted' (declined, withdrawn, deleted) its nights are withdrawn from
+// every bed that holds them — found by the entry's own `stayId`, wherever the bed has since
+// moved (the collection-group index in firestore.indexes.json), and at the asked bed by path
+// (an entry written before 2026-12-10 carries no stayId, and held only that bed).
 // The event's snapshot says only that SOMETHING changed; Firebase does not order events, so a
 // withdrawal handled before a delayed acceptance would have re-published occupancy for a stay
 // that no longer stands (Lumo's review, 2026-09-07). So the handler RECONCILES: it reads the
 // stay as it is NOW and the occupancy as it is NOW, in one transaction, and makes the second
-// match the first — accepted ⇒ occupancy stands (refusing a double-booking), anything else
-// (declined, withdrawn, deleted) ⇒ occupancy is gone. Convergent whatever the order.
+// match the first — accepted ⇒ the unit's nights stand, anything else ⇒ they are gone.
+// Convergent whatever the order: reverting a refused accept to 'declined' re-fires this trigger,
+// which finds nothing to remove and rests.
 export const onStayWritten = onDocumentWritten("stays/{stayId}", async (event) => {
     const before = event.data?.before?.data() as Record<string, unknown> | undefined;
     const after = event.data?.after?.data() as Record<string, unknown> | undefined;
@@ -194,24 +202,51 @@ export const onStayWritten = onDocumentWritten("stays/{stayId}", async (event) =
     try {
         await db.runTransaction(async (t) => {
             const stayRef = db.doc(`stays/${stayId}`);
-            const occRef = db.doc(`lifetrees/${bedId}/occupancy/${stayId}`);
-            const [staySnap, occSnap] = await Promise.all([t.get(stayRef), t.get(occRef)]);
+            const askedOccRef = db.doc(`lifetrees/${bedId}/occupancy/${stayId}`);
+            const [staySnap, askedOcc, heldSnap] = await Promise.all([
+                t.get(stayRef),
+                t.get(askedOccRef),
+                t.get(db.collectionGroup("occupancy").where("stayId", "==", stayId)),
+            ]);
             const stay = staySnap.exists ? (staySnap.data() as Record<string, unknown>) : null;
             if (stay?.status !== "accepted") {
-                if (occSnap.exists) t.delete(occRef);
+                // Freed whole: every bed's entry for this stay, the asked bed's among them.
+                const held = new Map(heldSnap.docs.map(d => [d.ref.path, d.ref]));
+                if (askedOcc.exists) held.set(askedOccRef.path, askedOccRef);
+                held.forEach(ref => t.delete(ref));
                 return;
             }
-            if (occSnap.exists) return; // already published for this very stay
-            const range = { fromDate: String(stay.fromDate || ""), toDate: String(stay.toDate || "") };
-            const others = await t.get(db.collection("stays").where("bedId", "==", bedId).where("status", "==", "accepted"));
-            const conflict = others.docs.some(d =>
-                d.id !== stayId && stayRangesOverlap(d.data() as { fromDate: string; toDate: string }, range));
-            if (conflict) {
+            if (askedOcc.exists) return; // already published for this very stay
+
+            const bedSnap = await t.get(db.doc(`lifetrees/${bedId}`));
+            if (!bedSnap.exists) {
                 t.update(stayRef, { status: "declined" });
-                console.warn(`Bed double-booking refused: stay ${stayId} on bed ${bedId} overlaps an accepted stay — declined.`);
+                console.warn(`Stay ${stayId} refused: its bed ${bedId} is gone — declined.`);
                 return;
             }
-            t.set(occRef, range);
+            const bed = { ...bedSnap.data(), id: bedId } as BedMarks;
+            // The beds that could share its unit: its house's, or — loose — its piece's sides.
+            const house = String(bed.lightHouseId ?? "");
+            const piece = String(bed.pieceId ?? "");
+            const kinSnap = house ? await t.get(db.collection("lifetrees").where("lightHouseId", "==", house))
+                : piece ? await t.get(db.collection("lifetrees").where("pieceId", "==", piece))
+                : null;
+            const unit = unitOf(bed, (kinSnap?.docs ?? []).map(d => ({ ...d.data(), id: d.id } as BedMarks)));
+
+            const occupancy = new Map<string, HeldNights[]>();
+            const entries = await Promise.all(unit.beds.map(b => t.get(db.collection(`lifetrees/${b.id}/occupancy`))));
+            unit.beds.forEach((b, i) => occupancy.set(b.id, entries[i].docs.map(d => ({
+                id: d.id, fromDate: String(d.data().fromDate || ""), toDate: String(d.data().toDate || ""),
+            }))));
+
+            const range = { fromDate: String(stay.fromDate || ""), toDate: String(stay.toDate || "") };
+            const refusal = stayAcceptProblem({ stayId, stay: { unit: stay.unit, ...range }, unit, occupancy });
+            if (refusal) {
+                t.update(stayRef, { status: "declined" });
+                console.warn(`Stay ${stayId} on bed ${bedId} refused (${refusal}, a ${unit.kind} of ${unit.beds.length}) — declined.`);
+                return;
+            }
+            for (const b of unit.beds) t.set(db.doc(`lifetrees/${b.id}/occupancy/${stayId}`), { ...range, stayId });
         });
     } catch (e) {
         console.error(`onStayWritten failed for ${stayId}:`, e);

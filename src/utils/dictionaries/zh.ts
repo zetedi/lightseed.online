@@ -1844,6 +1844,28 @@ const zh = {
   beds_calendar_note: "每一天显示从当天开始的那一夜：已占用床位 / 全部床位。离开当天为空闲。",
   beds_calendar_day: "{all} 张床中 {occupied} 张已占用",
   beds_calendar_unread: "这一夜有 {n} 张床无法读取，未计入任何一列：",
+  // 房间与家具（年轮 2026-12-10，domain/bedUnit）：一次住宿所占用的单元。
+  stay_unit_changed: "自提出请求以来，这个房间或床位已有变动。请婉拒，客人可以重新申请。",
+  stay_overlaps: "这些夜晚已被占用。",
+  room_name: "请给房间起个名字。",
+  piece_apart: "只有同一房间、同一守护者名下的床才能合并。",
+  piece_full: "一件家具最多有三个床位。",
+  room: "房间", room_none: "无房间", room_new: "新房间…", room_name_ph: "橡木房 · 阁楼…",
+  room_private: "私人房间", room_dorm: "多人间",
+  room_shared_toggle: "其他人也可入住（多人间）",
+  room_private_note: "整间占用：对任一床位的住宿请求会占用房间内所有床位。",
+  room_dorm_note: "每张床单独申请。",
+  piece: "家具", piece_alone: "独立的一张床。", piece_join: "与另一张床合并…", piece_separate: "分开",
+  piece_kind_one: "一张大床", piece_kind_joined: "拼在一起的床",
+  piece_with: "与 {names}",
+  piece_shared_toggle: "另一方可以使用另一侧",
+  piece_closed_note: "一起占用：对一侧的住宿请求会占用所有床位。",
+  piece_shared_note: "每一侧单独申请。",
+  unit_room: "整间房", unit_piece: "整张床的所有侧",
+  unit_room_note: "{room}是私人房间：在此住宿会占用整间房",
+  unit_piece_note: "这张床是一张大床的一侧：在此住宿会占用所有侧",
+  stay_holds: "占用 {n} 张床", stay_asked_of: "申请的是 {bed}",
+  err_bed_marks: "无法保存房间或家具。请重试。",
 } satisfies Partial<Dictionary>;
 
 export default zh;
