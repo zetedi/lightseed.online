@@ -7,12 +7,12 @@ import {beingPath,offeringProblem,createBlock,judgeOfferingAccept,offeringTwinRe
 export async function prepareOfferingAcceptance({uid,context,fromId,fromLid,toId,toLid,mintedAt}) {
   const offering=context.offering??{},receiver=context.receiver??{},source=context.source??{};
   const str=value=>typeof value==='string'?value:'';
-  const diedAt=receiver.diedAt;
-  const diedAtMs=typeof diedAt==='string' && Number.isFinite(Date.parse(diedAt))?Date.parse(diedAt):null;
+  const dissolvedAt=receiver.dissolvedAt;
+  const dissolvedAtMs=typeof dissolvedAt==='string' && Number.isFinite(Date.parse(dissolvedAt))?Date.parse(dissolvedAt):null;
   const judgment=judgeOfferingAccept({acceptorUid:uid,offering:{exists:!!context.offering,type:offering.type,
     status:offering.offeringStatus,active:offering.offeringActive,authorId:str(offering.authorId),
     toKind:offering.offeredToKind,toId:str(offering.offeredToId),fromTreeId:str(offering.offeringFromTreeId)},
-    receiver:{exists:!!context.receiver,standing:context.receiverStanding===true,diedAtMs},
+    receiver:{exists:!!context.receiver,standing:context.receiverStanding===true,dissolvedAtMs},
     fromTree:{exists:!!context.source,standing:context.sourceStanding===true}});
   if(judgment.outcome==='reject')throw Object.assign(new Error('Offering refused'),{code:'OFFERING_REJECTED',refusal:judgment.code});
   const height=bearer=>{

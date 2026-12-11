@@ -45,7 +45,7 @@ export const VisionGrounds = ({ vision, currentUserId, myTrees = [], onViewTree,
     // The author's own trees that may ground this vision, each with the law's reason when not.
     const mine = myTrees.filter(tr => !taken.has(tr.id)).map(tr => ({
         tree: tr,
-        refusal: groundRefusal({ treeType: tr.treeType, visibility: tr.visibility, diedAtMs: (tr as { diedAt?: unknown }).diedAt ? 1 : null }, { visibility: vision.visibility }),
+        refusal: groundRefusal({ treeType: tr.treeType, visibility: tr.visibility, dissolvedAtMs: (tr as { dissolvedAt?: unknown }).dissolvedAt ? 1 : null }, { visibility: vision.visibility }),
     }));
     const seeking = isSeekingGround(grounds.length);
     const quiet = 'rounded-full border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-500 transition-colors hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:hover:bg-slate-800';

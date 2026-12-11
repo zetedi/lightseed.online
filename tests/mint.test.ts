@@ -30,7 +30,7 @@ const sound = (): WitnessFacts => ({
     createdAtMs: Date.UTC(2026, 6, 21, 9, 30), // 2026-07-21 09:30 UTC
   },
   witnessSinceMs: Date.UTC(2026, 6, 1),
-  tree: { exists: true, treeType: 'LIGHTTREE', diedAtMs: null },
+  tree: { exists: true, treeType: 'LIGHTTREE', dissolvedAtMs: null },
   carerRayExists: false,
   witnessRayExists: false,
 });
@@ -83,8 +83,8 @@ describe('the judgment: every gate of the witnessing law', () => {
   });
   it('a vanished tree kindles nothing', () => rejectsWith(f => { f.tree.exists = false; }, 'not-found'));
   it('a bed is not cared for for light', () => rejectsWith(f => { f.tree.treeType = 'BED'; }, 'failed-precondition'));
-  it('a tree that has died kindles memory, not light (the living gate has one home: diedAt)', () =>
-    rejectsWith(f => { f.tree.diedAtMs = Date.UTC(2026, 6, 20); }, 'failed-precondition'));
+  it('a tree that has dissolved kindles memory, not light (the living gate has one home: dissolvedAt)', () =>
+    rejectsWith(f => { f.tree.dissolvedAtMs = Date.UTC(2026, 6, 20); }, 'failed-precondition'));
 
   it('a guardian-witnessed watering is already settled: witnessing again changes nothing', () => {
     const f = sound();
@@ -195,7 +195,7 @@ describe('the mirror: the domain and the functions judge every witnessing alike'
     () => {}, f => { f.pulse.exists = false; }, f => { f.pulse.care = 'note'; }, f => { f.pulse.carerUid = ''; }, f => { f.pulse.treeId = ''; },
     f => { f.pulse.createdAtMs = null; }, f => { f.witnessUid = 'alice'; }, f => { f.witnessSinceMs = null; },
     f => { f.witnessSinceMs = f.pulse.createdAtMs! + 1; }, f => { f.witnessSinceMs = f.pulse.createdAtMs!; },
-    f => { f.tree.exists = false; }, f => { f.tree.treeType = 'BED'; }, f => { f.tree.treeType = 'SECRET'; }, f => { f.tree.diedAtMs = 1; },
+    f => { f.tree.exists = false; }, f => { f.tree.treeType = 'BED'; }, f => { f.tree.treeType = 'SECRET'; }, f => { f.tree.dissolvedAtMs = 1; },
     f => { f.pulse.wateringConfirmedBy = 'guardian'; }, f => { f.carerRayExists = true; }, f => { f.witnessRayExists = true; },
   ];
   it('every branch of the judgment is one law', () => {

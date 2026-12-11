@@ -1,5 +1,6 @@
 import type { DomainKey } from './words';
 import type { Stamp } from './time';
+import { treeLives } from './dissolution';
 
 // GUARDIANS OF LIGHT (ring 2026-09-09). Validation stops being a stamp and becomes a
 // relationship: a lifetree is VALIDATED when another being — one who owns a living lifetree
@@ -33,14 +34,14 @@ export interface TreeFacts {
   anchorUid: string;
   treeType?: string | null;   // 'LIFETREE' (absent = LIFETREE) | 'GUARDED' | 'BED'
   isNature?: boolean | null;
-  diedAtMs?: number | null;
+  dissolvedAtMs?: number | null;
   lastCaredAtMs?: number | null;
 }
 
 const isLifetree = (t: Pick<TreeFacts, 'treeType' | 'isNature'>) => !t.isNature && (!t.treeType || t.treeType === 'LIFETREE');
-const isAlive = (t: Pick<TreeFacts, 'diedAtMs'>) => t.diedAtMs == null;
+const isAlive = (t: Pick<TreeFacts, 'dissolvedAtMs'>) => treeLives(t);   // the living gate's one home: domain/dissolution
 // A LIVING LIFETREE — what a guardian must own, and what may be guarded this way.
-export const isLivingLifetree = (t: Pick<TreeFacts, 'treeType' | 'isNature' | 'diedAtMs'>): boolean => isLifetree(t) && isAlive(t);
+export const isLivingLifetree = (t: Pick<TreeFacts, 'treeType' | 'isNature' | 'dissolvedAtMs'>): boolean => isLifetree(t) && isAlive(t);
 
 export interface GuardianRequestFacts {
   askerUid: string;
@@ -54,7 +55,7 @@ export interface GuardianRequestFacts {
 export const guardianRequestRefusal = (f: GuardianRequestFacts): DomainKey | null => {
   if (f.tree.anchorUid !== f.askerUid) return 'guard_not_keeper';
   if (!isLifetree(f.tree)) return 'guard_not_lifetree';
-  if (!isAlive(f.tree)) return 'guard_tree_dead';
+  if (!isAlive(f.tree)) return 'guard_tree_dissolved';
   if (f.invitee.uid === f.askerUid) return 'guard_self';
   if (!f.invitee.ownsLivingLifetree) return 'guard_no_living_tree';
   if (f.alreadyGuardian) return 'guard_already';
@@ -84,7 +85,7 @@ export interface GuardianFacts { uid: string; ownTreeAlive: boolean; ownTreeCare
 // fewer guardians than the dial hold living trees; 'lapsed' when the tree (or every counting
 // guardian's own tree) has gone a year without care; 'live' otherwise.
 export const validationStanding = (
-  tree: Pick<TreeFacts, 'diedAtMs' | 'lastCaredAtMs'>,
+  tree: Pick<TreeFacts, 'dissolvedAtMs' | 'lastCaredAtMs'>,
   guardians: readonly GuardianFacts[],
   guardiansToValidate: number,
   nowMs: number,

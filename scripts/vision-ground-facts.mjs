@@ -27,7 +27,7 @@ export async function openOrigin(projectOption) {
 }
 
 export const treeFactsOf = (id, t, carerUids) => ({ id, anchorUid: text(t.anchorUid) ?? '', treeType: text(t.treeType), visibility: visibilityOf(t.visibility),
-  diedAtMs: t.diedAt ? (ms(t.diedAt) ?? 1) : null, carerUids });
+  dissolvedAtMs: t.dissolvedAt ? (ms(t.dissolvedAt) ?? 1) : null, carerUids });
 export const visionFactsOf = (id, v) => ({ id, authorId: text(v.authorId) ?? '', title: text(v.title), visibility: visibilityOf(v.visibility),
   lifetreeId: text(v.lifetreeId), createdAtMs: ms(v.createdAt) });
 

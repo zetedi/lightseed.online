@@ -57,7 +57,7 @@ describe('no citizenship: the caps, the seven, validation', () => {
     expect(sustainingSeven([tree('a'), tree('s', 'SECRET')], [], 'ana').planted).toBe(1);
   });
   it('a secret tree is never a living lifetree (so it validates no one and is validated by no one)', () => {
-    expect(isLivingLifetree({ treeType: 'SECRET', isNature: false, diedAtMs: null })).toBe(false);
+    expect(isLivingLifetree({ treeType: 'SECRET', isNature: false, dissolvedAtMs: null })).toBe(false);
   });
 });
 
@@ -66,7 +66,7 @@ describe('witnessed, but no light', () => {
     witnessUid: 'bo',
     pulse: { exists: true, care: 'watering', wateringConfirmedBy: 'ai', carerUid: 'ana', treeId: 't', createdAtMs: Date.UTC(2026, 9, 2, 9) },
     witnessSinceMs: Date.UTC(2026, 9, 1),
-    tree: { exists: true, treeType, diedAtMs: null },
+    tree: { exists: true, treeType, dissolvedAtMs: null },
     carerRayExists: false, witnessRayExists: false,
   });
   it('a secret tree\'s watering is confirmed and kindles nothing; a lifetree\'s kindles', () => {

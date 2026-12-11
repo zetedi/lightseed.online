@@ -964,6 +964,20 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   = emulator suite. Deploy: `npm run build && firebase deploy --only
   hosting[,firestore:rules,functions]`. The firebase CLI is Homebrew-owned.
 
+- **A tree dissolves** (2026-12-11, THE LAW ONLY): the fourth drive of a being as a holon. Law in
+  `domain/dissolution.ts`, tests in `tests/dissolution.test.ts`: a tree ends by the yes of every
+  keeper, into another tree whose keeper says yes or into the wind; the yeses are held on the
+  tree's own record (`dissolving`), the knock and the sealed relation are links
+  (`dissolve_request`, `dissolved_into`); seventy-two hours pass after the last yes before a
+  keeper seals; the last block and the carrying block are sealed over each other's chain. The
+  living gate is one field, `dissolvedAt` (`treeLives`), read by the light, the ground, the
+  offering, guardianship and the tree invitation on both soils (node migration 078). GUARANTEED
+  NOW: those judgments, and that a dissolution block is never unminted (`domain/unmint`, both
+  hands). NOT YET, on either soil: any hand that opens, accepts or seals; the rules that freeze
+  `dissolvedAt` and `dissolving` against a carer's own update; a chain closed after its last
+  block (the block's birth, a ground's release and an offering's twin do not ask whether the tree
+  lives); delete narrowed to a bare tree; a tree that outlives its keeper's departure; a secret
+  tree or a bed dissolving; the face.
 - **A vision and its ground** (ring 2026-11-17): a vision is a top-level being (`visions`,
   `authorId` frozen to every hand but staff's, its own chain). Its tie to matter is the LIN:
   `visionId__grounded_in__treeId`, law in `domain/grounding.ts`, every step the server's

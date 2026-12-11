@@ -1869,6 +1869,23 @@ needs nothing new for it: the events come through the pulses page the tab alread
 nights through the document door's `lifetree_occupancy` (world-readable, dates alone — the
 `stays_occupancy` trigger's mirror of accepted stays). One read per listed bed.
 
+### The living gate's name (migration 078)
+
+A tree lives until it has dissolved. The field every law asks is `dissolvedAt` on the tree's
+document (it was declared as `diedAt` and never written by any hand). Five functions read it:
+`seed.ground_lawful`, `seed.repair_vision_grounds_facts`, `seed.vision_ground_trees`,
+`seed.vision_carries_light` and `seed.tree_invite_command`. The migration restates each from
+the catalog with the one word changed, keeping owner, grants and settings; it stops if any
+other function reads the old name. `seed.vision_ground_trees` hands the API the key
+`dissolvedAt`, which `seed/api/organs.mjs` reads. A tree document that carried `diedAt` keeps
+its value under the new name.
+
+The migration adds no command. The law of dissolution (`src/domain/dissolution.ts`) is
+compiled into the runtime with the rest of the shared domain and asked by nothing yet: no
+command opens, accepts or seals a dissolution on this node, and the document rule
+(`seed.rule_lifetrees`, 051) does not yet freeze `dissolvedAt` or `dissolving` against a
+carer's own update. Apply 078 before starting the API of the same commit.
+
 ### Rooms and furniture (migration 077)
 
 A bed may stand in a room and be one side of a piece of furniture (ring 2026-12-10). Both are

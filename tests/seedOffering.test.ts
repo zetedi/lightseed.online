@@ -35,7 +35,7 @@ it('rechecks both sides of authority and terminal offering status before sealing
     await expect(prepareOfferingAcceptance(params({...context(),...patch}))).rejects.toMatchObject({code:'OFFERING_REJECTED',refusal:'permission-denied'});
   const closed=context();Object.assign(closed.offering,{offeringStatus:'accepted'});
   await expect(prepareOfferingAcceptance(params(closed))).rejects.toMatchObject({code:'OFFERING_REJECTED',refusal:'failed-precondition'});
-  const dead=context();Object.assign(dead.receiver,{diedAt:'2026-01-01T00:00:00Z'});
+  const dead=context();Object.assign(dead.receiver,{dissolvedAt:'2026-01-01T00:00:00Z'});
   await expect(prepareOfferingAcceptance(params(dead))).rejects.toMatchObject({refusal:'failed-precondition'});
   const huge=context();huge.source.blockHeight=Number.MAX_SAFE_INTEGER;
   await expect(prepareOfferingAcceptance(params(huge))).rejects.toMatchObject({code:'22023'});

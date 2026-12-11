@@ -64,7 +64,7 @@ export const acceptOffering = onCall({ cors: true }, async (request) => {
             receiver: {
                 exists: !!receiver,
                 standing,
-                diedAtMs: receiver?.diedAt && typeof receiver.diedAt.toMillis === "function" ? receiver.diedAt.toMillis() : null,
+                dissolvedAtMs: receiver?.dissolvedAt && typeof receiver.dissolvedAt.toMillis === "function" ? receiver.dissolvedAt.toMillis() : null,
             },
             fromTree: { exists: !!fromTree, standing: fromStanding },
         });

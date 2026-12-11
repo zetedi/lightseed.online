@@ -37,7 +37,7 @@ const text=value=>typeof value==='string'?value:'';
 const groundGateOf=(offering,context)=>{
   if(offering.offeredToKind!=='vision')return {toKind:offering.offeredToKind};
   const trees=(Array.isArray(context.groundTrees)?context.groundTrees:[]).map(t=>({treeType:t.treeType,isNature:t.isNature,validated:t.validated,validatorId:t.validatorId,
-    diedAtMs:t.diedAt===undefined||t.diedAt===null?null:(msOf(t.diedAt)??1),lastCaredAtMs:msOf(t.lastCaredAt)}));
+    dissolvedAtMs:t.dissolvedAt===undefined||t.dissolvedAt===null?null:(msOf(t.dissolvedAt)??1),lastCaredAtMs:msOf(t.lastCaredAt)}));
   return {toKind:'vision',visionLight:visionLightOf(trees,Date.now())};
 };
 
@@ -50,7 +50,7 @@ export function prepareWitness({uid,context,pulseId}) {
   const judgment=judgeWitness({witnessUid:uid,
     pulse:{exists:!!context.exists,care:pulse.care,wateringConfirmedBy:pulse.wateringConfirmedBy,carerUid,treeId,createdAtMs:msOf(context.createdAt)},
     witnessSinceMs:msOf(context.witnessSince),
-    tree:{exists:tree!==null,treeType:tree?.treeType,diedAtMs:tree?msOf(tree.diedAt):null},
+    tree:{exists:tree!==null,treeType:tree?.treeType,dissolvedAtMs:tree?msOf(tree.dissolvedAt):null},
     carerRayExists:!!context.carerRayExists,witnessRayExists:!!context.witnessRayExists});
   if(judgment.outcome==='reject')refuse(judgment.code==='not-found'?'watering_missing':judgment.code==='permission-denied'?'forbidden':'witness_refused',
     judgment.code==='not-found'?404:judgment.code==='permission-denied'?403:409);

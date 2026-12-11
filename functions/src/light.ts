@@ -62,7 +62,7 @@ export const witnessWatering = onCall({ cors: true }, async (request) => {
             (pulse.createdAt && typeof pulse.createdAt.toMillis === "function") ? pulse.createdAt.toMillis() : null;
 
         let witnessSinceMs: number | null = null;
-        let treeFacts: { exists: boolean; treeType?: unknown; diedAtMs: number | null } = { exists: false, diedAtMs: null };
+        let treeFacts: { exists: boolean; treeType?: unknown; dissolvedAtMs: number | null } = { exists: false, dissolvedAtMs: null };
         let communityId: string | undefined;
         let carerRef: FirebaseFirestore.DocumentReference | null = null;
         let witnessRef: FirebaseFirestore.DocumentReference | null = null;
@@ -88,7 +88,7 @@ export const witnessWatering = onCall({ cors: true }, async (request) => {
                 treeFacts = {
                     exists: true,
                     treeType: tree.treeType,
-                    diedAtMs: (tree.diedAt && typeof tree.diedAt.toMillis === "function") ? tree.diedAt.toMillis() : null,
+                    dissolvedAtMs: (tree.dissolvedAt && typeof tree.dissolvedAt.toMillis === "function") ? tree.dissolvedAt.toMillis() : null,
                 };
                 // Provenance: the community the tree was born in, else the one rooted at the
                 // tree's domain (ring 2026-09-19) — so a personal tree's care at Per Auset

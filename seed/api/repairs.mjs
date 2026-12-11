@@ -65,7 +65,7 @@ export async function repairCommand({repository,uid,command}) {
       const stamp=value=>{const ms=typeof value==='string'?Date.parse(value):Number.NaN;return Number.isFinite(ms)?ms:null;};
       const plan=planGroundMigration(
         facts.visions.map(v=>({id:v.id,authorId:v.authorId??'',title:v.title??null,visibility:visibilityOf(v.visibility),lifetreeId:v.lifetreeId??null,createdAtMs:stamp(v.createdAt)})),
-        facts.trees.map(t=>({id:t.id,anchorUid:t.anchorUid??'',treeType:t.treeType??null,visibility:visibilityOf(t.visibility),diedAtMs:t.died?1:null,carerUids:t.carerUids??[]})),
+        facts.trees.map(t=>({id:t.id,anchorUid:t.anchorUid??'',treeType:t.treeType??null,visibility:visibilityOf(t.visibility),dissolvedAtMs:t.died?1:null,carerUids:t.carerUids??[]})),
         facts.standing);
       if(command.apply!==true)return {apply:false,counts:plan.counts,refusals:plan.refusals,rows:plan.rows};
       const acts=groundMigrationActs(plan);

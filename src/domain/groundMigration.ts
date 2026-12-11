@@ -24,7 +24,7 @@ import { groundRefusal, MAX_VISIONS_PER_TREE } from './grounding';
 //               speaks for the tree ever agreed. No ground is written; the honest act is a knock
 //               the tree's carers answer.
 //   refused     the law forbids this ground today (a private vision or tree, a secret tree, a
-//               bed, a tree that died, a tree seen less far than the vision). It keeps its old
+//               bed, a tree that dissolved, a tree seen less far than the vision). It keeps its old
 //               field until the law has a room for it. `refusal` says why.
 //   tree_gone   the field names a tree that no longer exists.
 //   tree_full   the tree already grounds twelve; later visions wait.
@@ -46,7 +46,7 @@ export interface MigrationTree {
   anchorUid: string;
   treeType?: string | null;
   visibility?: string | null;
-  diedAtMs?: number | null;
+  dissolvedAtMs?: number | null;
   carerUids: readonly string[];   // keeper and steward links (the anchor is read from anchorUid)
 }
 export type GroundMigrationVerdict = 'ground' | 'needs_yes' | 'refused' | 'tree_gone' | 'tree_full' | 'already';

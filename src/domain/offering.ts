@@ -1,4 +1,5 @@
 import type { DomainKey } from './words';
+import { treeLives } from './dissolution';
 // OFFERINGS — a being offers a BED, a SERVICE or CODE and may name the light with which they hope
 // the contribution will be appreciated AFTER it is received. Trust admits; the ray follows the
 // dream. The suggestion is an agreement, never a gate or purchase price. This module is the pure
@@ -111,7 +112,7 @@ export interface OfferingAcceptFacts {
     receiver: {
         exists: boolean;
         standing: boolean;       // the acceptor stands for the receiver (carer / author)
-        diedAtMs: number | null; // a tree that died accepts memory, not offerings
+        dissolvedAtMs: number | null; // a dissolved tree accepts memory, not offerings
     };
     fromTree: { exists: boolean; standing: boolean }; // standing: the OFFERER cares for it (keeper / keeper / steward)
 }
@@ -133,7 +134,7 @@ export const judgeOfferingAccept = (f: OfferingAcceptFacts): OfferingAcceptJudgm
     if (f.acceptorUid === f.offering.authorId) return reject('failed-precondition', 'You cannot accept your own offering.');
     if (!f.receiver.exists) return reject('not-found', 'The being this was offered to no longer exists.');
     if (!f.receiver.standing) return reject('permission-denied', "Only the receiver's keeper, keepers or stewards may accept it.");
-    if (f.receiver.diedAtMs !== null) return reject('failed-precondition', 'A tree that has died keeps memory, not offerings.');
+    if (!treeLives(f.receiver)) return reject('failed-precondition', 'A tree that has dissolved keeps memory, not offerings.');
     if (!f.fromTree.exists) return reject('not-found', "The offerer's tree no longer exists.");
     // Lumo's review (2026-09-07): the twin block lands on the offerer's tree and moves its head,
     // so the offerer must hold that tree — else two hands could rewrite a third being's chain.

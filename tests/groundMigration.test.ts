@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { planGroundMigration, groundMigrationActs, migratedGroundFields, planFieldRetirement, type MigrationTree, type MigrationVision } from '../src/domain/groundMigration';
 
 // THE OLD TIE BECOMES A GROUND (step 4, the plan): what would be written, and what would not, and why.
-const tree = (over: Partial<MigrationTree> = {}): MigrationTree => ({ id: 't1', anchorUid: 'u-anchor', treeType: 'LIFETREE', visibility: 'public', diedAtMs: null, carerUids: [], ...over });
+const tree = (over: Partial<MigrationTree> = {}): MigrationTree => ({ id: 't1', anchorUid: 'u-anchor', treeType: 'LIFETREE', visibility: 'public', dissolvedAtMs: null, carerUids: [], ...over });
 const vision = (over: Partial<MigrationVision> = {}): MigrationVision => ({ id: 'v1', authorId: 'u-anchor', title: 'A clearing', visibility: 'public', lifetreeId: 't1', createdAtMs: 100, ...over });
 const one = (v: MigrationVision, t: MigrationTree | null, standing: { visionId: string; treeId: string }[] = []) =>
   planGroundMigration([v], t ? [t] : [], standing).rows[0];
@@ -22,7 +22,7 @@ describe('one vision, one old field', () => {
     expect(one(vision(), tree({ visibility: 'node' }))).toMatchObject({ verdict: 'refused', refusal: 'ground_tree_hidden' });
     expect(one(vision(), tree({ treeType: 'SECRET' }))).toMatchObject({ verdict: 'refused', refusal: 'ground_secret_tree' });
     expect(one(vision(), tree({ treeType: 'BED' }))).toMatchObject({ verdict: 'refused', refusal: 'ground_bed' });
-    expect(one(vision(), tree({ diedAtMs: 5 }))).toMatchObject({ verdict: 'refused', refusal: 'ground_tree_gone' });
+    expect(one(vision(), tree({ dissolvedAtMs: 5 }))).toMatchObject({ verdict: 'refused', refusal: 'ground_tree_gone' });
   });
   it('a field naming no living record, and a ground that already stands', () => {
     expect(one(vision(), null).verdict).toBe('tree_gone');

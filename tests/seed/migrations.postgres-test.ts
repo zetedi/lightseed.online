@@ -1517,7 +1517,7 @@ describe('independent tree invitations', () => {
     const db=await apiDatabase();
     try {
       sql(`INSERT INTO lifetrees VALUES ('tree','{"anchorUid":"alice","treeType":"LIFETREE","validated":false}'),
-        ('bed','{"anchorUid":"bob","treeType":"BED"}'),('dead','{"anchorUid":"bob","treeType":"LIFETREE","diedAt":123}');
+        ('bed','{"anchorUid":"bob","treeType":"BED"}'),('dead','{"anchorUid":"bob","treeType":"LIFETREE","dissolvedAt":123}');
         INSERT INTO config VALUES ('limits','{"guardiansToValidate":2}');`);
       const {invite}=await db.treeInviteCommand('alice',{action:'mint',treeId:'tree',open:false,member:'bob',role:'guardian'});
       await expect(db.treeInviteCommand('bob',{action:'accept',id:invite.id})).rejects.toThrow('guard_no_living_tree');

@@ -1,4 +1,5 @@
 import type { DomainKey } from './words';
+import { treeLives } from './dissolution';
 
 // THE GROUND (proposal 2026-11-17, step 1: the law). A vision is a being in its own right — voiced
 // by its author, growing its own chain, needing no tree to exist. GROUNDING is where idea meets
@@ -40,7 +41,7 @@ type Visibility = 'public' | 'node' | 'private';
 export interface GroundTreeFacts {
   treeType?: string | null;       // absent = 'LIFETREE'
   visibility?: string | null;     // absent = 'public' (the tree's legacy default)
-  diedAtMs?: number | null;
+  dissolvedAtMs?: number | null;
 }
 export interface GroundVisionFacts {
   authorId: string;
@@ -51,8 +52,8 @@ export interface GroundVisionFacts {
 const reach = (v: string | null | undefined): number =>
   v == null || v === 'public' ? 2 : (v as Visibility) === 'node' ? 1 : 0;
 
-// A ground stands in a living tree.
-export const groundTreeLives = (tree: Pick<GroundTreeFacts, 'diedAtMs'>): boolean => tree.diedAtMs == null;
+// A ground stands in a living tree (the living gate's one home: domain/dissolution).
+export const groundTreeLives = (tree: Pick<GroundTreeFacts, 'dissolvedAtMs'>): boolean => treeLives(tree);
 
 // MAY THIS TREE GROUND THIS VISION? — the part of the law that looks only at the two beings.
 //   · a secret tree grants nothing outside itself, and a bed is furniture: neither grounds anyone;
@@ -77,7 +78,7 @@ export const groundRefusal = (tree: GroundTreeFacts, vision: Pick<GroundVisionFa
 // A STANDING GROUND KEEPS FAITH only while neither being has been drawn private and the tree is
 // still seen at least as far as the vision. Asked again whenever either side changes who may see
 // it: a ground that no longer keeps faith must be released before the change stands.
-// Death does not break it — a ground in a tree that has died is a memory, and is kept as one.
+// Dissolution does not break it — a ground in a tree that has dissolved is a memory, and is kept as one.
 export const groundKeepsFaith = (tree: Pick<GroundTreeFacts, 'treeType' | 'visibility'>, vision: Pick<GroundVisionFacts, 'visibility'>): boolean =>
   tree.treeType !== 'SECRET' && tree.treeType !== 'BED'
   && reach(vision.visibility) >= 1 && reach(tree.visibility) >= reach(vision.visibility);
@@ -105,7 +106,7 @@ export const groundAskRefusal = (f: GroundAskFacts): DomainKey | null => {
 };
 
 // THE YES — a carer of the tree answers an ask that still stands. Everything the ask checked is
-// checked again: a tree may have died, turned private or filled between the knock and the answer.
+// checked again: a tree may have dissolved, turned private or filled between the knock and the answer.
 export interface GroundAcceptFacts {
   accepterUid: string;
   accepterCaresForTree: boolean;  // keeper (the anchor or a keeper link) or steward — the caller proves it
@@ -165,7 +166,7 @@ export const isSeekingGround = (groundCount: number): boolean => !(groundCount >
 // for within the year (the validation window), and standing in the web of trust — a lifetree must
 // be validated; a guarded (nature) tree is stood for by its community and needs no validation of
 // its own. Consent alone is not enough: a ground in one's own neglected tree carries no light.
-// A ground in a tree that has died is remembered, and carries none.
+// A ground in a tree that has dissolved is remembered, and carries none.
 // ENFORCED (ring 2026-11-18) wherever light moves around a vision: the appreciation of an offering
 // made to a vision, and a community's spend on one, are refused (`light_vision_ungrounded`) unless
 // this answers yes — domain/spend asks it of the facts the server read (`visionLightOf`), on both
@@ -175,7 +176,7 @@ export const GROUND_CARE_WINDOW_MS = 365 * 24 * 3600 * 1000; // a year, as guard
 export interface GroundLightFacts {
   treeType?: string | null;
   isNature?: boolean | null;       // the legacy mark of a guarded tree
-  diedAtMs?: number | null;
+  dissolvedAtMs?: number | null;
   validated?: boolean | null;      // EXPLICITLY validated (a peer or an initiate, never SYSTEM/GENESIS) — the caller proves it
   lastCaredAtMs?: number | null;
 }
@@ -254,12 +255,12 @@ export const isRootVision = (grounds: readonly Pick<VisionGroundFacts, 'birth'>[
 // alone: a tree never cared for carries no light, whatever else was edited on it.
 export interface GroundTreeRecord {
   treeType?: unknown; isNature?: unknown; validated?: unknown; validatorId?: unknown;
-  diedAtMs?: number | null; lastCaredAtMs?: number | null;
+  dissolvedAtMs?: number | null; lastCaredAtMs?: number | null;
 }
 export const groundLightFactsOf = (tree: GroundTreeRecord): GroundLightFacts => ({
   treeType: typeof tree.treeType === 'string' ? tree.treeType : null,
   isNature: tree.isNature === true,
-  diedAtMs: tree.diedAtMs ?? null,
+  dissolvedAtMs: tree.dissolvedAtMs ?? null,
   validated: tree.validated === true && typeof tree.validatorId === 'string' && tree.validatorId !== ''
     && tree.validatorId !== 'SYSTEM' && tree.validatorId !== 'GENESIS',
   lastCaredAtMs: tree.lastCaredAtMs ?? null,

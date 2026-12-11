@@ -24,7 +24,7 @@ const docId=()=>randomBytes(20).toString('hex');
 const lidAt=ms=>uuidv7(ms,randomBytes(10));
 // A being's visibility as the law reads it: absent is the legacy 'public'; a non-string is unreadable.
 const visibilityOf=being=>being.visibility===undefined||being.visibility===null?null:typeof being.visibility==='string'?being.visibility:'unreadable';
-const treeFactsOf=tree=>({treeType:typeof tree.treeType==='string'?tree.treeType:null,visibility:visibilityOf(tree),diedAtMs:tree.diedAt?1:null});
+const treeFactsOf=tree=>({treeType:typeof tree.treeType==='string'?tree.treeType:null,visibility:visibilityOf(tree),dissolvedAtMs:tree.dissolvedAt?1:null});
 const visionFactsOf=vision=>({authorId:text(vision.authorId),visibility:visibilityOf(vision)});
 const nameOf=(profile,speaksFor)=>publicNameOf({displayName:text(profile?.displayName)||text(profile?.name),anonymous:!!profile?.anonymous,treeName:speaksFor})||'A being';
 

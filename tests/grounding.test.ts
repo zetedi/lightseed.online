@@ -20,7 +20,7 @@ import { seedRequest } from '../src/domain/seedRequest.mjs';
 
 const author = 'u-visionary';
 const vision = { authorId: author, visibility: 'public' };
-const tree = { treeType: 'LIFETREE', visibility: 'public', diedAtMs: null };
+const tree = { treeType: 'LIFETREE', visibility: 'public', dissolvedAtMs: null };
 
 describe('which tree may ground which vision', () => {
   it('a lifetree and a nature tree may; a tree with no kind is a lifetree', () => {
@@ -33,7 +33,7 @@ describe('which tree may ground which vision', () => {
     expect(groundRefusal({ treeType: 'BED' }, vision)).toBe('ground_bed');
   });
   it('a ground is asked of the living', () => {
-    expect(groundRefusal({ ...tree, diedAtMs: 1 }, vision)).toBe('ground_tree_gone');
+    expect(groundRefusal({ ...tree, dissolvedAtMs: 1 }, vision)).toBe('ground_tree_gone');
   });
   it('a tree never grounds a vision seen further than itself', () => {
     expect(groundRefusal({ visibility: 'node' }, { visibility: 'public' })).toBe('ground_tree_hidden');
@@ -118,7 +118,7 @@ describe('the yes', () => {
     expect(groundAcceptRefusal(yes({ accepterUid: '' }))).toBe('ground_accept_carer_only');
   });
   it('what the ask checked is checked again at the answer', () => {
-    expect(groundAcceptRefusal(yes({ tree: { ...tree, diedAtMs: 5 } }))).toBe('ground_tree_gone');
+    expect(groundAcceptRefusal(yes({ tree: { ...tree, dissolvedAtMs: 5 } }))).toBe('ground_tree_gone');
     expect(groundAcceptRefusal(yes({ tree: { ...tree, visibility: 'private' } }))).toBe('ground_tree_hidden');
     expect(groundAcceptRefusal(yes({ vision: { authorId: author, visibility: 'private' } }))).toBe('ground_vision_hidden');
     expect(groundAcceptRefusal(yes({ alreadyGrounded: true }))).toBe('ground_already');
@@ -169,7 +169,7 @@ describe('seeking ground, and the light', () => {
 describe('the light reaches a vision through cared-for ground', () => {
   const DAY = 86_400_000;
   const now = 1_000 * DAY;
-  const lit = { treeType: 'LIFETREE', diedAtMs: null, validated: true, lastCaredAtMs: now - 10 * DAY };
+  const lit = { treeType: 'LIFETREE', dissolvedAtMs: null, validated: true, lastCaredAtMs: now - 10 * DAY };
 
   it('a living, validated lifetree cared for within the year carries light', () => {
     expect(groundCarriesLight(lit, now)).toBe(true);
@@ -192,13 +192,13 @@ describe('the light reaches a vision through cared-for ground', () => {
     expect(groundCarriesLight({ ...lit, isNature: true, validated: false }, now)).toBe(true);
   });
   it('the dead, the secret and the bed carry none', () => {
-    expect(groundCarriesLight({ ...lit, diedAtMs: now - DAY }, now)).toBe(false);
+    expect(groundCarriesLight({ ...lit, dissolvedAtMs: now - DAY }, now)).toBe(false);
     expect(groundCarriesLight({ ...lit, treeType: 'SECRET' }, now)).toBe(false);
     expect(groundCarriesLight({ ...lit, treeType: 'BED' }, now)).toBe(false);
   });
   it('a vision receives light when any one of its grounds carries it, and never with none', () => {
     expect(visionReceivesLight([], now)).toBe(false);
-    expect(visionReceivesLight([{ ...lit, validated: false }, { ...lit, diedAtMs: 1 }], now)).toBe(false);
+    expect(visionReceivesLight([{ ...lit, validated: false }, { ...lit, dissolvedAtMs: 1 }], now)).toBe(false);
     expect(visionReceivesLight([{ ...lit, validated: false }, lit], now)).toBe(true);
   });
 });
@@ -344,14 +344,14 @@ describe('may light move around this vision', () => {
     expect(visionLightOf([lit], now)).toBe(true);
     expect(visionLightOf([{ ...lit, lastCaredAtMs: stale }], now)).toBe(false);
     expect(visionLightOf([{ ...lit, lastCaredAtMs: null }], now)).toBe(false);
-    expect(visionLightOf([{ ...lit, diedAtMs: 5 }], now)).toBe(false);
+    expect(visionLightOf([{ ...lit, dissolvedAtMs: 5 }], now)).toBe(false);
     expect(visionLightOf([{ ...lit, validated: false }], now)).toBe(false);
     for (const validatorId of ['SYSTEM', 'GENESIS', '', undefined, 7]) expect(visionLightOf([{ ...lit, validatorId }], now)).toBe(false);
     for (const treeType of ['SECRET', 'BED']) expect(visionLightOf([{ ...lit, treeType }], now)).toBe(false);
     expect(visionLightOf([{ treeType: 'GUARDED', lastCaredAtMs: recent }], now)).toBe(true);
     expect(visionLightOf([{ isNature: true, lastCaredAtMs: recent }], now)).toBe(true);
     // one living ground among dead ones is enough
-    expect(visionLightOf([{ ...lit, diedAtMs: 5 }, { ...lit, validated: false }, lit], now)).toBe(true);
+    expect(visionLightOf([{ ...lit, dissolvedAtMs: 5 }, { ...lit, validated: false }, lit], now)).toBe(true);
     expect(groundLightFactsOf({ validated: 'true', validatorId: 'u' }).validated).toBe(false);
   });
 });

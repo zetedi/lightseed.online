@@ -57,7 +57,7 @@ const groundGateOf = async (t: Transaction, o: Record<string, unknown>): Promise
     const records = trees.filter((s) => s.exists).map((s) => {
         const tree = s.data() as Record<string, unknown>;
         return { treeType: tree.treeType, isNature: tree.isNature, validated: tree.validated, validatorId: tree.validatorId,
-            diedAtMs: tree.diedAt ? (msOf(tree.diedAt) ?? 1) : null, lastCaredAtMs: msOf(tree.lastCaredAt) };
+            dissolvedAtMs: tree.dissolvedAt ? (msOf(tree.dissolvedAt) ?? 1) : null, lastCaredAtMs: msOf(tree.lastCaredAt) };
     });
     return { toKind: "vision", visionLight: visionLightOf(records, Date.now()) };
 };

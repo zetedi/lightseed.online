@@ -33,7 +33,7 @@ export const TreeVisions = ({ tree, currentUserId, caresForTree, onViewVision, o
     // Whether this tree may ground anything at all (its kind, its life, its visibility) — asked
     // of the law with the most modest vision, so only the tree's own reasons answer.
     const treeRefusal = groundRefusal(
-        { treeType: tree.treeType, visibility: tree.visibility, diedAtMs: (tree as { diedAt?: unknown }).diedAt ? 1 : null },
+        { treeType: tree.treeType, visibility: tree.visibility, dissolvedAtMs: (tree as { dissolvedAt?: unknown }).dissolvedAt ? 1 : null },
         { visibility: 'node' },
     );
 

@@ -104,7 +104,7 @@ describe('the lifecycle of an offering of care', () => {
 const sound = (): OfferingAcceptFacts => ({
   acceptorUid: 'bob',
   offering: { exists: true, type: 'offering', status: undefined, active: true, authorId: 'ana', toKind: 'tree', toId: 'treeB', fromTreeId: 'treeA' },
-  receiver: { exists: true, standing: true, diedAtMs: null },
+  receiver: { exists: true, standing: true, dissolvedAtMs: null },
   fromTree: { exists: true, standing: true },
 });
 const broken = (over: (f: OfferingAcceptFacts) => void): OfferingAcceptFacts => { const f = sound(); over(f); return f; };
@@ -139,11 +139,11 @@ describe('judgeOfferingAccept — the whole law of acceptance', () => {
     rejects(f => { f.offering.active = false; }, 'failed-precondition', /resting/);
   });
 
-  it('refuses the author, a hand without standing, a dead tree, and a vanished side', () => {
+  it('refuses the author, a hand without standing, a dissolved tree, and a vanished side', () => {
     rejects(f => { f.acceptorUid = 'ana'; }, 'failed-precondition', /your own offering/);
     rejects(f => { f.receiver.standing = false; }, 'permission-denied', /keeper, keepers or stewards/);
     rejects(f => { f.receiver.exists = false; }, 'not-found', /offered to no longer exists/);
-    rejects(f => { f.receiver.diedAtMs = 1; }, 'failed-precondition', /died/);
+    rejects(f => { f.receiver.dissolvedAtMs = 1; }, 'failed-precondition', /dissolved/);
     rejects(f => { f.fromTree.exists = false; }, 'not-found', /offerer's tree/);
     // Lumo's review (2026-09-07): the offerer must hold the tree the twin block lands on…
     rejects(f => { f.fromTree.standing = false; }, 'permission-denied', /does not care for the tree/);
@@ -160,7 +160,7 @@ describe('the functions mirror stays true', () => {
     const cases: Array<(f: OfferingAcceptFacts) => void> = [
       () => {}, f => { f.offering.exists = false; }, f => { f.offering.type = 'x'; }, f => { f.offering.toKind = 'bed'; },
       f => { f.offering.status = 'accepted'; }, f => { f.offering.active = false; }, f => { f.acceptorUid = 'ana'; },
-      f => { f.receiver.standing = false; }, f => { f.receiver.exists = false; }, f => { f.receiver.diedAtMs = 5; },
+      f => { f.receiver.standing = false; }, f => { f.receiver.exists = false; }, f => { f.receiver.dissolvedAtMs = 5; },
       f => { f.fromTree.exists = false; }, f => { f.offering.toKind = 'vision'; },
     ];
     for (const c of cases) expect(serverJudgeOfferingAccept(broken(c))).toEqual(judgeOfferingAccept(broken(c)));

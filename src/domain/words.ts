@@ -43,7 +43,7 @@ export const DOMAIN_KEYS = [
   // papers — a place's own chapters (domain/papers)
   'paper_key_bad', 'paper_title_long',
   // unmint — taking back an accidental head mint (domain/unmint)
-  'unmint_not_author', 'unmint_not_mint', 'unmint_not_last', 'unmint_witnessed', 'unmint_coheld',
+  'unmint_not_author', 'unmint_not_mint', 'unmint_not_last', 'unmint_witnessed', 'unmint_coheld', 'unmint_dissolution',
   // the birth of a block — the server's judgment on a new chain link (domain/chain/birth)
   'block_no_bearer', 'block_field_unknown', 'block_field_bad', 'block_type_unlawful', 'block_not_carer',
   'block_witness_forged', 'block_care_type', 'block_reach_loud', 'block_reach_stranger', 'block_visibility_bad', 'block_seen_forged',
@@ -66,7 +66,7 @@ export const DOMAIN_KEYS = [
   'hand_being_delete', 'hand_pulse_mend', 'hand_letters', 'hand_people_read', 'hand_node_config',
   // guardianship — guardians of light: the asking, the answering, the refusals (domain/guardianship)
   'guard_ask', 'guard_accept', 'guard_decline',
-  'guard_not_keeper', 'guard_not_lifetree', 'guard_tree_dead', 'guard_self', 'guard_no_living_tree', 'guard_already', 'guard_pending',
+  'guard_not_keeper', 'guard_not_lifetree', 'guard_tree_dissolved', 'guard_self', 'guard_no_living_tree', 'guard_already', 'guard_pending',
   // web doors — a link a being carries outward (domain/webLink)
   'link_not_web', 'link_not_valid', 'links_too_many', 'tree_no_anchor',
   // featured videos — a link the law cannot read, named beside its row (domain/featuredVideo, rings 2026-11-20, -24)
@@ -82,6 +82,12 @@ export const DOMAIN_KEYS = [
   'ground_secret_tree', 'ground_bed', 'ground_tree_gone', 'ground_tree_hidden', 'ground_vision_hidden', 'ground_ask_author_only',
   'ground_already', 'ground_already_asked', 'ground_vision_full', 'ground_tree_full', 'ground_no_request',
   'ground_accept_carer_only', 'ground_not_standing', 'ground_release_not_yours',
+  // the dissolution — a tree ends by its keepers' will, into another tree or the wind (domain/dissolution)
+  'dissolve_bed', 'dissolve_secret', 'dissolve_already', 'dissolve_into_self', 'dissolve_into_kind', 'dissolve_into_gone',
+  'dissolve_private_heir', 'dissolve_keeper_only', 'dissolve_already_open', 'dissolve_reason', 'dissolve_given_needs_heir',
+  'dissolve_not_open', 'dissolve_already_consented', 'dissolve_accept_keeper_only', 'dissolve_already_accepted',
+  'dissolve_withdraw_not_yours', 'dissolve_waiting_keepers', 'dissolve_waiting_heir', 'dissolve_window_open',
+  'tree_delete_not_yours', 'tree_delete_dissolved', 'tree_delete_has_story',
   // doors — a keeper claims a door by proof; a face door is granted (domain/doors)
   'door_not_hostname', 'door_is_node', 'door_is_domain', 'door_already', 'door_taken', 'hand_door_grant',
 ] as const;

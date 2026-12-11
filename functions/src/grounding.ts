@@ -71,7 +71,7 @@ const visibilityOf = (being: Doc): string | null =>
 const treeFactsOf = (tree: Doc) => ({
     treeType: typeof tree.treeType === "string" ? tree.treeType : null,
     visibility: visibilityOf(tree),
-    diedAtMs: tree.diedAt ? (tsToMs(tree.diedAt) || 1) : null,
+    dissolvedAtMs: tree.dissolvedAt ? (tsToMs(tree.dissolvedAt) || 1) : null,
 });
 const visionFactsOf = (vision: Doc) => ({ authorId: String(vision.authorId || ""), visibility: visibilityOf(vision) });
 

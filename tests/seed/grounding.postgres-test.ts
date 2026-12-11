@@ -160,6 +160,19 @@ describe('the ground on the independent node', () => {
     }
   });
 
+  it('a dissolved tree grounds no one: the living gate reads dissolvedAt, and no function of the soil reads the old name (migration 078)', async () => {
+    const t = await serve();
+    try {
+      world(t.sql);
+      t.sql(`UPDATE lifetrees SET doc=doc||'{"dissolvedAt":"2026-12-11T00:00:00.000000Z"}' WHERE id='t1'`);
+      expect((await t.ground('ask', 'alice')).body).toEqual({ error: 'ground_tree_gone' });
+      expect(t.link('ground_request')).toBeNull();
+      expect(t.sql(`SELECT seed.ground_lawful('{"dissolvedAt":"2026-12-11T00:00:00.000000Z"}'::jsonb,'{}'::jsonb)`)).toBe('f');
+      expect(t.sql(`SELECT seed.ground_lawful('{"diedAt":"2026-12-11T00:00:00.000000Z"}'::jsonb,'{}'::jsonb)`)).toBe('t');
+      expect(t.sql(`SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname='seed' AND p.prosrc LIKE '%diedAt%'`)).toBe('0');
+    } finally { await t.close(); }
+  });
+
   it('the yes stands only on a knock made by the one who is the author now', async () => {
     const t = await serve();
     try {

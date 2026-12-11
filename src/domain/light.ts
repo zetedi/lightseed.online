@@ -1,5 +1,6 @@
 import { DAY_MS } from './watering';
 import type { Being } from './being';
+import { treeLives } from './dissolution';
 
 // THE LAW OF LIGHT: the five rings of 2026-07-19 as arithmetic, pure and testable:
 //
@@ -55,7 +56,7 @@ export const KINDLE_UNITS_PER_WITNESSED_CARE = RAY_UNITS;
 // warms the world but mints nothing; that is the forgery-resistance of the whole economy.
 export interface CareAct {
   witnessed: boolean; // a human circle member's authenticated hand (the witnessWatering callable)
-  treeAlive: boolean; // the cared for being still lives (a dead tree kindles memory, not light)
+  treeAlive: boolean; // the cared for being still lives (a dissolved tree kindles memory, not light)
 }
 
 export const kindles = (act: CareAct): boolean => act.witnessed && act.treeAlive;
@@ -207,7 +208,7 @@ export interface WitnessFacts {
   witnessUid: string;
   pulse: { exists: boolean; care?: unknown; wateringConfirmedBy?: unknown; carerUid: string; treeId: string; createdAtMs: number | null };
   witnessSinceMs: number | null;
-  tree: { exists: boolean; treeType?: unknown; diedAtMs: number | null };
+  tree: { exists: boolean; treeType?: unknown; dissolvedAtMs: number | null };
   carerRayExists: boolean;
   witnessRayExists: boolean;
 }
@@ -228,7 +229,7 @@ export function judgeWitness(f: WitnessFacts): WitnessJudgment {
   if (f.witnessSinceMs > f.pulse.createdAtMs) return reject('failed-precondition', 'Your standing on this tree began after this watering.');
   if (!f.tree.exists) return reject('not-found', 'That tree no longer exists.');
   if (f.tree.treeType === 'BED') return reject('failed-precondition', 'A bed is not cared for for light.');
-  if (f.tree.diedAtMs !== null) return reject('failed-precondition', 'A tree that has died kindles memory, not light.');
+  if (!treeLives(f.tree)) return reject('failed-precondition', 'A tree that has dissolved kindles memory, not light.');
   const dayKey = kindleDayKeyFromMs(f.pulse.createdAtMs);
   if (f.tree.treeType === 'SECRET') return { outcome: 'kindle', dayKey, carerRay: null, witnessRay: null };
   const carerRay = f.carerRayExists ? null : { holderUid: f.pulse.carerUid, role: 'carer' as const, units: RAY_UNITS };

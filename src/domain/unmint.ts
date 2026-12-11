@@ -31,10 +31,11 @@ export interface UnmintPulseFacts {
   matchedLifetreeId?: string;
   offeringId?: string;        // an accepted offering's twin (ring 2026-09-06): co-minted, co-held
   groundAct?: string;         // a ground's block (domain/grounding): written on two chains, co-held
+  dissolveRole?: string;      // a dissolution's block (domain/dissolution): never taken back, by any hand
 }
 
 export type UnmintRefusal = Extract<DomainKey,
-  'unmint_not_author' | 'unmint_not_mint' | 'unmint_not_last' | 'unmint_witnessed' | 'unmint_coheld'>;
+  'unmint_not_author' | 'unmint_not_mint' | 'unmint_not_last' | 'unmint_witnessed' | 'unmint_coheld' | 'unmint_dissolution'>;
 
 // NOTHING CO-HELD CAN BE UNSAID (Zoltán, 2026-08-15): the moment another being's mark
 // lands on a block — seen, loved, vetoed, or co-minted as an alignment's paired block —
@@ -62,6 +63,10 @@ export const unmintRefusal = (
   tree: { latestHash?: string },
   viewerUid: string | undefined,
 ): UnmintRefusal | null => {
+  // A DISSOLUTION IS NEVER UNSAID (domain/dissolution): asked FIRST, because both hands let staff
+  // pass the first refusal when it is a social one — and this one is structural. The last block
+  // stays its chain's head for ever, so without this it would stay takeable for ever.
+  if (pulse.dissolveRole) return 'unmint_dissolution';
   if (!viewerUid || pulse.authorId !== viewerUid) return 'unmint_not_author';
   if (!pulse.lifetreeId || !pulse.hash || pulse.type === 'decision') return 'unmint_not_mint';
   if (pulse.wateringConfirmedBy === 'guardian') return 'unmint_witnessed';
