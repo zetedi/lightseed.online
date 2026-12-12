@@ -291,6 +291,14 @@ volumes:
   assert.equal(grounds.length,1);assert.equal(grounds[0].from,vision.id);assert.equal(grounds[0].self,true);
   assert.equal(typeof (await post('/v1/grounding/command',{action:'release',visionId:vision.id,treeId:soil.id})).treePulseId,'string');
   assert.deepEqual((await get('/v1/links?to='+soil.id+'&rel=grounded_in')).body.links,[]);
+  // A TREE DISSOLVES (migration 079): the intent opens with its keeper's yes, the seal waits the
+  // seventy-two hours, and a withdrawal ends the intent whole. (The seal itself is walked in
+  // tests/living and tests/seed, where the window can be aged.)
+  const leaving=await post('/v1/dissolution/command',{action:'open',treeId:soil.id,reason:'completed'});
+  assert.equal(leaving.dissolving.into,null);assert.equal(leaving.dissolving.openedBy,'alice');
+  assert.equal(leaving.readyAtMs,leaving.dissolving.openedAtMs+72*60*60*1000);
+  assert.equal((await post('/v1/dissolution/command',{action:'withdraw',treeId:soil.id})).withdrawn,true);
+  assert.equal((await get('/v1/trees?id='+soil.id)).body.tree.dissolving,undefined);
   assert.equal((await get('/v1/trees?id=' + planted.id)).status,404);
   assert.equal((await get('/v1/trees?id=' + planted.id,alice)).body.access.editable,true);
   const picturedTree = (await post('/v1/trees/command', { action:'set_pictures',id:planted.id,paths:['users/alice/docker.png'] })).tree;

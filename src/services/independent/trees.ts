@@ -149,7 +149,8 @@ export const updateLifetree: typeof F.updateLifetree = async (id, data) => {
     await docCommand({ action: 'update', collection: 'lifetrees', id, patch: { ...data } as Record<string, unknown> });
     announce('trees', id, data as Record<string, unknown>);
 };
-export const deleteLifetree: typeof F.deleteLifetree = async (id) => { await docCommand({ action: 'delete', collection: 'lifetrees', id }); };
+// The law is asked by the node (seed/api/dissolution.mjs, migration 079); the document door deletes no tree.
+export const deleteLifetree: typeof F.deleteLifetree = async (id) => { await session.dissolutionCommand({ action: 'delete', treeId: id }); };
 export const validateLifetree: typeof F.validateLifetree = async (targetId, validatorId) => {
     await docCommand({ action: 'update', collection: 'lifetrees', id: targetId, patch: { validated: true, validatorId } });
 };

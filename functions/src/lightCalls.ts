@@ -9,6 +9,7 @@ import { FieldValue, type Transaction } from "firebase-admin/firestore";
 import { db, mintLid, communityIdOfDomain } from "./core";
 import { judgeAppreciation, judgeSpend, type HeldRayFact, type SpendRefusal } from "./spend";
 import { visionLightOf, GROUNDED_IN } from "../../src/domain/grounding";
+import { dissolvedAtMsOf } from "../../src/domain/dissolution";
 import { decisionIdentity, verifiedDecisionSigners, type DecisionNature, type RecordedDecisionSignature, type SignerFacts } from "./decisionSeal";
 import type { KeyEpoch, KeyEvent } from "./keyEpoch";
 
@@ -57,7 +58,7 @@ const groundGateOf = async (t: Transaction, o: Record<string, unknown>): Promise
     const records = trees.filter((s) => s.exists).map((s) => {
         const tree = s.data() as Record<string, unknown>;
         return { treeType: tree.treeType, isNature: tree.isNature, validated: tree.validated, validatorId: tree.validatorId,
-            dissolvedAtMs: tree.dissolvedAt ? (msOf(tree.dissolvedAt) ?? 1) : null, lastCaredAtMs: msOf(tree.lastCaredAt) };
+            dissolvedAtMs: dissolvedAtMsOf(tree.dissolvedAt), lastCaredAtMs: msOf(tree.lastCaredAt) };
     });
     return { toKind: "vision", visionLight: visionLightOf(records, Date.now()) };
 };

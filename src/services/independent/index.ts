@@ -9,6 +9,7 @@ export * from './trees';
 export * from './exportBeing';
 export * from './spaces';
 export * from './grounding';
+export * from './dissolution';
 export * from './governance';
 export * from './pulses';
 export * from './watering';

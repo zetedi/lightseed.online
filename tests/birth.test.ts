@@ -214,7 +214,7 @@ describe('the functions mirror of the birth law stays true', () => {
   it('every refusal the law can speak is a word the dictionary carries', () => {
     for (const k of ['block_no_bearer', 'block_field_unknown', 'block_field_bad', 'block_type_unlawful', 'block_not_carer',
       'block_witness_forged', 'block_care_type', 'block_reach_loud', 'block_reach_stranger', 'block_visibility_bad', 'block_seen_forged',
-      'align_not_target', 'align_not_pending']) {
+      'block_bearer_dissolved', 'align_not_target', 'align_not_pending']) {
       expect(DOMAIN_KEYS as readonly string[]).toContain(k);
     }
   });

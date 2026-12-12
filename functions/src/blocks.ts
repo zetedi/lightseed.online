@@ -27,6 +27,7 @@ import {
     touchMemoryOf, touchRestoreOf,
     type ChainBearerKind, type BlockBirthRefusal, type BlockSignatureRefusal, type UnmintPulseFacts, type SignerFacts, type TouchMemory,
 } from "./birth";
+import { chainIsOpen, dissolvedAtMsOf } from "../../src/domain/dissolution";
 
 // ── the seal: one law for every server-born block ────────────────────────────────────────
 export const sealBlock = async (previousHash: string, mintedAt: number, record: Record<string, unknown>) =>
@@ -34,6 +35,7 @@ export const sealBlock = async (previousHash: string, mintedAt: number, record: 
 
 const REFUSAL_CODE: Record<BlockBirthRefusal, "not-found" | "permission-denied" | "invalid-argument" | "failed-precondition"> = {
     block_no_bearer: "not-found",
+    block_bearer_dissolved: "failed-precondition",
     block_not_carer: "permission-denied",
     block_field_unknown: "invalid-argument",
     block_field_bad: "invalid-argument",
@@ -91,8 +93,12 @@ const readStanding = async (t: Transaction, on: ChainBearerKind, id: string, bea
 // ── the birth itself, staged on a transaction (shared by mintBlock and the twin mints) ─────
 export interface BornBlock { ref: DocumentReference; record: Record<string, unknown>; hash: string; blockHeight: number }
 
+// A DISSOLVED TREE'S CHAIN IS CLOSED (domain/dissolution): `bearer` is the bearer's record as the
+// transaction read it, asked here once more so that no hand of the server, present or future,
+// writes on a closed chain by forgetting to ask. (The dissolution's own last block is staged
+// while the tree still lives; the same write closes it.)
 export const stageBlock = async (t: Transaction, p: {
-    on: ChainBearerKind; bearerId: string;
+    on: ChainBearerKind; bearerId: string; bearer: Record<string, unknown>;
     content: Record<string, unknown>; previousHash: string; blockHeight: number;
     authorId: string; domain: string; mintedAt: number;
     bearerPatch?: Record<string, unknown>;
@@ -100,6 +106,7 @@ export const stageBlock = async (t: Transaction, p: {
     // fields the patch writes — stored on the block OUTSIDE the seal, so the unmint can lift it.
     memory?: TouchMemory | null;
 }): Promise<BornBlock> => {
+    if (p.on === "tree" && !chainIsOpen({ dissolvedAtMs: dissolvedAtMsOf(p.bearer.dissolvedAt) })) throw new HttpsError("failed-precondition", "block_bearer_dissolved");
     const ref = db.collection("pulses").doc();
     const record = blockRecordOf({
         on: p.on, bearerId: p.bearerId, content: p.content, authorId: p.authorId,
@@ -138,7 +145,8 @@ export const mintBlock = onCall({ cors: true }, async (request) => {
         }
         const judgment = judgeBlockBirth({
             on, minterUid: uid, isStaff: isStaff && (carer || staffHand),
-            bearer: { exists: bearerSnap.exists, carer, latestHash: bearer.latestHash, genesisHash: bearer.genesisHash, blockHeight: bearer.blockHeight, title: bearer.title, visibility: bearer.visibility },
+            bearer: { exists: bearerSnap.exists, carer, latestHash: bearer.latestHash, genesisHash: bearer.genesisHash, blockHeight: bearer.blockHeight, title: bearer.title, visibility: bearer.visibility,
+                dissolvedAtMs: on === "tree" ? dissolvedAtMsOf(bearer.dissolvedAt) : null },
             block,
         });
         if (judgment.outcome === "reject") throw new HttpsError(REFUSAL_CODE[judgment.refusal], judgment.refusal);
@@ -194,7 +202,7 @@ export const mintBlock = onCall({ cors: true }, async (request) => {
 
         // ── writes ──
         const born = await stageBlock(t, {
-            on, bearerId: id, content,
+            on, bearerId: id, bearer, content,
             previousHash: judgment.previousHash, blockHeight: judgment.blockHeight,
             authorId: uid, domain: domainOf(bearer.domain, request), mintedAt, bearerPatch,
             memory: touchMemoryOf(bearer, bearerPatch),
@@ -237,7 +245,7 @@ export const unmintBlock = onCall({ cors: true }, async (request) => {
         const treeSnap = treeRef ? await t.get(treeRef) : null;
         const tree = (treeSnap?.data() ?? {}) as Record<string, unknown>;
 
-        const refusal = unmintRefusal(pulse, { latestHash: tree.latestHash as string | undefined }, uid);
+        const refusal = unmintRefusal(pulse, { latestHash: tree.latestHash as string | undefined, dissolvedAtMs: dissolvedAtMsOf(tree.dissolvedAt) }, uid);
         if (refusal && !(isStaff && STAFF_OVERRIDABLE_REFUSALS.has(refusal))) {
             throw new HttpsError(refusal === "unmint_not_author" ? "permission-denied" : "failed-precondition", refusal);
         }
@@ -291,6 +299,8 @@ export const acceptAlignment = onCall({ cors: true }, async (request) => {
         if (!initSnap.exists || !targetSnap.exists) throw new HttpsError("not-found", "block_no_bearer");
         const initTree = initSnap.data() as Record<string, unknown>;
         const targetTree = targetSnap.data() as Record<string, unknown>;
+        // Both twins or neither: a dissolved tree's chain is closed, so the alignment is refused whole.
+        for (const tree of [initTree, targetTree]) if (!chainIsOpen({ dissolvedAtMs: dissolvedAtMsOf(tree.dissolvedAt) })) throw new HttpsError("failed-precondition", "block_bearer_dissolved");
         const mintedAt = Date.now();
 
         const twin = (otherName: unknown, otherTreeId: string) => ({
@@ -300,12 +310,12 @@ export const acceptAlignment = onCall({ cors: true }, async (request) => {
             authorName: "System", visibility: "public",
         });
         const initBorn = await stageBlock(t, {
-            on: "tree", bearerId: initTreeId, content: twin(targetTree.name, targetTreeId),
+            on: "tree", bearerId: initTreeId, bearer: initTree, content: twin(targetTree.name, targetTreeId),
             previousHash: String(initTree.latestHash || initTree.genesisHash || "0"), blockHeight: (Number(initTree.blockHeight) || 0) + 1,
             authorId: String(a.initiatorUid || ""), domain: domainOf(initTree.domain, request), mintedAt,
         });
         const targetBorn = await stageBlock(t, {
-            on: "tree", bearerId: targetTreeId, content: twin(initTree.name, initTreeId),
+            on: "tree", bearerId: targetTreeId, bearer: targetTree, content: twin(initTree.name, initTreeId),
             previousHash: String(targetTree.latestHash || targetTree.genesisHash || "0"), blockHeight: (Number(targetTree.blockHeight) || 0) + 1,
             authorId: uid, domain: domainOf(targetTree.domain, request), mintedAt,
         });

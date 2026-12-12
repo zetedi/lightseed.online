@@ -44,7 +44,10 @@ import type { Being } from './being';
 // proposal; the matching reverse edge is the other community's own attestation. Reciprocity is
 // derived, never stored as status and never read for authority. The first vocabulary is limited
 // to mutual meanings so reversing an edge cannot silently change the statement.
-export type LinkRel = 'guardian' | 'keeper' | 'steward' | 'observer' | 'member' | 'joined' | 'participant' | 'join_request' | 'rooted' | 'shelters' | 'invited_by' | 'welcomed_by' | 'party' | 'keeper' | 'keeper_request' | 'grows_in' | 'collaborates_with' | 'recognises' | 'shares_resources_with' | 'accepts_coin_of' | 'descends_from' | 'held_for' | 'offered_in' | 'attests_charter' | 'grounded_in' | 'ground_request';
+export type LinkRel = 'guardian' | 'keeper' | 'steward' | 'observer' | 'member' | 'joined' | 'participant' | 'join_request' | 'rooted' | 'shelters' | 'invited_by' | 'welcomed_by' | 'party' | 'keeper' | 'keeper_request' | 'grows_in' | 'collaborates_with' | 'recognises' | 'shares_resources_with' | 'accepts_coin_of' | 'descends_from' | 'held_for' | 'offered_in' | 'attests_charter' | 'grounded_in' | 'ground_request' | 'dissolve_request' | 'dissolved_into';
+// 'dissolve_request' / 'dissolved_into' (domain/dissolution, 2026-12-11): a TREE dissolves into a tree — from = the
+// dissolving tree's id, to = the receiving tree's. The knock stands while the intent is open; the sealed link is
+// minted at the seal and stays for ever. Both are the server's alone, on both soils. Neither grants anything.
 // 'grounded_in' / 'ground_request' (domain/grounding, 2026-11-17): a VISION stands in a tree — from =
 // the vision's id, to = the tree's. The request is the author's knock; the ground is minted only by
 // the server (functions/acceptGround) after a carer of the tree says yes, and let go only by

@@ -1869,6 +1869,86 @@ needs nothing new for it: the events come through the pulses page the tab alread
 nights through the document door's `lifetree_occupancy` (world-readable, dates alone — the
 `stays_occupancy` trigger's mirror of accepted stays). One read per listed bed.
 
+### A tree dissolves (migration 079)
+
+A tree ends by the yes of every one of its keepers, into another tree whose keeper says yes or
+into the wind (no receiver). The law is `src/domain/dissolution.ts`, the same source the
+origin's functions compile; the origin's hands are `functions/src/dissolution.ts`. Here:
+
+`POST /v1/dissolution/command` (signed in), handled by `seed/api/dissolution.mjs` over
+`seed/api/db/dissolution.mjs`:
+
+| `action` | Body | Who | Answer |
+| --- | --- | --- | --- |
+| `open` | `treeId`, `reason` (`died`, `completed`, `given`), `into` (a tree's id, or absent for the wind) | a keeper of the tree | `{dissolving, readyAtMs}` |
+| `consent` | `treeId` | another keeper of the tree | `{dissolving, readyAtMs}` |
+| `accept` | `treeId` (the dissolving tree) | a keeper of the receiving tree | `{dissolving, readyAtMs}` |
+| `withdraw` | `treeId` | any keeper of either tree | `{withdrawn: true}` |
+| `seal` | `treeId` | a keeper of the dissolving tree, 72 hours after the last yes | `{dissolved, into, dissolvedPulseId, carrierPulseId}` |
+| `delete` | `treeId` | a keeper (a bare tree, a bed, a secret tree) or staff (a living tree) | `{deleted: true}` |
+
+`readyAtMs` is the moment the seal opens, or `null` while a yes is missing. A keeper is the
+tree's `anchorUid` or the holder of a `keeper` link; a steward is not. Refusals leave by the
+law's own keys (`dissolve_keeper_only`, `dissolve_waiting_keepers`, `dissolve_waiting_heir`,
+`dissolve_window_open`, `dissolve_already`, `tree_delete_has_story`, `tree_delete_dissolved` and
+the rest of `domain/dissolution`), the same words the origin's callables answer with.
+
+What is stored. The open intent is the field `dissolving` on the dissolving tree's document
+(`into`, `reason`, `openedBy`, `openedAtMs`, `consents` as uid → milliseconds, `acceptedBy`,
+`acceptedAtMs`). The knock is the link `treeId__dissolve_request__intoId`. At the seal the tree's
+document gains `dissolvedAt` (an ISO text) and `dissolvedAs` (the reason), loses `dissolving` and
+`validated` becomes false; its chain takes its last block; the receiving chain takes the carrying
+block, sealed over the last block's hash; the link `treeId__dissolved_into__intoId` is written
+and the knock removed. Into the wind there is one block and no link.
+
+How the soil holds it (the pattern of 044). `seed.dissolution_context` reads both trees and the
+keepers each has now, with both tree rows locked in id order. The API asks the shared law. Each
+`seed.apply_dissolution_*` proves again what must never be lost: the hand keeps the tree it
+speaks for, the tree lives and is not a bed or a secret tree, the receiving tree lives and
+neither is private, every present keeper has said yes, the receiver's yes is a present keeper's,
+72 hours have passed by the database's own clock, both chain heads are unmoved and both records
+are in shape. A yes is stamped by the API and accepted only within five minutes of the
+database's clock. If an apply refuses what the law allowed, the answer is `dissolve_refused`
+(LS089, 409): ask again.
+
+The closed chain. A trigger on `lifetrees` (`seed.tree_end_holds`) refuses any later change to a
+dissolved tree's `latestHash`, `blockHeight`, `genesisHash`, `lid`, `dissolvedAt` or
+`dissolvedAs`, any `dissolving` written on it and any `validated: true` (`block_bearer_dissolved`,
+LS088, 409; a tree that never had a `lid` may still be given one); it also refuses to mark a
+tree dissolved unless the same write moves its head by exactly one. This
+binds every function and the owner's own statements alike. The block's birth, the alignment, the
+offering's two sides, the ground's release and the unmint ask the law first, so a hand is told
+by name. Staff's mend of a pulse (`seed.rule_pulses_051`, branch j) no longer reaches the
+`dissolve*` fields of a block. A
+ground in a dissolved tree is still released, with a block on the vision's chain only
+(`seed.apply_ground_release`, `seed.apply_vision_grounds_end`). `seed.thirst_trees` skips
+dissolved trees.
+
+Other doors. `seed.rule_lifetrees` refuses `dissolving`, `dissolvedAt` and `dissolvedAs` from
+every hand at birth and on update, lets only staff's `tree_edit` hand change a dissolved tree
+(never its `lid` once it has one, never `validated` to true), and no longer deletes a tree: `POST /v1/docs/command` with `action: 'delete'` on
+`lifetrees` now answers 403, and the shell's `deleteLifetree` calls this command instead.
+`seed.can_edit_tree` (the tree's edit, its pictures) is false for a dissolved tree except for
+staff's hand. The link command names neither rel, and the row policy `links_own_withdraw`
+excepts both.
+
+Delete. A tree is bare when its stored height reads 0 (`seed.chain_height`: absent is 0, a
+number or a text of digits is itself, anything else is not a height), it has no keeper beyond
+its anchor, no guardian, steward or observer who is not a keeper, no vision grounded in it, no
+tree circle and no Light House. A knock waiting at it (`ground_request`, `dissolve_request`)
+does not count, and is removed with the tree; an intent on another tree that named it stays
+there and answers `dissolve_into_gone` until its keeper withdraws it.
+
+Not built: any screen for these acts; a secret tree or a bed dissolving; anything that tidies
+what leaned on the dissolved tree (its keeper and guardian links, its grounds, its tree circle
+and its Light House stay as they stood). The account's departure (`delete_mine`, 054) asks none
+of this: it removes the trees the being anchors, dissolved ones included, and every pulse they
+authored, so a sealer's departure removes both dissolution blocks (the carrying block from the
+receiving tree's chain too) and leaves the `dissolved_into` link without its ends.
+
+Apply 079 before starting the API of the same commit: the API calls functions the migration
+creates, and `seed.rule_lifetrees` must refuse the delete before the shell stops sending it.
+
 ### The living gate's name (migration 078)
 
 A tree lives until it has dissolved. The field every law asks is `dissolvedAt` on the tree's
@@ -1880,11 +1960,8 @@ other function reads the old name. `seed.vision_ground_trees` hands the API the 
 `dissolvedAt`, which `seed/api/organs.mjs` reads. A tree document that carried `diedAt` keeps
 its value under the new name.
 
-The migration adds no command. The law of dissolution (`src/domain/dissolution.ts`) is
-compiled into the runtime with the rest of the shared domain and asked by nothing yet: no
-command opens, accepts or seals a dissolution on this node, and the document rule
-(`seed.rule_lifetrees`, 051) does not yet freeze `dissolvedAt` or `dissolving` against a
-carer's own update. Apply 078 before starting the API of the same commit.
+The migration adds no command; the hands of a dissolution arrive with migration 079 (above).
+Apply 078 before starting the API of the same commit.
 
 ### Rooms and furniture (migration 077)
 

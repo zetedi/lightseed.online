@@ -384,7 +384,10 @@ export const updateLifetree = async (id: string, data: Partial<Lifetree>) => {
     // The edit whispers its patch — every open list merges it (ring 2026-08-22).
     announce('trees', id, data as Record<string, unknown>);
 };
-export const deleteLifetree = (id: string) => deleteDoc(doc(db, 'lifetrees', id));
+// DELETE IS FOR A TREE THAT WAS ONLY AN ACT (domain/dissolution treeDeleteRefusal): the server
+// judges it (functions/deleteLifetree) — a tree with a story dissolves instead; a bed and a secret
+// tree keep the delete they had. The rules let no client hand delete a tree.
+export const deleteLifetree = async (id: string): Promise<void> => { await httpsCallable(functions, 'deleteLifetree')({ treeId: id }); };
 export const validateLifetree = (targetId: string, validatorId: string) => updateDoc(doc(db, 'lifetrees', targetId), { validated: true, validatorId });
 export const unvalidateLifetree = (targetId: string) => updateDoc(doc(db, 'lifetrees', targetId), { validated: false, validatorId: null });
 

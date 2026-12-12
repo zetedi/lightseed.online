@@ -5,6 +5,7 @@ import {
   dissolveConsentRefusal, dissolveAcceptRefusal, dissolveWithdrawRefusal, dissolveWaitingKeepers,
   dissolveReadyAtMs, dissolveSealRefusal, dissolveLastBlockOf, dissolveCarryingBlockOf, dissolveBlockVisibility,
   dissolutionLeavesTreeless, treeIsBare, treeDeleteRefusal,
+  dissolvedAtMsOf, chainHeightOf, chainIsOpen, readDissolvingIntent, dissolveProse,
   type DissolvingIntent, type DissolveOpenFacts, type DissolveSealFacts, type TreeBareFacts,
 } from '../src/domain/dissolution';
 import { VETO_WINDOW_MS } from '../src/domain/guardianVeto';
@@ -12,6 +13,12 @@ import { groundTreeLives, groundRefusal } from '../src/domain/grounding';
 import { isLivingLifetree } from '../src/domain/guardianship';
 import { isCoHeld, unmintRefusal, STAFF_OVERRIDABLE_REFUSALS } from '../src/domain/unmint';
 import { DOMAIN_KEYS } from '../src/domain/words';
+import { judgeBlockBirth } from '../src/domain/chain/birth';
+import { judgeOfferingAccept } from '../src/domain/offering';
+import { judgeAlignmentAcceptance } from '../src/domain/alignment';
+import { seedDissolutionCommand } from '../src/domain/seedOrgans.mjs';
+import { seedRequest } from '../src/domain/seedRequest.mjs';
+import { linkFromIsUid } from '../src/domain/bundle';
 import { BLOCK_CONTENT_FIELDS } from '../src/domain/chain/verify';
 
 // THE DISSOLUTION (2026-12-11): a tree ends by the will of all its keepers, into another tree or
@@ -162,6 +169,10 @@ describe('a withdrawal ends the intent whole', () => {
   it('no one else, and nothing where no intent stands', () => {
     expect(dissolveWithdrawRefusal({ uid: 'eve', keeps: false, keepsInto: false, tree: mahameru, intent: intent() })).toBe('dissolve_withdraw_not_yours');
     expect(dissolveWithdrawRefusal({ uid: 'ana', keeps: true, keepsInto: false, tree: mahameru, intent: null })).toBe('dissolve_not_open');
+  });
+  it('a hand that keeps neither tree learns nothing of its state', () => {
+    for (const tree of [mahameru, { ...mahameru, dissolvedAtMs: T0 }]) for (const standing of [intent(), null])
+      expect(dissolveWithdrawRefusal({ uid: 'eve', keeps: false, keepsInto: false, tree, intent: standing })).toBe('dissolve_withdraw_not_yours');
   });
   it('what is sealed is not withdrawn', () => {
     expect(dissolveWithdrawRefusal({ uid: 'ana', keeps: true, keepsInto: false, tree: { ...mahameru, dissolvedAtMs: T0 }, intent: intent() })).toBe('dissolve_already');
@@ -337,6 +348,12 @@ describe('the blocks', () => {
     expect(isCoHeld({ dissolveRole: 'dissolved' }, 'ana')).toBe(false);
     expect(DOMAIN_KEYS as readonly string[]).toContain('unmint_dissolution');
   });
+  it('nothing is taken off a dissolved tree’s chain, even a block that lost its mark', () => {
+    const block = { authorId: 'ana', lifetreeId: 'mahameru', hash: 'h9', type: 'standard' };
+    for (const viewer of ['ana', 'staff']) expect(unmintRefusal(block, { latestHash: 'h9', dissolvedAtMs: 5 }, viewer)).toBe('unmint_dissolution');
+    expect(unmintRefusal(block, { latestHash: 'h9', dissolvedAtMs: null }, 'ana')).toBeNull();
+    expect(unmintRefusal(block, { latestHash: 'h9' }, 'ana')).toBeNull();
+  });
 });
 
 describe('the keeper who would be left without a tree', () => {
@@ -350,12 +367,12 @@ describe('the keeper who would be left without a tree', () => {
 });
 
 describe('delete is for a tree that was only an act', () => {
-  const bare: TreeBareFacts = { blockHeight: 0, otherKeepers: 0, circle: 0, grounds: 0, agreements: 0, hasCircleCommunity: false, holdsLightHouse: false };
+  const bare: TreeBareFacts = { blockHeight: 0, otherKeepers: 0, circle: 0, grounds: 0, hasCircleCommunity: false, holdsLightHouse: false };
   const del = (over = {}) => ({ uid: 'ana', keeps: true, staff: false, tree: mahameru, bare, ...over });
 
   it('a bare tree is one with nothing on its chain and nothing leaning on it', () => {
     expect(treeIsBare(bare)).toBe(true);
-    for (const leaning of [{ blockHeight: 1 }, { otherKeepers: 1 }, { circle: 1 }, { grounds: 1 }, { agreements: 1 }, { hasCircleCommunity: true }, { holdsLightHouse: true }])
+    for (const leaning of [{ blockHeight: 1 }, { otherKeepers: 1 }, { circle: 1 }, { grounds: 1 }, { hasCircleCommunity: true }, { holdsLightHouse: true }])
       expect(treeIsBare({ ...bare, ...leaning })).toBe(false);
   });
   it('a count that cannot be read is not a count of nothing', () => {
@@ -395,5 +412,154 @@ describe('the words', () => {
     expect(DISSOLVED_INTO).toBe('dissolved_into');
     expect(DISSOLVE_REQUEST).toBe('dissolve_request');
     expect([...DISSOLVE_REASONS]).toEqual(['died', 'completed', 'given']);
+  });
+});
+
+describe('one reading of the stored field, for every hand on both soils', () => {
+  it('absent or null: the tree lives', () => {
+    expect(dissolvedAtMsOf(undefined)).toBeNull();
+    expect(dissolvedAtMsOf(null)).toBeNull();
+  });
+  it('a number, the node\'s ISO text and the origin\'s stamp are each its moment', () => {
+    expect(dissolvedAtMsOf(1765400000000)).toBe(1765400000000);
+    expect(dissolvedAtMsOf('2026-12-11T10:00:00.000000Z')).toBe(Date.parse('2026-12-11T10:00:00.000Z'));
+    expect(dissolvedAtMsOf({ toMillis: () => 42 })).toBe(42);
+    expect(dissolvedAtMsOf({ seconds: 7, nanoseconds: 0 })).toBe(7000);
+  });
+  it('anything else that is present reads as dissolved: an unreadable value never opens a gate', () => {
+    for (const unread of ['yesterday', '', NaN, Infinity, true, false, {}, [], { toMillis: () => NaN }, { toMillis: () => 'soon' }, { seconds: 'x' }]) {
+      const ms = dissolvedAtMsOf(unread);
+      expect(ms).not.toBeNull();
+      expect(treeLives({ dissolvedAtMs: ms })).toBe(false);
+    }
+  });
+});
+
+describe('one reading of a stored chain height', () => {
+  it('absent is no block; a whole number or a text of digits is itself; anything else is no count at all', () => {
+    for (const none of [undefined, null]) expect(chainHeightOf(none)).toBe(0);
+    expect(chainHeightOf(0)).toBe(0); expect(chainHeightOf(7)).toBe(7); expect(chainHeightOf('5')).toBe(5); expect(chainHeightOf('0')).toBe(0);
+    for (const unread of [-1, 1.5, NaN, Infinity, '', 'five', '-1', '1e3', true, {}, []]) expect(Number.isNaN(chainHeightOf(unread)), String(unread)).toBe(true);
+  });
+  it('a count that cannot be read is never the height of a bare tree', () => {
+    const bare: TreeBareFacts = { blockHeight: 0, otherKeepers: 0, circle: 0, grounds: 0, hasCircleCommunity: false, holdsLightHouse: false };
+    expect(treeIsBare(bare)).toBe(true);
+    expect(treeIsBare({ ...bare, blockHeight: chainHeightOf('five') })).toBe(false);
+    expect(treeIsBare({ ...bare, blockHeight: chainHeightOf(-1) })).toBe(false);
+  });
+});
+
+describe('a dissolved tree\'s chain is closed', () => {
+  it('the chain is open exactly while the tree lives', () => {
+    expect(chainIsOpen({ dissolvedAtMs: null })).toBe(true);
+    expect(chainIsOpen({})).toBe(true);
+    expect(chainIsOpen({ dissolvedAtMs: 1 })).toBe(false);
+  });
+  it('no block is born on it — not a carer\'s, not staff\'s; a stranger is told only that the chain is not theirs', () => {
+    const bearer = { exists: true, carer: true, latestHash: 'h9', genesisHash: 'g0', blockHeight: 9, dissolvedAtMs: 5 };
+    for (const isStaff of [false, true]) {
+      expect(judgeBlockBirth({ on: 'tree', minterUid: 'ana', isStaff, bearer, block: { type: 'tree_growth' } })).toEqual({ outcome: 'reject', refusal: 'block_bearer_dissolved' });
+      expect(judgeBlockBirth({ on: 'tree', minterUid: 'ana', isStaff, bearer: { ...bearer, carer: isStaff ? false : true }, block: { type: 'standard', title: 'a', body: 'b' } }))
+        .toEqual({ outcome: 'reject', refusal: 'block_bearer_dissolved' });
+    }
+    // The same answer as on a living tree: no oracle for whether it has dissolved.
+    for (const dissolvedAtMs of [5, null])
+      expect(judgeBlockBirth({ on: 'tree', minterUid: 'eve', isStaff: false, bearer: { ...bearer, carer: false, dissolvedAtMs }, block: { type: 'standard', title: 'a', body: 'b' } }))
+        .toEqual({ outcome: 'reject', refusal: 'block_not_carer' });
+    expect(judgeBlockBirth({ on: 'tree', minterUid: 'ana', isStaff: false, bearer: { ...bearer, dissolvedAtMs: null }, block: { type: 'standard', title: 'a', body: 'b' } }).outcome).toBe('mint');
+  });
+  it('a vision carries no such gate', () => {
+    const bearer = { exists: true, carer: true, latestHash: 'h9', genesisHash: 'g0', blockHeight: 9, dissolvedAtMs: 5 };
+    expect(judgeBlockBirth({ on: 'vision', minterUid: 'ana', isStaff: false, bearer, block: { type: 'vision_growth', title: 'a', body: 'b' } }).outcome).toBe('mint');
+  });
+  it('an offering made FROM a dissolved tree is not accepted: its twin would land on the closed chain', () => {
+    const facts = {
+      acceptorUid: 'bob',
+      offering: { exists: true, type: 'offering', status: undefined, active: true, authorId: 'ana', toKind: 'tree', toId: 'treeB', fromTreeId: 'treeA' },
+      receiver: { exists: true, standing: true, dissolvedAtMs: null },
+      fromTree: { exists: true, standing: true, dissolvedAtMs: null as number | null },
+    };
+    expect(judgeOfferingAccept(facts)).toEqual({ outcome: 'accept' });
+    facts.fromTree.dissolvedAtMs = 9;
+    const judged = judgeOfferingAccept(facts);
+    expect(judged.outcome).toBe('reject');
+    if (judged.outcome === 'reject') { expect(judged.code).toBe('failed-precondition'); expect(judged.message).toMatch(/chain is closed/); }
+  });
+  it('an alignment with a dissolved tree on either side is refused whole', () => {
+    const facts = () => ({
+      uid: 'bob', proposal: { exists: true, status: 'PENDING', initiatorUid: 'alice', targetUid: 'bob', initiatorTreeId: 'oak', targetTreeId: 'willow' },
+      source: { exists: true, carer: true, dissolvedAtMs: null as number | null }, target: { exists: true, carer: true, dissolvedAtMs: null as number | null },
+    });
+    expect(judgeAlignmentAcceptance(facts())).toEqual({ outcome: 'accept' });
+    for (const side of ['source', 'target'] as const) {
+      const f = facts(); f[side].dissolvedAtMs = 3;
+      expect(judgeAlignmentAcceptance(f)).toEqual({ outcome: 'reject', refusal: 'block_bearer_dissolved' });
+    }
+  });
+  it('the refusal is a word the dictionary carries', () => {
+    expect(DOMAIN_KEYS as readonly string[]).toContain('block_bearer_dissolved');
+  });
+});
+
+describe('the intent as a hand reads it from the tree\'s record', () => {
+  it('nothing, or something that is not a record, is no intent', () => {
+    for (const none of [undefined, null, 'open', 7, [], true]) expect(readDissolvingIntent(none)).toBeNull();
+  });
+  it('a stored intent is read back as it was written', () => {
+    const written = dissolvingIntentOf({ uid: 'ana', reason: 'given', into: 'phoenix', nowMs: 1000 });
+    expect(readDissolvingIntent(JSON.parse(JSON.stringify(written)))).toEqual(written);
+  });
+  it('a damaged record is still an intent — refused by name at the seal, never mistaken for none', () => {
+    const damaged = readDissolvingIntent({ into: 7, reason: 'whim', consents: 'yes', acceptedBy: '', acceptedAtMs: 'now' });
+    expect(damaged).toEqual({ into: null, reason: 'whim', openedBy: '', openedAtMs: 0, consents: {}, acceptedBy: null, acceptedAtMs: null });
+    expect(dissolveSealRefusal({ uid: 'ana', keeps: true, tree: { id: 'mahameru', treeType: 'LIFETREE', visibility: 'public', dissolvedAtMs: null },
+      intent: damaged, keeperUids: ['ana'], into: null, nowMs: 10 ** 13 })).toBe('dissolve_reason');
+  });
+});
+
+describe('the words sealed on the blocks', () => {
+  it('name both trees, the reason and the hand that sealed', () => {
+    const prose = dissolveProse({ reason: 'given', treeName: 'Mahameru', intoName: 'Phoenix', actorName: 'Ana' });
+    expect(prose.last.body).toBe('Mahameru dissolved into Phoenix, by the yes of all its keepers and of a keeper of Phoenix; Ana sealed it. It was given. Its story stays here.');
+    expect(prose.carrying.body).toBe('Mahameru dissolved into this tree. It was given. Phoenix carries its whole story from here.');
+  });
+  it('the wind has one block, and says so', () => {
+    const prose = dissolveProse({ reason: 'died', treeName: 'Mahameru', intoName: null, actorName: 'Ana' });
+    expect(prose.last.body).toBe('Mahameru dissolved into the wind, by the yes of all its keepers; Ana sealed it. The living tree died. Its story stays here.');
+  });
+});
+
+describe('the node\'s door for the six acts', () => {
+  it('admits each act with the tree\'s id, and at the opening the receiving tree and the reason', () => {
+    for (const action of ['consent', 'accept', 'withdraw', 'seal', 'delete'])
+      expect(seedDissolutionCommand({ action, treeId: 't1' })).toEqual({ action, treeId: 't1' });
+    expect(seedDissolutionCommand({ action: 'open', treeId: 't1', into: 't2', reason: 'given' })).toEqual({ action: 'open', treeId: 't1', into: 't2', reason: 'given' });
+    expect(seedDissolutionCommand({ action: 'open', treeId: 't1', reason: 'died' })).toEqual({ action: 'open', treeId: 't1', into: null, reason: 'died' });
+    expect(seedDissolutionCommand({ action: 'open', treeId: 't1', into: null, reason: 'died' })).toEqual({ action: 'open', treeId: 't1', into: null, reason: 'died' });
+  });
+  it('refuses what is not one of them, a missing or forged id, and any word beyond its own', () => {
+    expect(seedDissolutionCommand({ action: 'burn', treeId: 't1' })).toBeNull();
+    expect(seedDissolutionCommand({ action: 'seal' })).toBeNull();
+    expect(seedDissolutionCommand({ action: 'seal', treeId: 'a__dissolved_into__b' })).toBeNull();
+    expect(seedDissolutionCommand({ action: 'seal', treeId: 'x/y' })).toBeNull();
+    expect(seedDissolutionCommand({ action: 'seal', treeId: 't1', nowMs: 1 })).toBeNull();
+    expect(seedDissolutionCommand({ action: 'consent', treeId: 't1', into: 't2' })).toBeNull();
+    expect(seedDissolutionCommand({ action: 'open', treeId: 't1', into: 'x/y', reason: 'given' })).toBeNull();
+    expect(seedDissolutionCommand({ action: 'open', treeId: 't1', into: 7, reason: 'given' })).toBeNull();
+    expect(seedDissolutionCommand({ action: 'open', treeId: 't1' })).toBeNull();
+    expect(seedDissolutionCommand({ action: 'open', treeId: 't1', reason: 'died', consents: { ana: 1 } })).toBeNull();
+    expect(seedDissolutionCommand(null)).toBeNull();
+  });
+  it('is reached only signed in, by POST', () => {
+    expect(seedRequest('POST', '/v1/dissolution/command', null, true)).toMatchObject({ kind: 'dissolutionCommand' });
+    expect(seedRequest('POST', '/v1/dissolution/command', null, false)).toMatchObject({ status: 401 });
+    expect(seedRequest('GET', '/v1/dissolution/command', null, true)).toMatchObject({ status: 405 });
+  });
+});
+
+describe('the two links start at a tree', () => {
+  it('so a crossing never re-anchors their `from` as a person', () => {
+    expect(linkFromIsUid(DISSOLVE_REQUEST)).toBe(false);
+    expect(linkFromIsUid(DISSOLVED_INTO)).toBe(false);
   });
 });

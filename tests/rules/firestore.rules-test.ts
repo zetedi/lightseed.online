@@ -3123,7 +3123,7 @@ describe('a tree is kept, not owned — every keeper is equal, and the anchor is
     await setDoc(doc(d, 'links', `${ALICE}__keeper__keptTree`), { lid: 'x', type: 'link', rel: 'keeper', from: ALICE, to: 'keptTree', createdAt: 1 });
     await setDoc(doc(d, 'pulses', 'gatherK'), { authorId: MALLORY, type: 'event', title: 'G', previousHash: 'EVENT', hash: 'e', visibility: 'public' });
   });
-  it('a keeper by link edits, enlists the tree in a gathering, and may release it — the anchor holds no more', async () => {
+  it('a keeper by link edits, enlists the tree in a gathering — the anchor holds no more', async () => {
     await seedKept();
     await assertSucceeds(updateDoc(doc(db(ALICE), 'lifetrees', 'keptTree'), { body: 'kept together', updatedAt: 1 }));
     await assertSucceeds(setDoc(doc(db(ALICE), 'links', 'keptTree__participant__gatherK'), { lid: 'x', type: 'link', rel: 'participant', from: 'keptTree', to: 'gatherK', createdAt: 1 }));
@@ -3133,7 +3133,9 @@ describe('a tree is kept, not owned — every keeper is equal, and the anchor is
     await env.withSecurityRulesDisabled(async (ctx) =>
       setDoc(doc(ctx.firestore(), 'lifetrees', 'newTree'), { anchorUid: MALLORY, name: 'New', validated: false, validatorId: null, visibility: 'public', loveCount: 0 }));
     await assertSucceeds(updateDoc(doc(db(ALICE), 'lifetrees', 'newTree'), { validated: true, validatorId: 'keptTree', updatedAt: 1 }));
-    await assertSucceeds(deleteDoc(doc(db(ALICE), 'lifetrees', 'keptTree')));
+    // …but no client hand deletes a tree: the delete is the server's (functions/deleteLifetree).
+    await assertFails(deleteDoc(doc(db(ALICE), 'lifetrees', 'keptTree')));
+    await assertFails(deleteDoc(doc(db(BOB), 'lifetrees', 'keptTree')));
   });
   it('no keeper — not even the anchor — moves the anchor from a client; a keeper link is never self-minted', async () => {
     await seedKept();
@@ -3192,6 +3194,118 @@ describe('THE GROUND: no client hand makes a knock or a ground; a knock may be w
     await assertFails(updateDoc(doc(db(ALICE), 'visions', 'vision1'), { authorId: BOB }));
     await assertSucceeds(updateDoc(doc(db(ALICE), 'visions', 'vision1'), { title: 'A wider clearing' }));
     await assertSucceeds(updateDoc(doc(db(STAFF), 'visions', 'vision1'), { authorId: BOB }));
+  });
+});
+
+// A TREE DISSOLVES (domain/dissolution, 2026-12-11): the intent, the end, the knock and the sealed
+// link are all the server's. BOB anchors treeB; ALICE anchors treeA; MALLORY is no one to either.
+describe('A TREE DISSOLVES: no client hand writes the intent or the end, deletes a tree, or touches the two links', () => {
+  const intent = { into: 'treeA', reason: 'given', openedBy: BOB, openedAtMs: 1, consents: { [BOB]: 1 }, acceptedBy: null, acceptedAtMs: null };
+  const seedLink = (id: string, data: Record<string, unknown>) => env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'links', id), data);
+  });
+  const dissolve = (id: string, over: Record<string, unknown> = {}) => env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), 'lifetrees', id), { dissolvedAt: Timestamp.fromMillis(5), dissolvedAs: 'completed', ...over });
+  });
+  const knock = { lid: 'x', type: 'link', rel: 'dissolve_request', from: 'treeB', to: 'treeA', requestedBy: BOB, reason: 'given', createdAt: 1 };
+  const sealed = { lid: 'x', type: 'link', rel: 'dissolved_into', from: 'treeB', to: 'treeA', reason: 'given', sealedBy: BOB, acceptedBy: ALICE, createdAt: 1 };
+
+  it('the keeper, a stranger and staff are each refused the intent, the end and the reason — on a living tree', async () => {
+    for (const uid of [BOB, MALLORY, STAFF]) {
+      await assertFails(updateDoc(doc(db(uid), 'lifetrees', 'treeB'), { dissolving: intent }));
+      await assertFails(updateDoc(doc(db(uid), 'lifetrees', 'treeB'), { dissolvedAt: Timestamp.fromMillis(1) }));
+      await assertFails(updateDoc(doc(db(uid), 'lifetrees', 'treeB'), { dissolvedAs: 'died' }));
+    }
+    // …and the ordinary edit beside them still passes.
+    await assertSucceeds(updateDoc(doc(db(BOB), 'lifetrees', 'treeB'), { body: 'still growing' }));
+  });
+  it('a keeper cannot forge a yes into a standing intent, nor lay the intent down', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => { await updateDoc(doc(ctx.firestore(), 'lifetrees', 'treeB'), { dissolving: intent }); });
+    await assertFails(updateDoc(doc(db(BOB), 'lifetrees', 'treeB'), { 'dissolving.consents': { [BOB]: 1, [ALICE]: 1 } }));
+    await assertFails(updateDoc(doc(db(BOB), 'lifetrees', 'treeB'), { 'dissolving.acceptedBy': BOB, 'dissolving.acceptedAtMs': 1 }));
+    await assertFails(updateDoc(doc(db(BOB), 'lifetrees', 'treeB'), { 'dissolving.openedAtMs': 0 }));
+    await assertFails(updateDoc(doc(db(BOB), 'lifetrees', 'treeB'), { dissolving: deleteField() }));
+    // The tree stays its keeper's to tend while the intent stands.
+    await assertSucceeds(updateDoc(doc(db(BOB), 'lifetrees', 'treeB'), { body: 'tended while asked' }));
+  });
+  it('no tree is born with an end or an intent', async () => {
+    const born = { anchorUid: MALLORY, name: 'Born', validated: false, validatorId: null, visibility: 'public', loveCount: 0 };
+    await assertSucceeds(setDoc(doc(db(MALLORY), 'lifetrees', 'bornLiving'), born));
+    await assertFails(setDoc(doc(db(MALLORY), 'lifetrees', 'bornEnded'), { ...born, dissolvedAt: Timestamp.fromMillis(1) }));
+    await assertFails(setDoc(doc(db(MALLORY), 'lifetrees', 'bornAsked'), { ...born, dissolving: intent }));
+    await assertFails(setDoc(doc(db(MALLORY), 'lifetrees', 'bornReasoned'), { ...born, dissolvedAs: 'died' }));
+  });
+  it('a dissolved tree is no longer its keeper\'s to edit, revive or validate; it is still loved', async () => {
+    await dissolve('treeB');
+    await assertFails(updateDoc(doc(db(BOB), 'lifetrees', 'treeB'), { body: 'rewritten after the end' }));
+    await assertFails(updateDoc(doc(db(BOB), 'lifetrees', 'treeB'), { name: 'Another name' }));
+    await assertFails(updateDoc(doc(db(BOB), 'lifetrees', 'treeB'), { visibility: 'private' }));
+    await assertFails(updateDoc(doc(db(BOB), 'lifetrees', 'treeB'), { dissolvedAt: deleteField() }));
+    await assertFails(updateDoc(doc(db(BOB), 'lifetrees', 'treeB'), { dissolvedAt: null }));
+    await assertFails(updateDoc(doc(db(STAFF), 'lifetrees', 'treeB'), { dissolvedAt: deleteField(), dissolvedAs: deleteField() }));
+    // Validation is living: an initiate's and a validated tree's keeper's are both refused.
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'initiates', ALICE), { uid: ALICE }); });
+    await assertFails(updateDoc(doc(db(ALICE), 'lifetrees', 'treeB'), { validated: true, validatorId: ALICE, updatedAt: 1 }));
+    await toggleLove(ALICE, 'lifetrees', 'treeB');
+    expect((await getDoc(doc(db(ALICE), 'lifetrees', 'treeB'))).data()?.loveCount).toBe(1);
+  });
+  it('staff\'s lent hand may still mend a dissolved tree\'s face — never its end, and not once the hand is withdrawn', async () => {
+    await dissolve('treeB');
+    await assertSucceeds(updateDoc(doc(db(STAFF), 'lifetrees', 'treeB'), { name: 'Mended name' }));
+    await assertFails(updateDoc(doc(db(STAFF), 'lifetrees', 'treeB'), { name: 'Revived', dissolvedAt: deleteField() }));
+    await env.withSecurityRulesDisabled(async (ctx) => { await setDoc(doc(ctx.firestore(), 'config', 'staffHands'), { tree_edit: false }); });
+    await assertFails(updateDoc(doc(db(STAFF), 'lifetrees', 'treeB'), { name: 'Without the hand' }));
+    await env.withSecurityRulesDisabled(async (ctx) => { await deleteDoc(doc(ctx.firestore(), 'config', 'staffHands')); });
+  });
+  it('even the mend leaves a dissolved tree\'s validation unlit and its true name as it stood', async () => {
+    await dissolve('treeB', { validated: false, lid: deleteField() });
+    await assertFails(updateDoc(doc(db(STAFF), 'lifetrees', 'treeB'), { validated: true }));
+    // A tree that never had a true name may still be given one — once.
+    await assertSucceeds(updateDoc(doc(db(STAFF), 'lifetrees', 'treeB'), { lid: '019a0000-0000-7000-8000-000000000001' }));
+    await assertFails(updateDoc(doc(db(STAFF), 'lifetrees', 'treeB'), { lid: '019a0000-0000-7000-8000-000000000002' }));
+    await assertFails(updateDoc(doc(db(STAFF), 'lifetrees', 'treeB'), { lid: deleteField() }));
+    await assertSucceeds(updateDoc(doc(db(STAFF), 'lifetrees', 'treeB'), { name: 'Still mendable' }));
+  });
+  it('staff\'s mend of a block never touches a dissolution\'s marks', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'pulses', 'lastBlock'), {
+        type: 'standard', lifetreeId: 'treeB', authorId: BOB, title: 'A tree dissolves', body: 'b', hash: 'h1', previousHash: 'h0', visibility: 'public',
+        dissolveRole: 'dissolved', dissolveReason: 'completed', dissolveTwinOf: 'treeA', dissolveTwinLid: 'lidA', dissolveTwinHead: 'headA',
+      });
+    });
+    for (const patch of [{ dissolveRole: deleteField() }, { dissolveRole: '' }, { dissolveReason: 'died' }, { dissolveTwinOf: 'elsewhere' }, { dissolveTwinLid: 'x' },
+      { dissolveTwinHead: 'x' }, { dissolveTwinGenesis: 'x' }, { dissolveTwinHeight: 9 }])
+      await assertFails(updateDoc(doc(db(STAFF), 'pulses', 'lastBlock'), patch));
+    // (the control: staff's mend of another field still passes, so the refusals above are the marks')
+    await assertSucceeds(updateDoc(doc(db(STAFF), 'pulses', 'lastBlock'), { aiInterpretation: 'a mend' }));
+  });
+  it('no client hand deletes a tree — living or dissolved, keeper or staff', async () => {
+    for (const uid of [BOB, MALLORY, STAFF]) await assertFails(deleteDoc(doc(db(uid), 'lifetrees', 'treeB')));
+    await dissolve('treeB');
+    for (const uid of [BOB, STAFF]) await assertFails(deleteDoc(doc(db(uid), 'lifetrees', 'treeB')));
+  });
+  it('no client hand makes the knock or the sealed link — not either keeper, not staff\'s mint', async () => {
+    for (const uid of [ALICE, BOB, MALLORY, STAFF]) {
+      await assertFails(setDoc(doc(db(uid), 'links', 'treeB__dissolve_request__treeA'), knock));
+      await assertFails(setDoc(doc(db(uid), 'links', 'treeB__dissolved_into__treeA'), sealed));
+    }
+  });
+  it('the knock is withdrawn only through the server; the sealed link is removed by no one, staff included; neither is edited', async () => {
+    await seedLink('treeB__dissolve_request__treeA', knock);
+    await seedLink('treeB__dissolved_into__treeA', sealed);
+    for (const uid of [ALICE, BOB, MALLORY]) {
+      await assertFails(deleteDoc(doc(db(uid), 'links', 'treeB__dissolve_request__treeA')));
+      await assertFails(deleteDoc(doc(db(uid), 'links', 'treeB__dissolved_into__treeA')));
+    }
+    await assertFails(deleteDoc(doc(db(STAFF), 'links', 'treeB__dissolved_into__treeA')));
+    await assertFails(updateDoc(doc(db(BOB), 'links', 'treeB__dissolved_into__treeA'), { to: 'treeC' }));
+    await assertFails(updateDoc(doc(db(STAFF), 'links', 'treeB__dissolved_into__treeA'), { reason: 'died' }));
+  });
+  it('a tree named after its own keeper does not make its links deletable (the from == uid clause)', async () => {
+    await seedLink(`${MALLORY}__dissolve_request__treeA`, { ...knock, from: MALLORY });
+    await seedLink(`${MALLORY}__dissolved_into__treeA`, { ...sealed, from: MALLORY });
+    await assertFails(deleteDoc(doc(db(MALLORY), 'links', `${MALLORY}__dissolve_request__treeA`)));
+    await assertFails(deleteDoc(doc(db(MALLORY), 'links', `${MALLORY}__dissolved_into__treeA`)));
   });
 });
 

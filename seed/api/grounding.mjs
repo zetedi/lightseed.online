@@ -9,7 +9,7 @@
 // This is a SERVICE: orchestration and refusals, no SQL (seed/api/db/grounding.mjs).
 import {randomBytes} from 'node:crypto';
 import {uuidv7} from '../../src/domain/uuidv7.mjs';
-import {groundAskRefusal,groundAcceptRefusal,groundReleaseRefusal,groundBlocksOf,visionGoneGroundProse,publicNameOf,computeCanonicalHash,BLOCK_HASH_VERSION} from '../generated/chain.mjs';
+import {groundAskRefusal,groundAcceptRefusal,groundReleaseRefusal,groundBlocksOf,visionGoneGroundProse,dissolvedAtMsOf,chainIsOpen,publicNameOf,computeCanonicalHash,BLOCK_HASH_VERSION} from '../generated/chain.mjs';
 import {refuse} from './organs.mjs';
 
 /** @typedef {import('./db/grounding.mjs').GroundingRepository} GroundingRepository */
@@ -24,7 +24,9 @@ const docId=()=>randomBytes(20).toString('hex');
 const lidAt=ms=>uuidv7(ms,randomBytes(10));
 // A being's visibility as the law reads it: absent is the legacy 'public'; a non-string is unreadable.
 const visibilityOf=being=>being.visibility===undefined||being.visibility===null?null:typeof being.visibility==='string'?being.visibility:'unreadable';
-const treeFactsOf=tree=>({treeType:typeof tree.treeType==='string'?tree.treeType:null,visibility:visibilityOf(tree),dissolvedAtMs:tree.dissolvedAt?1:null});
+const treeFactsOf=tree=>({treeType:typeof tree.treeType==='string'?tree.treeType:null,visibility:visibilityOf(tree),dissolvedAtMs:dissolvedAtMsOf(tree.dissolvedAt)});
+// A DISSOLVED TREE'S CHAIN IS CLOSED (domain/dissolution): a ground is still let go from it, and takes no block there.
+const openTree=tree=>tree&&chainIsOpen({dissolvedAtMs:dissolvedAtMsOf(tree.dissolvedAt)})?tree:null;
 const visionFactsOf=vision=>({authorId:text(vision.authorId),visibility:visibilityOf(vision)});
 const nameOf=(profile,speaksFor)=>publicNameOf({displayName:text(profile?.displayName)||text(profile?.name),anonymous:!!profile?.anonymous,treeName:speaksFor})||'A being';
 
@@ -48,7 +50,7 @@ async function blocksOf({act,visionId,treeId,vision,tree,uid,name,self,nodeDomai
       loveCount:0,commentCount:0,mintedAt,previousHash};
     return {record:{...record,hash:await computeCanonicalHash(previousHash,mintedAt,record),hashVersion:BLOCK_HASH_VERSION,createdAt:new Date(mintedAt).toISOString()},height};
   };
-  const [onTree,onVision]=await Promise.all([seal(blocks.tree,tree,'lifetreeId',treeId),seal({...blocks.vision,visionTitle},vision,'visionId',visionId)]);
+  const [onTree,onVision]=await Promise.all([seal(blocks.tree,openTree(tree),'lifetreeId',treeId),seal({...blocks.vision,visionTitle},vision,'visionId',visionId)]);
   return {onTree,onVision};
 }
 
@@ -110,7 +112,7 @@ export async function releaseVision({repository,uid,command,nodeDomain}) {
       if(vision) {   // knocks are withdrawn even where no ground stands
         const mintedAt=Date.now(),name=nameOf(context.profile,text(vision.title)),records=[];
         for(const ground of grounds) {
-          if(!ground.tree)continue;
+          if(!openTree(ground.tree))continue;
           const {onTree}=await blocksOf({act:'released',visionId,treeId:ground.treeId,vision:null,tree:ground.tree,uid,name,self:ground.self===true,nodeDomain,mintedAt,goneVision:vision});
           records.push({treeId:ground.treeId,record:onTree.record,height:onTree.height});
         }

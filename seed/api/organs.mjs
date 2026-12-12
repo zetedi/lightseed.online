@@ -9,7 +9,7 @@
 // of that repository holds one organ's facts and apply in one transaction, the law between.
 import {createHash,createPublicKey,verify,randomBytes} from 'node:crypto';
 import {uuidv7} from '../../src/domain/uuidv7.mjs';
-import {judgeWitness,kindleDayKeyFromMs,judgeAppreciation,judgeSpend,visionLightOf,unmintRefusal,STAFF_OVERRIDABLE_REFUSALS,touchRestoreOf,
+import {judgeWitness,kindleDayKeyFromMs,judgeAppreciation,judgeSpend,visionLightOf,dissolvedAtMsOf,unmintRefusal,STAFF_OVERRIDABLE_REFUSALS,touchRestoreOf,
   decisionIdentity,decisionSignaturePayload,decisionEpochSignaturePayload,DECISION_DOMAIN,DECISION_EPOCH_DOMAIN,
   keyStandingAt,keyStandingCounts,signingPreimage,normalizeDoor,isDoorName,doorClaimRefusal,
   challengeRecordName,challengeRecordValue,txtProvesChallenge,challengeIsLive,DOMAIN_CHALLENGE_TTL_MS} from '../generated/chain.mjs';
@@ -37,7 +37,7 @@ const text=value=>typeof value==='string'?value:'';
 const groundGateOf=(offering,context)=>{
   if(offering.offeredToKind!=='vision')return {toKind:offering.offeredToKind};
   const trees=(Array.isArray(context.groundTrees)?context.groundTrees:[]).map(t=>({treeType:t.treeType,isNature:t.isNature,validated:t.validated,validatorId:t.validatorId,
-    dissolvedAtMs:t.dissolvedAt===undefined||t.dissolvedAt===null?null:(msOf(t.dissolvedAt)??1),lastCaredAtMs:msOf(t.lastCaredAt)}));
+    dissolvedAtMs:dissolvedAtMsOf(t.dissolvedAt),lastCaredAtMs:msOf(t.lastCaredAt)}));
   return {toKind:'vision',visionLight:visionLightOf(trees,Date.now())};
 };
 
@@ -50,7 +50,7 @@ export function prepareWitness({uid,context,pulseId}) {
   const judgment=judgeWitness({witnessUid:uid,
     pulse:{exists:!!context.exists,care:pulse.care,wateringConfirmedBy:pulse.wateringConfirmedBy,carerUid,treeId,createdAtMs:msOf(context.createdAt)},
     witnessSinceMs:msOf(context.witnessSince),
-    tree:{exists:tree!==null,treeType:tree?.treeType,dissolvedAtMs:tree?msOf(tree.dissolvedAt):null},
+    tree:{exists:tree!==null,treeType:tree?.treeType,dissolvedAtMs:tree?dissolvedAtMsOf(tree.dissolvedAt):null},
     carerRayExists:!!context.carerRayExists,witnessRayExists:!!context.witnessRayExists});
   if(judgment.outcome==='reject')refuse(judgment.code==='not-found'?'watering_missing':judgment.code==='permission-denied'?'forbidden':'witness_refused',
     judgment.code==='not-found'?404:judgment.code==='permission-denied'?403:409);
@@ -176,7 +176,7 @@ export function lightCommand(withSession,uid,command) {
 export function prepareUnmint({uid,context}) {
   if(!context.exists)refuse('unmint_not_mint',404);
   const pulse=context.pulse??{},tree=context.tree??null;
-  const refusal=unmintRefusal(pulse,{latestHash:tree?.latestHash},uid);
+  const refusal=unmintRefusal(pulse,{latestHash:tree?.latestHash,dissolvedAtMs:dissolvedAtMsOf(tree?.dissolvedAt)},uid);
   if(refusal && !(context.isStaff && STAFF_OVERRIDABLE_REFUSALS.has(refusal)))refuse(refusal,refusal==='unmint_not_author'?403:409);
   if(!tree)refuse('unmint_not_mint',404);
   if(tree.latestHash!==pulse.hash)refuse('unmint_not_last',409);

@@ -964,20 +964,42 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   = emulator suite. Deploy: `npm run build && firebase deploy --only
   hosting[,firestore:rules,functions]`. The firebase CLI is Homebrew-owned.
 
-- **A tree dissolves** (2026-12-11, THE LAW ONLY): the fourth drive of a being as a holon. Law in
-  `domain/dissolution.ts`, tests in `tests/dissolution.test.ts`: a tree ends by the yes of every
-  keeper, into another tree whose keeper says yes or into the wind; the yeses are held on the
-  tree's own record (`dissolving`), the knock and the sealed relation are links
-  (`dissolve_request`, `dissolved_into`); seventy-two hours pass after the last yes before a
-  keeper seals; the last block and the carrying block are sealed over each other's chain. The
-  living gate is one field, `dissolvedAt` (`treeLives`), read by the light, the ground, the
-  offering, guardianship and the tree invitation on both soils (node migration 078). GUARANTEED
-  NOW: those judgments, and that a dissolution block is never unminted (`domain/unmint`, both
-  hands). NOT YET, on either soil: any hand that opens, accepts or seals; the rules that freeze
-  `dissolvedAt` and `dissolving` against a carer's own update; a chain closed after its last
-  block (the block's birth, a ground's release and an offering's twin do not ask whether the tree
-  lives); delete narrowed to a bare tree; a tree that outlives its keeper's departure; a secret
-  tree or a bed dissolving; the face.
+- **A tree dissolves** (2026-12-11, THE LAW AND THE HANDS ON BOTH SOILS; no face yet): the fourth
+  drive of a being as a holon. Law in `domain/dissolution.ts` (`tests/dissolution.test.ts`): a
+  tree ends by the yes of every keeper, into another tree whose keeper says yes or into the wind;
+  the yeses are held on the tree's own record (`dissolving`), the knock and the sealed relation
+  are links (`treeId__dissolve_request__treeId`, `treeId__dissolved_into__treeId`); seventy-two
+  hours pass after the last yes before a keeper seals; the last block and the carrying block are
+  sealed over each other's chain. The living gate is one field, `dissolvedAt`, read by one
+  function (`dissolvedAtMsOf`: anything present that cannot be read counts as dissolved) for the
+  light, the ground, the offering, the alignment, guardianship, the tree invitation and the
+  birth of a block. THE HANDS — origin: `functions/src/dissolution.ts` (`openDissolution`,
+  `consentDissolution`, `acceptDissolution`, `withdrawDissolution`, `sealDissolution`,
+  `deleteLifetree`), each one transaction that reads both trees and the keepers each has now and
+  asks the law; `firestore.rules` refuses every client write of `dissolving` / `dissolvedAt` /
+  `dissolvedAs`, every client delete of a tree, every client create or delete of either link
+  (staff's mend may remove a knock, never the sealed link), and a carer's edit of a dissolved
+  tree. Node: migration 079 + `POST /v1/dissolution/command` (`seed/api/dissolution.mjs`), the
+  same six acts under the same names and refusal keys (`seed/PARITY.md`). GUARANTEED NOW: those
+  acts and refusals; a dissolved tree's chain takes no block (`chainIsOpen`, asked by the block's
+  birth, the alignment, the offering's two sides and the ground's release — a ground is still let
+  go, on the vision's chain alone; the node also holds the head with a trigger, the origin by
+  each server hand that writes a head asking); no unmint takes a dissolution block back or
+  anything off a dissolved chain, and staff's mend of a pulse does not reach a dissolution's
+  marks; staff's mend of a dissolved tree lights no validation and keeps its true name; delete
+  answers `treeDeleteRefusal` (a bare tree by its keeper — a waiting knock is not a story and
+  goes with the tree — a bed or a secret tree as before, staff's mend of a living tree, never a
+  dissolved one). Proven by
+  `tests/rules`, `tests/seed/dissolution.postgres-test.ts` and the step `dissolve` of the living
+  walk on both soils. NOT YET: ANY FACE (no screen opens, answers or seals one, while a keeper's
+  delete of a storied tree is already refused — the two must reach people together); a tree
+  that outlives its keeper's departure (THE ACCOUNT PURGE ASKS NO LAW: it removes the trees a
+  being anchors, dissolved ones included, and every block they authored — a sealer's departure
+  takes both dissolution blocks, the carrying one off the receiving chain too); a keeper link
+  that proves its kind (a community founded under a tree's id would lend its keepers the tree:
+  see the law's header); a keeper seated in the very instant of a seal; any tidying of what leaned on the
+  dissolved tree (its links, grounds, circle and Light House stay as they stood); a secret tree
+  or a bed dissolving; union upward (two trees into a new third).
 - **A vision and its ground** (ring 2026-11-17): a vision is a top-level being (`visions`,
   `authorId` frozen to every hand but staff's, its own chain). Its tie to matter is the LIN:
   `visionId__grounded_in__treeId`, law in `domain/grounding.ts`, every step the server's

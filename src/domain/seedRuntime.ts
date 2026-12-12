@@ -138,6 +138,11 @@ GRANT EXECUTE ON FUNCTION seed.repair_pulse_visibility(), seed.repair_pulse_type
 -- hand's standing and the law's invariants itself. The helpers they call stay the soil's.
 GRANT EXECUTE ON FUNCTION seed.ground_context(text,text), seed.apply_ground_ask(text,text,text), seed.ground_ask_drop(text,text),
   seed.vision_grounds_context(text), seed.apply_vision_grounds_end(text,jsonb), seed.apply_ground(text,text,jsonb,jsonb,bigint,bigint,text), seed.apply_ground_release(text,text,jsonb,jsonb,bigint,bigint) TO ${role};
+-- A TREE DISSOLVES (2026-12-11, migration 079): the facts and the applies the API drives for a hand — the five acts of a
+-- dissolution and the delete of a bare tree; each proves the hand's keeping and the law's invariants itself.
+GRANT EXECUTE ON FUNCTION seed.dissolution_context(text,text), seed.apply_dissolution_open(text,text,jsonb,text), seed.apply_dissolution_consent(text,bigint),
+  seed.apply_dissolution_accept(text,bigint), seed.apply_dissolution_withdraw(text), seed.apply_dissolution_seal(text,jsonb,jsonb,bigint,bigint,text),
+  seed.tree_delete_context(text), seed.apply_tree_delete(text) TO ${role};
 -- THE BINDING CEREMONY (ring 2026-11-03): the reviewed bindings become durable rows when the API boots.
 GRANT EXECUTE ON FUNCTION seed.bind_explicit(text,jsonb) TO ${role};
 COMMIT;

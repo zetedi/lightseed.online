@@ -374,6 +374,21 @@ service cloud.firestore {
             || (request.resource.data.get('visibility', '') == 'private'
                 && request.resource.data.get('validated', false) == false));
     }
+    // A TREE'S END IS THE SERVER'S (domain/dissolution, 2026-12-11). `dissolving` (the open
+    // intent and every yes), `dissolvedAt` (the gate every law asks) and `dissolvedAs` (the
+    // reason) are written only by functions/src/dissolution.ts, where each act is judged by a law
+    // the rules cannot count: who keeps the tree now, whether all of them said yes, whether
+    // seventy-two hours have passed. No client hand — staff's included — writes any of the three,
+    // at birth or after.
+    function treeBornWithoutAnEnd() {
+      return !request.resource.data.keys().hasAny(['dissolvedAt', 'dissolvedAs', 'dissolving']);
+    }
+    function treeEndUntouched() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['dissolvedAt', 'dissolvedAs', 'dissolving']);
+    }
+    function treeDissolved() {
+      return resource.data.get('dissolvedAt', null) != null;
+    }
     // Love must never become an existence oracle. Reuse the exact parent visibility gates on
     // the love-update path so knowing a private document id grants no new way to touch it.
     // A PRIVATE tree is read by its CIRCLE (ring 2026-10-01): the anchor and every hand holding a
@@ -692,6 +707,7 @@ service cloud.firestore {
       // signed-in client could plant a tree wearing any uid it liked.
       allow create: if isSignedIn()
         && bornWithAnchor()
+        && treeBornWithoutAnEnd()
          && secretBornSecret()
         // BORN AT ITS ROOT (ring 2026-09-23): a tree's head at birth IS its genesis, height 0 —
         // from every hand, staff included (a data-validity invariant, like the bed's place).
@@ -766,6 +782,16 @@ service cloud.firestore {
         && (request.resource.data.get('treeType', '') == 'BED')
             == (resource.data.get('treeType', '') == 'BED')
         && secretStaysSecret()
+        // THE END HOLDS (domain/dissolution): no client writes the end or the intent; and a
+        // dissolved tree's face is no longer its carers' to change — staff's lent hand remains
+        // the mend, and love is still given (the love branch below proves its own shape).
+        && treeEndUntouched()
+        && (!treeDissolved() || staffHand('tree_edit') || validLoveCountChange('lifetrees', treeId))
+        // …and even the mend leaves its true name as it stood and its validation unlit
+        // (validation is living; a tree with no true name may still be given one).
+        && (!treeDissolved() || (
+             (resource.data.get('lid', null) == null || request.resource.data.get('lid', null) == resource.data.get('lid', null))
+             && request.resource.data.get('validated', false) != true))
         && (
           request.resource.data.get('treeType', '') != 'BED'
           || request.resource.data.get('lightHouseId', '') != ''
@@ -804,6 +830,7 @@ service cloud.firestore {
         || (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['validated', 'validatorId', 'updatedAt'])
           && request.resource.data.get('validated', false) == true
+          && !treeDissolved()
           && isKeptValidatedTree(request.resource.data.get('validatorId', ''))
         )
         // Initiate validation: a member of the initiated layer (git ledger, mirrored to
@@ -812,6 +839,7 @@ service cloud.firestore {
         || (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly(['validated', 'validatorId', 'updatedAt'])
           && request.resource.data.get('validated', false) == true
+          && !treeDissolved()
           && request.resource.data.get('validatorId', '') == request.auth.uid
           && exists(/databases/$(database)/documents/initiates/$(request.auth.uid))
         )
@@ -828,8 +856,12 @@ service cloud.firestore {
         // LOVE: exactly one own-slot transition and exactly +/- one, atomically proved.
         || (canReadLifetree(treeId) && validLoveCountChange('lifetrees', treeId))
       );
-      // Releasing a tree is every keeper's hand (equal keepers), or staff's.
-      allow delete: if isSignedIn() && (isTreeKeeper(treeId) || isStaff());
+      // DELETE IS FOR A TREE THAT WAS ONLY AN ACT (domain/dissolution treeDeleteRefusal): whether
+      // a tree is bare — nothing on its chain beyond its birth, no one and nothing leaning on it —
+      // is counted across links the rules cannot query, so the delete is the server's
+      // (functions/deleteLifetree: a keeper's bare tree, a bed, a secret tree, staff's mend of a
+      // living tree; never a dissolved one). No client hand deletes a tree.
+      allow delete: if false;
 
       // Loves: own-slot privacy plus atomic coupling to the public tally above.
       match /loves/{loveId} {
@@ -1383,9 +1415,13 @@ service cloud.firestore {
         // (j) Staff may mend anything — except the marks of MOVED LIGHT (ring 2026-09-30): a
         //     decision's frozen spend and its carried-out marks, an offering's suspended pot. Those
         //     are the server's alone, as rays are; a staff hand mends them by a server script.
+        //     And except A DISSOLUTION'S MARKS (domain/dissolution): they are inside the block's
+        //     seal, and the unmint reads them.
         || (isStaff()
             && !request.resource.data.diff(resource.data).affectedKeys()
-                 .hasAny(['spend', 'spentAt', 'spentBy', 'spendId', 'offeringSuspendedLight', 'offeringAppreciations']))
+                 .hasAny(['spend', 'spentAt', 'spentBy', 'spendId', 'offeringSuspendedLight', 'offeringAppreciations',
+                          'dissolveRole', 'dissolveReason', 'dissolveTwinOf', 'dissolveTwinLid', 'dissolveTwinHead',
+                          'dissolveTwinGenesis', 'dissolveTwinHeight']))
       );
       // DRAFT VANISHES, MINTED WITHDRAWS: a decision may be erased only while it is still its
       // proposer's own draft — never once passed, and never once another voice stands on it (a
@@ -1978,6 +2014,10 @@ service cloud.firestore {
         && ((staffHand('link_mint') && request.resource.data.rel != 'grows_in' && request.resource.data.rel != 'descends_from'
              && request.resource.data.rel != 'grounded_in' && request.resource.data.rel != 'ground_request'
              && request.resource.data.rel != 'held_for'
+             // …and except dissolve_request and dissolved_into (domain/dissolution, 2026-12-11): the
+             // knock is made only by the server's openDissolution, the sealed link only by
+             // sealDissolution. No clause below names either rel, so no client hand creates one.
+             && request.resource.data.rel != 'dissolve_request' && request.resource.data.rel != 'dissolved_into'
              // …and except offered_in (ring 2026-12-08, the gardens): an offering enters a garden
              // through its door (offeringStandsByDoor above), by its author or the door's keeper.
              && request.resource.data.rel != 'offered_in'
@@ -2118,8 +2158,13 @@ service cloud.firestore {
           && resource.data.get('rel', '') != 'offered_in'
           // A ground's `from` is a VISION's id, and a vision's id is its author's to choose: one
           // named after its own author must not make the ground deletable by this clause.
-          && resource.data.get('rel', '') != 'grounded_in')
-        || isStaff()
+          && resource.data.get('rel', '') != 'grounded_in'
+          // A dissolution's `from` is a TREE's id, and a tree's id was its planter's to choose:
+          // the knock is withdrawn by the server's withdrawDissolution, the sealed link by no one.
+          && resource.data.get('rel', '') != 'dissolve_request'
+          && resource.data.get('rel', '') != 'dissolved_into')
+        // Staff's mend removes any link but the sealed one: what dissolved into what is for ever.
+        || (isStaff() && resource.data.get('rel', '') != 'dissolved_into')
         || (resource.data.get('rel', '') == 'participant' && isTreeKeeper(resource.data.from))
         // A KEEPER RELEASES A GUARDIAN (the mend of 2026-10-02). Since 2026-10-01 a guardian link
         // reads a private tree, so it is a key — and a key its tree's keepers could not take back

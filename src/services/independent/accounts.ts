@@ -11,6 +11,7 @@ import { docGet, docList, docAll, docCommand, serverTime } from './docs';
 import { seedPublicWrite } from './public';
 import { publicNameOf } from '../../domain/publicName';
 import { excludeBedTrees } from '../../domain/bed';
+import { dissolvedAtMsOf } from '../../domain/dissolution';
 import { subscriptionIdOf, isSubscriberEmail, normalizeSubscriberEmail, normalizePlaceDomain, NEWSLETTER_DIGEST_SIZE } from '../../domain/newsletter';
 import { charter } from '../../config/charter';
 import type { Lifetree, Pulse, Vision } from '../../types';
@@ -194,7 +195,8 @@ export const setOnlyValidatedCanReach: typeof F.setOnlyValidatedCanReach = async
     await docCommand({ action: 'set', collection: 'users', id: userId, merge: true, data: { onlyValidatedCanReach: value, updatedAt: serverTime() } });
     try {
         const mine = await docAll<Lifetree>('lifetrees', { where: { anchorUid: userId } });
-        await Promise.all(mine.map(t => docCommand({ action: 'update', collection: 'lifetrees', id: t.id, patch: { onlyValidatedCanReach: value } })));
+        // A dissolved tree is no longer its keeper's to write (domain/dissolution).
+        await Promise.all(mine.filter(t => dissolvedAtMsOf(t.dissolvedAt) === null).map(t => docCommand({ action: 'update', collection: 'lifetrees', id: t.id, patch: { onlyValidatedCanReach: value } })));
     } catch (e) { console.warn('Failed to mirror onlyValidatedCanReach onto trees', e); }
 };
 // THE ACCOUNT'S DEPARTURE (ring 2026-11-02): one server ceremony (/v1/account/command, migration 054) —

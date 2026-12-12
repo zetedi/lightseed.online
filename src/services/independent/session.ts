@@ -14,7 +14,7 @@ import { seedCommunityCommand } from '../../domain/seedCommunity.mjs';
 import { seedSessionIdentity } from '../../domain/seedBrowser';
 import { seedRefusal } from '../../domain/seedRefusal';
 import { seedDocCommand } from '../../domain/seedDocs.mjs';
-import { seedLightCommand, seedStaffCommand, seedAccountCommand, seedDomainCommand, seedMailCommand, seedAiCommand, seedRepairCommand, seedGroundCommand } from '../../domain/seedOrgans.mjs';
+import { seedLightCommand, seedStaffCommand, seedAccountCommand, seedDomainCommand, seedMailCommand, seedAiCommand, seedRepairCommand, seedGroundCommand, seedDissolutionCommand } from '../../domain/seedOrgans.mjs';
 import type { IssuerDoor } from '../../domain/issuerDoors';
 
 // The issuer's own claims ride beside the token: a first sign-in may take its name from them
@@ -202,6 +202,12 @@ export function createSeedSession(identity: IdentityClient, fetcher: typeof fetc
       const command=seedGroundCommand(value);
       if(!command)return Promise.reject(new Error('invalid_command'));
       return request('/v1/grounding/command',command);
+    },
+    // A TREE DISSOLVES (2026-12-11): open, consent, accept, withdraw, seal — and the bare tree's delete.
+    dissolutionCommand(value: unknown) {
+      const command=seedDissolutionCommand(value);
+      if(!command)return Promise.reject(new Error('invalid_command'));
+      return request('/v1/dissolution/command',command);
     },
     treeInviteCommand(value: unknown) {
       const command=seedTreeInviteCommand(value);

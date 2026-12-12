@@ -30,6 +30,21 @@ export function seedGroundCommand(value) {
   for (const key of ['visionId', 'treeId']) if (!identifier(value[key]) || value[key].includes('/') || value[key].includes('__')) return null;
   return { action: value.action, visionId: value.visionId, treeId: value.treeId };
 }
+// /v1/dissolution/command (2026-12-11) — A TREE DISSOLVES: a keeper opens (where and why), another
+// keeper consents, a keeper of the receiving tree accepts, any keeper of either withdraws, a keeper
+// seals after the window; and `delete`, for a tree that was only an act. The tree's id, and at the
+// opening the receiving tree's id and the reason: everything else is the node's to read.
+export function seedDissolutionCommand(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !['open', 'consent', 'accept', 'withdraw', 'seal', 'delete'].includes(value.action)) return null;
+  const opening = value.action === 'open';
+  if (Object.keys(value).some(k => !(opening ? ['action', 'treeId', 'into', 'reason'] : ['action', 'treeId']).includes(k))) return null;
+  const idOk = id => identifier(id) && !id.includes('/') && !id.includes('__');
+  if (!idOk(value.treeId)) return null;
+  if (!opening) return { action: value.action, treeId: value.treeId };
+  if (value.into !== undefined && value.into !== null && !idOk(value.into)) return null;
+  if (typeof value.reason !== 'string' || value.reason.length > 32) return null;
+  return { action: 'open', treeId: value.treeId, into: value.into ?? null, reason: value.reason };
+}
 // /v1/repairs/command (ring 2026-11-03) — THE LAST HANDS: the keeper asks the node for one of its own
 // audits and repairs, by the origin's names; `apply` matters to the index audit and to the two ground
 // crossings (`vision_grounds`, `vision_tree_field`), which write nothing without it.

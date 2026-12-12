@@ -1,5 +1,5 @@
 import {seedOfferingCreation} from '../../src/domain/seedOffering.mjs';
-import {beingPath,offeringProblem,createBlock,judgeOfferingAccept,offeringTwinRecords,publicNameOf,computeCanonicalHash,BLOCK_HASH_VERSION} from '../generated/chain.mjs';
+import {beingPath,offeringProblem,createBlock,judgeOfferingAccept,offeringTwinRecords,dissolvedAtMsOf,publicNameOf,computeCanonicalHash,BLOCK_HASH_VERSION} from '../generated/chain.mjs';
 
 // Transaction adapter only: callers must hold the offering, both bearers and
 // authority rows until both records, both heads and the answer commit together.
@@ -7,13 +7,12 @@ import {beingPath,offeringProblem,createBlock,judgeOfferingAccept,offeringTwinRe
 export async function prepareOfferingAcceptance({uid,context,fromId,fromLid,toId,toLid,mintedAt}) {
   const offering=context.offering??{},receiver=context.receiver??{},source=context.source??{};
   const str=value=>typeof value==='string'?value:'';
-  const dissolvedAt=receiver.dissolvedAt;
-  const dissolvedAtMs=typeof dissolvedAt==='string' && Number.isFinite(Date.parse(dissolvedAt))?Date.parse(dissolvedAt):null;
+  const dissolvedAtMs=dissolvedAtMsOf(receiver.dissolvedAt);
   const judgment=judgeOfferingAccept({acceptorUid:uid,offering:{exists:!!context.offering,type:offering.type,
     status:offering.offeringStatus,active:offering.offeringActive,authorId:str(offering.authorId),
     toKind:offering.offeredToKind,toId:str(offering.offeredToId),fromTreeId:str(offering.offeringFromTreeId)},
     receiver:{exists:!!context.receiver,standing:context.receiverStanding===true,dissolvedAtMs},
-    fromTree:{exists:!!context.source,standing:context.sourceStanding===true}});
+    fromTree:{exists:!!context.source,standing:context.sourceStanding===true,dissolvedAtMs:dissolvedAtMsOf(source.dissolvedAt)}});
   if(judgment.outcome==='reject')throw Object.assign(new Error('Offering refused'),{code:'OFFERING_REJECTED',refusal:judgment.code});
   const height=bearer=>{
     const value=(Number(bearer.blockHeight)||0)+1;

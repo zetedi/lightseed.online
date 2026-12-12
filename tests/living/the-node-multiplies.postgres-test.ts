@@ -49,6 +49,7 @@ import { originIdentities } from '../../src/domain/originBundle';
 import { signingPreimage } from '../../src/domain/signing';
 import { linkRouteOf } from '../../src/domain/seedLinkRoute';
 import { step } from './path';
+import { DISSOLVE_WINDOW_MS, DISSOLVED_INTO, DISSOLVE_REQUEST } from '../../src/domain/dissolution';
 
 type Json = Record<string, any>;
 type Answer = { status: number; body: Json };
@@ -568,6 +569,129 @@ describe('the Grove on the independent node — the living path, walked in paral
     expect((await treeOf('chen', ids.treeAna)).anchorUid).toBe('chen');
     expect(await linked('chen', 'keeper', ids.treeAna)).toBe(false);
     await refused(resign('chen'), 409, 'tree_last_keeper');
+  });
+
+  it(step('dissolve', 'a tree dissolves into another by every yes and the window, and into the wind; a bare tree is deleted, a storied one is not'), async () => {
+    const act = (who: Who | null, action: string, treeId: string, more: Json = {}) => post(who, '/v1/dissolution/command', { action, treeId, ...more });
+    const row = async (table: string, id: string) => (await A.owner.query(`SELECT doc FROM ${table} WHERE id=$1`, [id])).rows[0]?.doc as Json | undefined;
+    const blocksOn = async (id: string) => (await A.owner.query(`SELECT doc FROM pulses WHERE doc->>'lifetreeId'=$1 AND doc ? 'hash' ORDER BY (doc->>'mintedAt')::numeric, (doc ? 'dissolveRole')`, [id])).rows.map((r: Json) => r.doc as Json);
+    const linkOf = async (from: string, rel: string, to: string) => (await A.owner.query('SELECT doc FROM links WHERE from_id=$1 AND rel=$2 AND to_id=$3', [from, rel, to])).rows[0]?.doc as Json | undefined;
+    // Every yes on the intent moved back past the window — the installation's own hand; no command can.
+    const age = (id: string) => A.owner.query(`UPDATE lifetrees SET doc=jsonb_set(jsonb_set(doc,'{dissolving,consents}',
+        (SELECT jsonb_object_agg(key,(value#>>'{}')::numeric-$2::numeric) FROM jsonb_each(doc->'dissolving'->'consents'))),'{dissolving,acceptedAtMs}',
+        CASE WHEN jsonb_typeof(doc->'dissolving'->'acceptedAtMs')='number' THEN to_jsonb((doc->'dissolving'->>'acceptedAtMs')::numeric-$2::numeric) ELSE 'null'::jsonb END) WHERE id=$1`,
+      [id, DISSOLVE_WINDOW_MS + 60_000]);
+    // Bakr signs his own blocks since the `signed` step, so the trees here are Chen's (dissolving) and
+    // Ana's (receiving, and the wind's); Ana is also the node's staff hand, Bakr the stranger.
+    const [leaf, root, bare, mandala] = (await Promise.all([plant('chen', 'Leaf'), plant('ana', 'Root'), plant('chen', 'An act'), plant('ana', 'Mandala')])).map(tree => tree.id as string);
+
+    // DELETE IS FOR A TREE THAT WAS ONLY AN ACT: the document door deletes no tree; the node asks the law.
+    await refused(doc('chen', { action: 'delete', collection: 'lifetrees', id: bare }), 403, 'forbidden');
+    await refused(act('bakr', 'delete', bare), 403, 'tree_delete_not_yours');
+    // A stranger's knock is not a tree's story: it does not hold a bare tree, and it goes with it.
+    await done(act('ana', 'open', mandala, { into: bare, reason: 'given' }));
+    expect(await linkOf(mandala, DISSOLVE_REQUEST, bare)).toBeDefined();
+    expect(await done(act('chen', 'delete', bare))).toEqual({ deleted: true });
+    expect(await linkOf(mandala, DISSOLVE_REQUEST, bare)).toBeUndefined();
+    // The intent that named it is answered as gone, and is its keeper's to withdraw.
+    await refused(act('ana', 'seal', mandala), 404, 'dissolve_into_gone');
+    expect(await done(act('ana', 'withdraw', mandala))).toEqual({ withdrawn: true });
+    expect(await row('lifetrees', bare)).toBeUndefined();
+    await mint('chen', 'tree', leaf, { type: 'standard', title: 'A season', body: 'lived' });
+    await refused(act('chen', 'delete', leaf), 409, 'tree_delete_has_story');
+
+    // THE OPENING: only a keeper; the intent and the knock are the node's (no other door writes either).
+    await refused(doc('chen', { action: 'update', collection: 'lifetrees', id: leaf, patch: { dissolvedAt: '2026-12-11T00:00:00.000000Z' } }), 403, 'forbidden');
+    await refused(doc('chen', { action: 'update', collection: 'lifetrees', id: leaf, patch: { dissolving: { into: null, reason: 'died' } } }), 403, 'forbidden');
+    await refused(act('ana', 'open', leaf, { into: root, reason: 'given' }), 403, 'dissolve_keeper_only');
+    await refused(act('chen', 'open', leaf, { into: root, reason: 'whim' }), 400, 'dissolve_reason');
+    await refused(act('chen', 'open', leaf, { into: 'nowhere', reason: 'given' }), 404, 'dissolve_into_gone');
+    const opened = await done(act('chen', 'open', leaf, { into: root, reason: 'given' }));
+    expect(opened.readyAtMs).toBeNull();
+    expect(opened.dissolving).toMatchObject({ into: root, reason: 'given', openedBy: 'chen', consents: { chen: opened.dissolving.openedAtMs }, acceptedBy: null });
+    expect((await row('lifetrees', leaf))?.dissolving).toEqual(opened.dissolving);
+    expect(await linkOf(leaf, DISSOLVE_REQUEST, root)).toEqual({ requestedBy: 'chen', reason: 'given' });
+    await refused(act('chen', 'open', leaf, { reason: 'died' }), 409, 'dissolve_already_open');
+    await refused(act('chen', 'consent', leaf), 409, 'dissolve_already_consented');
+
+    // THE RECEIVER'S YES, then the window: seventy-two hours after the last yes.
+    await refused(act('chen', 'seal', leaf), 409, 'dissolve_waiting_heir');
+    await refused(act('chen', 'accept', leaf), 403, 'dissolve_accept_keeper_only');
+    const yes = await done(act('ana', 'accept', leaf));
+    expect(yes.readyAtMs).toBe(yes.dissolving.acceptedAtMs + DISSOLVE_WINDOW_MS);
+    await refused(act('ana', 'accept', leaf), 409, 'dissolve_already_accepted');
+    await refused(act('chen', 'seal', leaf), 409, 'dissolve_window_open');
+    // Withdrawn by the receiving tree's keeper, it is gone whole; asked and answered again, it stands again.
+    expect(await done(act('ana', 'withdraw', leaf))).toEqual({ withdrawn: true });
+    expect((await row('lifetrees', leaf))?.dissolving).toBeUndefined();
+    expect(await linkOf(leaf, DISSOLVE_REQUEST, root)).toBeUndefined();
+    await done(act('chen', 'open', leaf, { into: root, reason: 'given' }));
+    await done(act('ana', 'accept', leaf));
+    await age(leaf);
+    // A keeper who joins while it stands is asked too (the installation's hand seats Bakr), and the
+    // window counts again from his yes.
+    await A.owner.query("INSERT INTO links(from_id,rel,to_id,lid) VALUES ('bakr','keeper',$1,$2)", [leaf, uuidv7()]);
+    await refused(act('chen', 'seal', leaf), 409, 'dissolve_waiting_keepers');
+    const both = await done(act('bakr', 'consent', leaf));
+    expect(Object.keys(both.dissolving.consents).sort()).toEqual(['bakr', 'chen']);
+    expect((await row('lifetrees', leaf))?.dissolving).toEqual(both.dissolving);
+    await refused(act('chen', 'seal', leaf), 409, 'dissolve_window_open');
+    await age(leaf);
+
+    // THE SEAL: a keeper of the dissolving tree — not the receiver's.
+    await refused(act('ana', 'seal', leaf), 403, 'dissolve_keeper_only');
+    const before = { leaf: (await row('lifetrees', leaf))!, root: (await row('lifetrees', root))! };
+    const sealed = await done(act('chen', 'seal', leaf));
+    expect(sealed).toMatchObject({ dissolved: true, into: root });
+    const onLeaf = await blocksOn(leaf), onRoot = await blocksOn(root);
+    const last = onLeaf[onLeaf.length - 1], carrier = onRoot[onRoot.length - 1];
+    expect(last).toMatchObject({ id: sealed.dissolvedPulseId, type: 'standard', dissolveRole: 'dissolved', dissolveReason: 'given',
+      dissolveTwinOf: root, dissolveTwinLid: before.root.lid, dissolveTwinHead: before.root.latestHash, authorId: 'chen', previousHash: before.leaf.latestHash, visibility: 'public' });
+    expect(last.body).toBe('Leaf dissolved into Root, by the yes of all its keepers and of a keeper of Root; Chen sealed it. It was given. Its story stays here.');
+    expect(carrier).toMatchObject({ id: sealed.carrierPulseId, type: 'standard', dissolveRole: 'carrier', dissolveReason: 'given',
+      dissolveTwinOf: leaf, dissolveTwinLid: before.leaf.lid, dissolveTwinHead: last.hash, dissolveTwinGenesis: before.leaf.genesisHash, dissolveTwinHeight: 2,
+      authorId: 'chen', previousHash: before.root.latestHash });
+    for (const b of [last, carrier]) expect(await verifyBlockSeal(b as never)).toBe(true);
+    // The dissolved chain still verifies from its genesis to its last block — the story is whole.
+    const walk = await verifyChain(onLeaf as never, { genesisHash: before.leaf.genesisHash, recomputeHash: canonicalRecompute });
+    expect(walk.ok, JSON.stringify(walk.issues)).toBe(true);
+    const ended = (await row('lifetrees', leaf))!;
+    expect(walk.headHash).toBe(ended.latestHash);
+    expect(ended).toMatchObject({ latestHash: last.hash, blockHeight: 2, dissolvedAs: 'given', validated: false });
+    expect(Number.isFinite(Date.parse(ended.dissolvedAt))).toBe(true);
+    expect(ended.dissolving).toBeUndefined();
+    expect(await row('lifetrees', root)).toMatchObject({ latestHash: carrier.hash, blockHeight: 1 });
+    expect(await linkOf(leaf, DISSOLVE_REQUEST, root)).toBeUndefined();
+    expect(await linkOf(leaf, DISSOLVED_INTO, root)).toEqual({ reason: 'given', sealedBy: 'chen', acceptedBy: 'ana',
+      dissolvedPulseIds: { dissolved: last.id, carrier: carrier.id } });
+    // The LIN shows the dissolution to the world.
+    expect(await linked(leaf, DISSOLVED_INTO, root)).toBe(true);
+
+    // AFTER THE SEAL: nothing is added, nothing taken back, by the keeper or by staff (Ana).
+    for (const hand of ['chen', 'ana'] as const) {
+      await refused(post(hand, '/v1/blocks/command', { action: 'mint', on: 'tree', id: leaf, block: { type: 'standard', title: 'After', body: 'the end' } }), 409, 'block_bearer_dissolved');
+      await refused(post(hand, '/v1/blocks/command', { action: 'unmint', pulseId: last.id }), 409, 'unmint_dissolution');
+      await refused(act(hand, 'delete', leaf), 409, 'tree_delete_dissolved');
+    }
+    await refused(post('chen', '/v1/blocks/command', { action: 'unmint', pulseId: carrier.id }), 409, 'unmint_dissolution');
+    await refused(act('chen', 'seal', leaf), 409, 'dissolve_already');
+    await refused(act('chen', 'open', leaf, { reason: 'died' }), 409, 'dissolve_already');
+    await refused(act('ana', 'open', root, { into: leaf, reason: 'given' }), 404, 'dissolve_into_gone');
+    await refused(doc('chen', { action: 'update', collection: 'lifetrees', id: leaf, patch: { body: 'rewritten after the end' } }), 403, 'forbidden');
+    // The receiving tree lives on, and grows.
+    expect((await mint('ana', 'tree', root, { type: 'standard', title: 'Carrying', body: 'two stories now' })).blockHeight).toBe(2);
+
+    // INTO THE WIND: one keeper, one block, no link.
+    const wind = await done(act('ana', 'open', mandala, { reason: 'completed' }));
+    expect(wind.readyAtMs).toBe(wind.dissolving.openedAtMs + DISSOLVE_WINDOW_MS);
+    await refused(act('ana', 'seal', mandala), 409, 'dissolve_window_open');
+    await age(mandala);
+    expect(await done(act('ana', 'seal', mandala))).toMatchObject({ dissolved: true, into: null, carrierPulseId: null });
+    const [only] = await blocksOn(mandala);
+    expect(only).toMatchObject({ dissolveRole: 'dissolved', dissolveReason: 'completed', authorId: 'ana' });
+    for (const key of ['dissolveTwinOf', 'dissolveTwinLid', 'dissolveTwinHead']) expect(only).not.toHaveProperty(key);
+    expect(only.body).toBe('Mandala dissolved into the wind, by the yes of all its keepers; Ana sealed it. Its work is complete. Its story stays here.');
+    expect(await row('lifetrees', mandala)).toMatchObject({ dissolvedAs: 'completed', blockHeight: 1, latestHash: only.hash });
   });
 });
 

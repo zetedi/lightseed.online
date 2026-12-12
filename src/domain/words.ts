@@ -47,6 +47,7 @@ export const DOMAIN_KEYS = [
   // the birth of a block — the server's judgment on a new chain link (domain/chain/birth)
   'block_no_bearer', 'block_field_unknown', 'block_field_bad', 'block_type_unlawful', 'block_not_carer',
   'block_witness_forged', 'block_care_type', 'block_reach_loud', 'block_reach_stranger', 'block_visibility_bad', 'block_seen_forged',
+  'block_bearer_dissolved',
   // the author's signature on a block (domain/chain/birth, signed blocks)
   'block_unsigned', 'block_signature_bad', 'block_key_stale', 'block_key_frozen', 'block_head_moved', 'block_key_restore',
   // alignment — the target's hand settles it, on the server (functions/acceptAlignment)

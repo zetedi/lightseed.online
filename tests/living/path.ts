@@ -21,7 +21,7 @@ export const LIVING_PATH = [
   // The Grove
   'arrive', 'plant', 'trust', 'guardian', 'water', 'reach', 'vision', 'chain', 'signed',
   'community', 'treeCircle', 'keeperCircle', 'lightHouse', 'event', 'eventCircle', 'heldAgain',
-  'love', 'parallelLoves', 'forest', 'treeKeepers',
+  'love', 'parallelLoves', 'forest', 'treeKeepers', 'dissolve',
   // The Crossing
   'export', 'attacks', 'seal', 'restore',
 ] as const;

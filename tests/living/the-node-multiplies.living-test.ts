@@ -26,6 +26,7 @@ import {
   adminDbA, adminDbB, type Persona,
 } from './world';
 import { step } from './path';
+import { DISSOLVE_WINDOW_MS, DISSOLVED_INTO, DISSOLVE_REQUEST } from '../../src/domain/dissolution';
 
 // THE GROVE and THE CROSSING (ring 2026-08-15). The Grove: three beings walk the living
 // path through the REAL rules, REAL callables and REAL triggers — nothing mocked, nothing
@@ -379,7 +380,8 @@ describe('the Grove — the living path, walked in parallel', () => {
 
     // The REAL onStayWritten trigger publishes identity-free occupancy.
     const occ = await waitFor(async () => (await adminDbA().doc(`lifetrees/${ids.bed}/occupancy/${ids.stay}`).get()).data(), 'occupancy');
-    expect(occ).toEqual({ fromDate: '2026-09-01', toDate: '2026-09-03' });
+    // …and names the stay it speaks for (2026-12-10: a room's entry is found again by its stayId), no one's identity.
+    expect(occ).toEqual({ fromDate: '2026-09-01', toDate: '2026-09-03', stayId: ids.stay });
   });
 
   it(step('event', 'an event stands on its own root'), async () => {
@@ -506,6 +508,131 @@ describe('the Grove — the living path, walked in parallel', () => {
     expect(tree.anchorUid).toBe(chen.uid);
     expect((await adminDbA().doc(`links/${chen.uid}__keeper__${ids.treeAna}`).get()).exists).toBe(false);
     await expect(httpsCallable(chen.fns, 'resignTreeKeeper')({ treeId: ids.treeAna })).rejects.toThrow(/tree_last_keeper/);
+  });
+
+  it(step('dissolve', "a tree dissolves into another by every yes and the window, and into the wind; a bare tree is deleted, a storied one is not (2026-12-11)"), async () => {
+    const ask = async <R = any>(p: Persona, name: string, data: Record<string, unknown>): Promise<R> => (await httpsCallable<Record<string, unknown>, R>(p.fns, name)(data)).data;
+    const treeDoc = async (id: string) => (await adminDbA().doc(`lifetrees/${id}`).get()).data() as any;
+    const blocksOn = async (id: string) => (await adminDbA().collection('pulses').where('lifetreeId', '==', id).get()).docs
+      .map(d => ({ id: d.id, ...(d.data() as Record<string, unknown>) }) as any).filter(b => typeof b.hash === 'string' && typeof b.mintedAt === 'number')
+      .sort((x, y) => x.mintedAt - y.mintedAt || (x.dissolveRole ? 1 : 0) - (y.dissolveRole ? 1 : 0));
+    // Every yes on the intent moved back past the window — the backend's hand; no client and no callable can.
+    const age = async (id: string) => {
+      const intent = (await treeDoc(id)).dissolving, back = DISSOLVE_WINDOW_MS + 60_000;
+      await adminDbA().doc(`lifetrees/${id}`).update({ dissolving: { ...intent,
+        consents: Object.fromEntries(Object.entries(intent.consents as Record<string, number>).map(([uid, at]) => [uid, at - back])),
+        acceptedAtMs: typeof intent.acceptedAtMs === 'number' ? intent.acceptedAtMs - back : null } });
+    };
+    // Bakr signs his own blocks since the `signed` step, so the trees here are Chen's (dissolving) and
+    // Ana's (receiving, and the wind's); Ana is also the node's staff hand, Bakr the stranger.
+    const [leaf, root, act, mandala] = await Promise.all([plant(chen, 'Leaf'), plant(ana, 'Root'), plant(chen, 'An act'), plant(ana, 'Mandala')]);
+
+    // DELETE IS FOR A TREE THAT WAS ONLY AN ACT: the rules let no client delete; the server asks the law.
+    await expect(deleteDoc(doc(chen.db, 'lifetrees', act))).rejects.toThrow();
+    await expect(ask(bakr, 'deleteLifetree', { treeId: act })).rejects.toThrow(/tree_delete_not_yours/);
+    // A stranger's knock is not a tree's story: it does not hold a bare tree, and it goes with it.
+    await ask(ana, 'openDissolution', { treeId: mandala, into: act, reason: 'given' });
+    expect((await adminDbA().doc(`links/${linkId(mandala, DISSOLVE_REQUEST, act)}`).get()).exists).toBe(true);
+    expect(await ask(chen, 'deleteLifetree', { treeId: act })).toEqual({ deleted: true });
+    expect((await adminDbA().doc(`lifetrees/${act}`).get()).exists).toBe(false);
+    expect((await adminDbA().doc(`links/${linkId(mandala, DISSOLVE_REQUEST, act)}`).get()).exists).toBe(false);
+    // The intent that named it is answered as gone, and is its keeper's to withdraw.
+    await expect(ask(ana, 'sealDissolution', { treeId: mandala })).rejects.toThrow(/dissolve_into_gone/);
+    expect(await ask(ana, 'withdrawDissolution', { treeId: mandala })).toEqual({ withdrawn: true });
+    await mint(chen, 'tree', leaf, { type: 'standard', title: 'A season', body: 'lived' });
+    await expect(ask(chen, 'deleteLifetree', { treeId: leaf })).rejects.toThrow(/tree_delete_has_story/);
+
+    // THE OPENING: only a keeper; the intent and the knock are the server's (no client writes either).
+    await expect(updateDoc(doc(chen.db, 'lifetrees', leaf), { dissolvedAt: serverTimestamp() })).rejects.toThrow();
+    await expect(updateDoc(doc(chen.db, 'lifetrees', leaf), { dissolving: { into: null, reason: 'died' } })).rejects.toThrow();
+    await expect(ask(ana, 'openDissolution', { treeId: leaf, into: root, reason: 'given' })).rejects.toThrow(/dissolve_keeper_only/);
+    await expect(ask(chen, 'openDissolution', { treeId: leaf, into: root, reason: 'whim' })).rejects.toThrow(/dissolve_reason/);
+    await expect(ask(chen, 'openDissolution', { treeId: leaf, into: 'nowhere', reason: 'given' })).rejects.toThrow(/dissolve_into_gone/);
+    const opened = await ask(chen, 'openDissolution', { treeId: leaf, into: root, reason: 'given' });
+    expect(opened.readyAtMs).toBeNull();
+    expect(opened.dissolving).toMatchObject({ into: root, reason: 'given', openedBy: chen.uid, consents: { [chen.uid]: opened.dissolving.openedAtMs }, acceptedBy: null });
+    expect((await treeDoc(leaf)).dissolving).toEqual(opened.dissolving);
+    expect((await adminDbA().doc(`links/${linkId(leaf, DISSOLVE_REQUEST, root)}`).get()).data()).toMatchObject({ rel: DISSOLVE_REQUEST, from: leaf, to: root, requestedBy: chen.uid });
+    await expect(ask(chen, 'openDissolution', { treeId: leaf, reason: 'died' })).rejects.toThrow(/dissolve_already_open/);
+    await expect(ask(chen, 'consentDissolution', { treeId: leaf })).rejects.toThrow(/dissolve_already_consented/);
+
+    // THE RECEIVER'S YES, then the window: seventy-two hours after the last yes.
+    await expect(ask(chen, 'sealDissolution', { treeId: leaf })).rejects.toThrow(/dissolve_waiting_heir/);
+    await expect(ask(chen, 'acceptDissolution', { treeId: leaf })).rejects.toThrow(/dissolve_accept_keeper_only/);
+    const yes = await ask(ana, 'acceptDissolution', { treeId: leaf });
+    expect(yes.readyAtMs).toBe(yes.dissolving.acceptedAtMs + DISSOLVE_WINDOW_MS);
+    await expect(ask(ana, 'acceptDissolution', { treeId: leaf })).rejects.toThrow(/dissolve_already_accepted/);
+    await expect(ask(chen, 'sealDissolution', { treeId: leaf })).rejects.toThrow(/dissolve_window_open/);
+    // Withdrawn by the receiving tree's keeper, it is gone whole; asked and answered again, it stands again.
+    expect(await ask(ana, 'withdrawDissolution', { treeId: leaf })).toEqual({ withdrawn: true });
+    expect((await treeDoc(leaf)).dissolving).toBeUndefined();
+    expect((await adminDbA().doc(`links/${linkId(leaf, DISSOLVE_REQUEST, root)}`).get()).exists).toBe(false);
+    await ask(chen, 'openDissolution', { treeId: leaf, into: root, reason: 'given' });
+    await ask(ana, 'acceptDissolution', { treeId: leaf });
+    await age(leaf);
+    // A keeper who joins while it stands is asked too (the backend's hand seats Bakr, as acceptTreeInvite
+    // would), and the window counts again from his yes.
+    await adminDbA().doc(`links/${linkId(bakr.uid, 'keeper', leaf)}`).set({ lid: uuidv7(), type: 'link', rel: 'keeper', from: bakr.uid, to: leaf, createdAt: new Date() });
+    await expect(ask(chen, 'sealDissolution', { treeId: leaf })).rejects.toThrow(/dissolve_waiting_keepers/);
+    const both = await ask(bakr, 'consentDissolution', { treeId: leaf });
+    expect(Object.keys(both.dissolving.consents).sort()).toEqual([bakr.uid, chen.uid].sort());
+    expect((await treeDoc(leaf)).dissolving).toEqual(both.dissolving);
+    await expect(ask(chen, 'sealDissolution', { treeId: leaf })).rejects.toThrow(/dissolve_window_open/);
+    await age(leaf);
+
+    // THE SEAL: a keeper of the dissolving tree — not the receiver's.
+    await expect(ask(ana, 'sealDissolution', { treeId: leaf })).rejects.toThrow(/dissolve_keeper_only/);
+    const before = { leaf: await treeDoc(leaf), root: await treeDoc(root) };
+    const sealed = await ask(chen, 'sealDissolution', { treeId: leaf });
+    expect(sealed).toMatchObject({ dissolved: true, into: root });
+    const onLeaf = await blocksOn(leaf), onRoot = await blocksOn(root);
+    const last = onLeaf[onLeaf.length - 1], carrier = onRoot[onRoot.length - 1];
+    expect(last).toMatchObject({ id: sealed.dissolvedPulseId, type: 'standard', dissolveRole: 'dissolved', dissolveReason: 'given',
+      dissolveTwinOf: root, dissolveTwinLid: before.root.lid, dissolveTwinHead: before.root.latestHash, authorId: chen.uid, previousHash: before.leaf.latestHash, visibility: 'public' });
+    expect(last.body).toBe('Leaf dissolved into Root, by the yes of all its keepers and of a keeper of Root; Chen sealed it. It was given. Its story stays here.');
+    expect(carrier).toMatchObject({ id: sealed.carrierPulseId, type: 'standard', dissolveRole: 'carrier', dissolveReason: 'given',
+      dissolveTwinOf: leaf, dissolveTwinLid: before.leaf.lid, dissolveTwinHead: last.hash, dissolveTwinGenesis: before.leaf.genesisHash, dissolveTwinHeight: 2,
+      authorId: chen.uid, previousHash: before.root.latestHash });
+    for (const b of [last, carrier]) expect(await verifyBlockSeal(b)).toBe(true);
+    // The dissolved chain still verifies from its genesis to its last block — the story is whole.
+    const walk = await verifyChain(onLeaf, { genesisHash: before.leaf.genesisHash, recomputeHash: canonicalRecompute });
+    expect(walk.ok, JSON.stringify(walk.issues)).toBe(true);
+    const ended = await treeDoc(leaf);
+    expect(walk.headHash).toBe(ended.latestHash);
+    expect(ended).toMatchObject({ latestHash: last.hash, blockHeight: 2, dissolvedAs: 'given', validated: false });
+    expect(typeof ended.dissolvedAt?.toMillis).toBe('function');
+    expect(ended.dissolving).toBeUndefined();
+    expect(await treeDoc(root)).toMatchObject({ latestHash: carrier.hash, blockHeight: 1 });
+    expect((await adminDbA().doc(`links/${linkId(leaf, DISSOLVE_REQUEST, root)}`).get()).exists).toBe(false);
+    expect((await adminDbA().doc(`links/${linkId(leaf, DISSOLVED_INTO, root)}`).get()).data()).toMatchObject({
+      rel: DISSOLVED_INTO, from: leaf, to: root, reason: 'given', sealedBy: chen.uid, acceptedBy: ana.uid,
+      dissolvedPulseIds: { dissolved: last.id, carrier: carrier.id } });
+
+    // AFTER THE SEAL: nothing is added, nothing taken back, by the keeper or by staff (Ana).
+    for (const hand of [chen, ana]) {
+      await expect(mint(hand, 'tree', leaf, { type: 'standard', title: 'After', body: 'the end' })).rejects.toThrow(/block_bearer_dissolved/);
+      await expect(ask(hand, 'unmintBlock', { pulseId: last.id })).rejects.toThrow(/unmint_dissolution/);
+      await expect(ask(hand, 'deleteLifetree', { treeId: leaf })).rejects.toThrow(/tree_delete_dissolved/);
+    }
+    await expect(ask(chen, 'unmintBlock', { pulseId: carrier.id })).rejects.toThrow(/unmint_dissolution/);
+    await expect(ask(chen, 'sealDissolution', { treeId: leaf })).rejects.toThrow(/dissolve_already/);
+    await expect(ask(chen, 'openDissolution', { treeId: leaf, reason: 'died' })).rejects.toThrow(/dissolve_already/);
+    await expect(ask(ana, 'openDissolution', { treeId: root, into: leaf, reason: 'given' })).rejects.toThrow(/dissolve_into_gone/);
+    await expect(updateDoc(doc(chen.db, 'lifetrees', leaf), { body: 'rewritten after the end' })).rejects.toThrow();
+    // The receiving tree lives on, and grows.
+    expect((await mint(ana, 'tree', root, { type: 'standard', title: 'Carrying', body: 'two stories now' })).blockHeight).toBe(2);
+
+    // INTO THE WIND: one keeper, one block, no link.
+    const wind = await ask(ana, 'openDissolution', { treeId: mandala, reason: 'completed' });
+    expect(wind.readyAtMs).toBe(wind.dissolving.openedAtMs + DISSOLVE_WINDOW_MS);
+    await expect(ask(ana, 'sealDissolution', { treeId: mandala })).rejects.toThrow(/dissolve_window_open/);
+    await age(mandala);
+    expect(await ask(ana, 'sealDissolution', { treeId: mandala })).toMatchObject({ dissolved: true, into: null, carrierPulseId: null });
+    const [only] = await blocksOn(mandala);
+    expect(only).toMatchObject({ dissolveRole: 'dissolved', dissolveReason: 'completed', authorId: ana.uid });
+    for (const key of ['dissolveTwinOf', 'dissolveTwinLid', 'dissolveTwinHead']) expect(only).not.toHaveProperty(key);
+    expect(only.body).toBe('Mandala dissolved into the wind, by the yes of all its keepers; Ana sealed it. Its work is complete. Its story stays here.');
+    expect(await treeDoc(mandala)).toMatchObject({ dissolvedAs: 'completed', blockHeight: 1, latestHash: only.hash });
   });
 
 });

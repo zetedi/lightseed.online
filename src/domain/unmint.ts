@@ -1,3 +1,4 @@
+import { chainIsOpen } from './dissolution';
 import type { DomainKey } from './words';
 
 // THE UNMINT (ring 2026-08-15) — taking back an accidental mint without wounding the chain.
@@ -60,13 +61,15 @@ export const STAFF_OVERRIDABLE_REFUSALS: ReadonlySet<UnmintRefusal> =
 
 export const unmintRefusal = (
   pulse: UnmintPulseFacts,
-  tree: { latestHash?: string },
+  tree: { latestHash?: string; dissolvedAtMs?: number | null },
   viewerUid: string | undefined,
 ): UnmintRefusal | null => {
   // A DISSOLUTION IS NEVER UNSAID (domain/dissolution): asked FIRST, because both hands let staff
   // pass the first refusal when it is a social one — and this one is structural. The last block
   // stays its chain's head for ever, so without this it would stay takeable for ever.
-  if (pulse.dissolveRole) return 'unmint_dissolution';
+  // A DISSOLVED TREE'S CHAIN IS CLOSED BOTH WAYS: nothing is added and nothing is taken off it —
+  // so its last block stands even if its own mark were ever lost.
+  if (pulse.dissolveRole || !chainIsOpen(tree)) return 'unmint_dissolution';
   if (!viewerUid || pulse.authorId !== viewerUid) return 'unmint_not_author';
   if (!pulse.lifetreeId || !pulse.hash || pulse.type === 'decision') return 'unmint_not_mint';
   if (pulse.wateringConfirmedBy === 'guardian') return 'unmint_witnessed';

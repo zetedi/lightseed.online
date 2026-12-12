@@ -15,7 +15,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { onDocumentDeletedWithAuthContext } from "firebase-functions/v2/firestore";
 import { FieldValue, type Transaction } from "firebase-admin/firestore";
-import { db, mintLid, tsToMs } from "./core";
+import { db, mintLid } from "./core";
 import { charter } from "./charter";
 import { publicNameOf } from "./publicName";
 import { stageBlock } from "./blocks";
@@ -25,6 +25,7 @@ import {
     type GroundAct,
 } from "../../src/domain/grounding";
 import type { DomainKey } from "../../src/domain/words";
+import { chainIsOpen, dissolvedAtMsOf } from "../../src/domain/dissolution";
 
 type Doc = Record<string, any>;
 
@@ -71,7 +72,7 @@ const visibilityOf = (being: Doc): string | null =>
 const treeFactsOf = (tree: Doc) => ({
     treeType: typeof tree.treeType === "string" ? tree.treeType : null,
     visibility: visibilityOf(tree),
-    dissolvedAtMs: tree.dissolvedAt ? (tsToMs(tree.dissolvedAt) || 1) : null,
+    dissolvedAtMs: dissolvedAtMsOf(tree.dissolvedAt),
 });
 const visionFactsOf = (vision: Doc) => ({ authorId: String(vision.authorId || ""), visibility: visibilityOf(vision) });
 
@@ -106,16 +107,19 @@ const stageGroundBlocks = async (t: Transaction, p: {
     });
 
     const mintedAt = Date.now();
+    // A DISSOLVED TREE'S CHAIN IS CLOSED (domain/dissolution): a ground that stood in it is still
+    // let go, and the vision's chain says so; the tree's chain takes no block after its last.
+    const treeOpen = !!p.tree && chainIsOpen({ dissolvedAtMs: dissolvedAtMsOf(p.tree.dissolvedAt) });
     const { authorId: treeAuthor, ...treeContent } = blocks.tree;
     const { authorId: visionAuthor, ...visionContent } = blocks.vision;
     const [treeBlock, visionBlock] = await Promise.all([
-        p.tree ? stageBlock(t, {
-            on: "tree", bearerId: p.treeId, content: treeContent, authorId: treeAuthor,
+        p.tree && treeOpen ? stageBlock(t, {
+            on: "tree", bearerId: p.treeId, bearer: p.tree, content: treeContent, authorId: treeAuthor,
             previousHash: chainHeadOf(p.tree), blockHeight: heightAfter(p.tree),
             domain: String(p.tree.domain || charter.domain), mintedAt,
         }) : null,
         p.vision ? stageBlock(t, {
-            on: "vision", bearerId: p.visionId, content: { ...visionContent, visionTitle }, authorId: visionAuthor,
+            on: "vision", bearerId: p.visionId, bearer: p.vision, content: { ...visionContent, visionTitle }, authorId: visionAuthor,
             previousHash: chainHeadOf(p.vision), blockHeight: heightAfter(p.vision),
             domain: String(p.vision.domain || charter.domain), mintedAt,
         }) : null,

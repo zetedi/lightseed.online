@@ -1,7 +1,7 @@
 import {createPublicKey,verify,createHash} from 'node:crypto';
 import {judgeBlockBirth,judgeBlockSignature,isBlockSignatureClaim,blockSignaturePayload,blockSignaturePreimage,
-  blockRecordOf,computeCanonicalHash,BLOCK_HASH_VERSION,wateringResetOf,touchMemoryOf,publicNameOf} from '../generated/chain.mjs';
-const statuses={block_no_bearer:404,block_not_carer:403,block_field_unknown:400,block_field_bad:400,block_type_unlawful:400,
+  blockRecordOf,computeCanonicalHash,BLOCK_HASH_VERSION,wateringResetOf,touchMemoryOf,publicNameOf,dissolvedAtMsOf} from '../generated/chain.mjs';
+const statuses={block_no_bearer:404,block_bearer_dissolved:409,block_not_carer:403,block_field_unknown:400,block_field_bad:400,block_type_unlawful:400,
   block_visibility_bad:400,block_witness_forged:409,block_care_type:409,block_reach_loud:409,block_reach_stranger:403,block_seen_forged:409,
   block_unsigned:403,block_signature_bad:403,block_key_stale:409,block_key_frozen:403,block_head_moved:409};
 export const blockRefusalStatus=refusal=>Object.hasOwn(statuses,refusal)?statuses[refusal]:null;
@@ -11,7 +11,7 @@ const refuse=refusal=>{throw Object.assign(new Error('Block refused'),{code:'BLO
 export async function prepareBlock({uid,command,context,id,lid,nodeDomain,mintedAt}) {
   const bearer=context.bearer??{},person=context.person??{};
   const judgment=judgeBlockBirth({on:command.on,minterUid:uid,isStaff:context.isStaff,
-    bearer:{...bearer,exists:context.bearer!==null,carer:context.carer},block:command.block});
+    bearer:{...bearer,exists:context.bearer!==null,carer:context.carer,dissolvedAtMs:command.on==='tree'?dissolvedAtMsOf(bearer.dissolvedAt):null},block:command.block});
   if(judgment.outcome==='reject')refuse(judgment.refusal);
   if(!Number.isSafeInteger(judgment.blockHeight) || judgment.blockHeight<1)refuse('block_field_bad');
   const {content,previousHash,blockHeight}=judgment;

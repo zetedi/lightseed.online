@@ -3,6 +3,7 @@ import { signInWithPopup, createUserWithEmailAndPassword, signInWithEmailAndPass
 import { httpsCallable } from 'firebase/functions';
 import { type Pulse, type Lifetree, type Vision } from '../../types';
 import { excludeBedTrees } from '../../domain/bed';
+import { dissolvedAtMsOf } from '../../domain/dissolution';
 import { publicNameOf } from '../../domain/publicName';
 import type { Desires } from '../../domain/desires';
 import { charter } from '../../config/charter';
@@ -351,9 +352,12 @@ export const setOnlyValidatedCanReach = async (userId: string, value: boolean) =
     await setDoc(doc(db, 'users', userId), { onlyValidatedCanReach: value, updatedAt: serverTimestamp() }, { merge: true });
     try {
         const mine = await getDocs(query(lifetreesCollection, where('anchorUid', '==', userId)));
-        if (!mine.empty) {
+        // A dissolved tree is no longer its keeper's to write (domain/dissolution); one refused
+        // write would undo the whole batch, so it is left out.
+        const living = mine.docs.filter(d => dissolvedAtMsOf(d.data().dissolvedAt) === null);
+        if (living.length) {
             const batch = writeBatch(db);
-            mine.docs.forEach(d => batch.update(d.ref, { onlyValidatedCanReach: value }));
+            living.forEach(d => batch.update(d.ref, { onlyValidatedCanReach: value }));
             await batch.commit();
         }
     } catch (e) {

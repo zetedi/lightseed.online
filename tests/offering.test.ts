@@ -105,7 +105,7 @@ const sound = (): OfferingAcceptFacts => ({
   acceptorUid: 'bob',
   offering: { exists: true, type: 'offering', status: undefined, active: true, authorId: 'ana', toKind: 'tree', toId: 'treeB', fromTreeId: 'treeA' },
   receiver: { exists: true, standing: true, dissolvedAtMs: null },
-  fromTree: { exists: true, standing: true },
+  fromTree: { exists: true, standing: true, dissolvedAtMs: null },
 });
 const broken = (over: (f: OfferingAcceptFacts) => void): OfferingAcceptFacts => { const f = sound(); over(f); return f; };
 

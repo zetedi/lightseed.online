@@ -7,6 +7,7 @@ import { charter, NODE_ORIGIN } from "./charter";
 import { publicNameOf } from "./publicName";
 import { dressMailText } from "./mailVoice";
 import { guardianAnswerOutcome, isLivingLifetree } from "./guardianship";
+import { dissolvedAtMsOf } from "../../src/domain/dissolution";
 import { composeSystemEmailHtml, db, keeperLinkRef, mintLid, normalizeAnchorDomain, placeOfCommunity, voiceOf, writeMail } from "./core";
 
 // Community join requests: when a join_request link lands (someone pressed Join on a
@@ -195,10 +196,9 @@ export const acceptTreeInvite = onCall({ cors: true }, async (request) => {
         // …and its only seat is keeping: whoever is let in to see it keeps it.
         if (!secretRoleAllowed(tree, invite.role)) throw new HttpsError("failed-precondition", "secret_keepers_only");
         if (invite.role === "guardian" && !secret) {
-            const asMs = (v: any): number | null => (v && typeof v.toMillis === "function" ? v.toMillis() : (typeof v === "number" ? v : null));
-            const treeFacts = { treeType: tree.treeType, isNature: tree.isNature, dissolvedAtMs: asMs(tree.dissolvedAt) };
+            const treeFacts = { treeType: tree.treeType, isNature: tree.isNature, dissolvedAtMs: dissolvedAtMsOf(tree.dissolvedAt) };
             const mine = await tx.get(db.collection("lifetrees").where("anchorUid", "==", uid).limit(30));
-            const ownsLiving = mine.docs.some((d) => { const x = d.data() as any; return isLivingLifetree({ treeType: x.treeType, isNature: x.isNature, dissolvedAtMs: asMs(x.dissolvedAt) }); });
+            const ownsLiving = mine.docs.some((d) => { const x = d.data() as any; return isLivingLifetree({ treeType: x.treeType, isNature: x.isNature, dissolvedAtMs: dissolvedAtMsOf(x.dissolvedAt) }); });
             if (!ownsLiving) throw new HttpsError("failed-precondition", "guard_no_living_tree");
             if (isLivingLifetree(treeFacts)) {
                 const standing = await tx.get(db.collection("links").where("rel", "==", "guardian").where("to", "==", invite.lifetreeId));

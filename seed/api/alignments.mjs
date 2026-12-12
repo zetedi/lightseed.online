@@ -1,10 +1,11 @@
-import {judgeAlignmentAcceptance,alignmentTwinContent,blockRecordOf,computeCanonicalHash,BLOCK_HASH_VERSION} from '../generated/chain.mjs';
+import {judgeAlignmentAcceptance,alignmentTwinContent,dissolvedAtMsOf,blockRecordOf,computeCanonicalHash,BLOCK_HASH_VERSION} from '../generated/chain.mjs';
 // Preparation only. The calling transaction must hold the proposal, both tree
 // heads and current standing until the paired records and answer commit together.
 export async function prepareAlignmentAcceptance({uid,id,context,nodeDomain,mintedAt,sourceId,sourceLid,targetId,targetLid}) {
   const proposal=context.proposal??{},source=context.source??{},target=context.target??{};
   const judgment=judgeAlignmentAcceptance({uid,proposal:{...proposal,exists:!!context.proposal},
-    source:{exists:!!context.source,carer:context.sourceCarer===true},target:{exists:!!context.target,carer:context.targetCarer===true}});
+    source:{exists:!!context.source,carer:context.sourceCarer===true,dissolvedAtMs:dissolvedAtMsOf(source.dissolvedAt)},
+    target:{exists:!!context.target,carer:context.targetCarer===true,dissolvedAtMs:dissolvedAtMsOf(target.dissolvedAt)}});
   if(judgment.outcome==='reject')throw Object.assign(new Error('Alignment refused'),{code:'ALIGNMENT_REJECTED',refusal:judgment.refusal});
   const build=async(bearer,other,bearerId,otherId,authorId,recordId,lid)=>{
     const storedHeight=bearer.blockHeight??0;

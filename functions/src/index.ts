@@ -16,6 +16,7 @@ export { beingPreview, facePreview, sitemap, faceEvents } from "./preview";
 export { deriveImageVariants, releasePicture } from "./pictures";
 export { acceptOffering } from "./offeringCalls";
 export { askGround, acceptGround, releaseGround, onVisionDeleted } from "./grounding";
+export { openDissolution, consentDissolution, acceptDissolution, withdrawDissolution, sealDissolution, deleteLifetree } from "./dissolution";
 export { mintBlock, unmintBlock, acceptAlignment } from "./blocks";
 export { formCircleFromEvent, duplicateEvent } from "./circles";
 export { indexPersonLid, indexTreeLid, indexVisionLid, indexLightHouseLid, indexCommunityLid, indexPulseLid, backfillLidIndex } from "./lidIndex";

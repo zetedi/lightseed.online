@@ -139,12 +139,14 @@ export const TRAVEL_PLAN: readonly TravelRule[] = [
 
 // The rels whose link.from is NOT a person uid: tree, Light House, community and vision edges
 // (a ground and its knock start at a VISION — domain/grounding; held_for starts at an EVENT —
-// domain/offeringEvent; offered_in at an OFFERING — domain/offeringGardens).
+// domain/offeringEvent; offered_in at an OFFERING — domain/offeringGardens; a dissolution and its
+// knock start at a TREE — domain/dissolution).
 export const linkFromIsUid = (rel: string): boolean =>
   ![
     'participant', 'rooted', 'shelters', 'grows_in',
     'collaborates_with', 'recognises', 'shares_resources_with',
     'descends_from', 'grounded_in', 'ground_request', 'held_for', 'offered_in', 'attests_charter',
+    'dissolve_request', 'dissolved_into',
   ].includes(rel);
 
 // ── Path matching ───────────────────────────────────────────────────────────────────────

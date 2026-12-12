@@ -1,7 +1,7 @@
 import type { DomainKey } from './words';
 import { VETO_WINDOW_MS } from './guardianVeto';
 
-// THE DISSOLUTION (proposal 2026-12-11, step 1: the law). A being is a holon: it holds itself
+// THE DISSOLUTION (2026-12-11: the law, and since step 2 the hands on both soils). A being is a holon: it holds itself
 // (agency), it relates (communion), it becomes part of something larger (transcendence), and it
 // ends (dissolution). The first three already live here — the lid, the chain and the anchor; the
 // links and the twin blocks; the Council and the graduating bed. This is the fourth.
@@ -31,21 +31,63 @@ import { VETO_WINDOW_MS } from './guardianVeto';
 // since the last of those yeses. Then a keeper of the dissolving tree seals it with a present
 // hand: no timer dissolves a tree.
 //
-// Plain contract — GUARANTEED BY THIS FILE ALONE (tests/dissolution.test.ts): the judgments below,
-// and the shape of the two blocks; and (domain/unmint) that no hand, staff included, takes a
-// dissolution block back. NOT GUARANTEED YET — everything a hand must do, and three judgments of
-// other laws:
-//   · no server hand, rule or migration asks this law, on either soil, and no hand writes
-//     `dissolvedAt`;
-//   · `dissolvedAt` and `dissolving` are NOT frozen: a carer's own hand can still write either
-//     through the ordinary tree update (firestore.rules lifetrees; seed/schema/051), as it could
-//     write the old field;
-//   · THE CHAIN IS NOT CLOSED BY ANY LAW: the birth of a block (domain/chain/birth), the release
-//     of a ground (domain/grounding groundReleaseRefusal) and the offerer's side of an accepted
-//     offering (domain/offering) do not ask whether the tree lives, so each could still write on
-//     a dissolved tree's chain, past the head the carrying block sealed;
-//   · a tree is still deleted by its keeper's bare hand, and an account's departure still removes
-//     its trees.
+// Plain contract — GUARANTEED BY THIS FILE (tests/dissolution.test.ts): the judgments below, the
+// shape of the two blocks, one reading of the stored field (dissolvedAtMsOf) and of a stored
+// height (chainHeightOf); and (domain/unmint) that no unmint, staff's included, takes a
+// dissolution block back or takes anything off a dissolved tree's chain.
+// GUARANTEED BY THE HANDS, ON BOTH SOILS (the origin: functions/src/dissolution.ts and
+// firestore.rules; the node: seed/schema/079 and seed/api/dissolution.mjs; walked on both in
+// tests/living, step `dissolve`):
+//   · every act asks this law inside one transaction, from what stands at that moment; no client
+//     hand writes `dissolving`, `dissolvedAt` or `dissolvedAs`, makes or removes the knock or the
+//     sealed link, or deletes a tree;
+//   · "EVERY KEEPER" MEANS THE KEEPERS THE TREE HAS AT THE SEAL (its anchor and its keeper
+//     links). Guardians and stewards are not asked. One keeper of the receiving tree answers for
+//     that tree;
+//   · A DISSOLVED TREE'S CHAIN IS CLOSED: the birth of a block (domain/chain/birth), an
+//     alignment's twin (domain/alignment), an offering's twin on either side (domain/offering),
+//     a ground's release and the unmint all ask chainIsOpen; a ground is still let go, and only
+//     the vision's chain says so. The node holds the head once more at the soil (a trigger on
+//     the tree's record, binding every function). The origin has no such belt: it is held by
+//     each server hand that writes a tree's head asking the law (stageBlock for the mint, the
+//     alignment, the ground and the seal; acceptOffering; unmintBlock) — a stay's leaf is
+//     written on beds alone, and a bed does not dissolve;
+//   · staff's mend of a pulse does not touch a dissolution's marks (they are inside the seal);
+//   · a dissolved tree's face is changed by staff's lent hand alone, which lights no validation
+//     on it and does not change its true name; it is still loved;
+//   · delete is the server's, asked of treeDeleteRefusal. A knock waiting at a tree is not its
+//     story and goes with it.
+// NOT GUARANTEED YET:
+//   · NO FACE: no screen opens, answers or seals a dissolution yet, on either soil — and a keeper
+//     whose tree has a story is already refused the delete. Until the face exists such a keeper
+//     has no way to end their tree from the screen: the two must reach people together;
+//   · AN ACCOUNT'S DEPARTURE BREAKS ALL OF IT (the server's purge asks no law, on either soil):
+//     it removes the trees the leaving being anchors, dissolved ones included, AND EVERY BLOCK
+//     THEY AUTHORED — so a sealer's departure takes both dissolution blocks, the carrying block
+//     off the receiving tree's chain too, and leaves the sealed link pointing at nothing. "Never
+//     taken back" and "for ever" hold against every hand but that one;
+//   · staff's mend of a pulse may still change other sealed fields of a block (the block then no
+//     longer verifies), and staff may delete a living receiving tree, leaving the sealed link
+//     without its end;
+//   · a keeper link is believed by its id alone. Ids are chosen by the hand that plants or
+//     founds, and nothing yet refuses a community born under a tree's id: keeping of that
+//     community would read as keeping of the tree (to the rules and to this law's hands alike);
+//   · a keeper seated in the very instant of a seal may not have been asked (the keepers are read
+//     inside the transaction, but a link written beside it is not held by it);
+//   · the window is seventy-two hours by the server's clock on the origin; on the node each yes
+//     is stamped by the API and accepted within five minutes of the database's clock, which then
+//     measures the window;
+//   · the intent's `into` is a field naming another tree while the intent stands; the knock is
+//     its mirror for readers, and no hand takes authority from the knock;
+//   · the knock and the sealed link are read by the world, as every link is: a tree seen only by
+//     its node is named by them to anyone who asks the ledger (a ground does the same);
+//   · what leaned on a dissolved tree is not tidied: its keepers and guardians keep their links
+//     (and with them the reading of it), its grounds stand until let go, its tree circle and its
+//     Light House are untouched, and a keeper may still be invited to it; a receiving tree may
+//     itself dissolve later, and then carries nothing on;
+//   · bareness reads the tree's stored height, which the planter's own hand set at birth;
+//   · on the origin a staff hand may remove a standing knock (the intent stays and can still be
+//     answered); the server's own writes are bound by the code, not by a rule.
 // NEVER GUARANTEED: that the living tree in the soil has died or stands — the reason is the
 // keepers' word, sealed as theirs.
 //
@@ -55,7 +97,8 @@ import { VETO_WINDOW_MS } from './guardianVeto';
 // A secret tree and a bed therefore keep today's delete (treeDeleteRefusal), so neither is left
 // with no way to end.
 
-// from = the dissolved tree's id, to = the tree that carries it. Minted at the seal, never removed.
+// from = the dissolved tree's id, to = the tree that carries it. Minted at the seal; no client hand,
+// staff's included, removes it (an account's departure and a deleted receiver are the header's caveats).
 export const DISSOLVED_INTO = 'dissolved_into' as const;
 // The knock: from = the dissolving tree's id, to = the tree asked. Grants nothing.
 export const DISSOLVE_REQUEST = 'dissolve_request' as const;
@@ -83,6 +126,37 @@ export interface DissolveTreeFacts {
 // tree lives (light, grounds, offerings, guardianship, invitations) asks this field and no other.
 export const treeLives = (tree: Pick<DissolveTreeFacts, 'dissolvedAtMs'>): boolean => tree.dissolvedAtMs == null;
 
+// ONE READING OF THE STORED FIELD, for every hand on both soils. Absent or null: the tree lives.
+// A number of milliseconds, an ISO text (the node's stamp) or a stamp object (the origin's) is its
+// moment. ANYTHING ELSE THAT IS PRESENT READS AS DISSOLVED (moment 1): a value no hand can read
+// must never open a gate that dissolution closes.
+export const dissolvedAtMsOf = (stored: unknown): number | null => {
+  if (stored === undefined || stored === null) return null;
+  if (typeof stored === 'number') return Number.isFinite(stored) ? stored : 1;
+  if (typeof stored === 'string') { const ms = Date.parse(stored); return Number.isFinite(ms) ? ms : 1; }
+  if (typeof stored === 'object') {
+    const stamp = stored as { toMillis?: unknown; seconds?: unknown };
+    if (typeof stamp.toMillis === 'function') { const ms: unknown = stamp.toMillis(); return typeof ms === 'number' && Number.isFinite(ms) ? ms : 1; }
+    if (typeof stamp.seconds === 'number' && Number.isFinite(stamp.seconds)) return stamp.seconds * 1000;
+  }
+  return 1;
+};
+
+// ONE READING OF A STORED CHAIN HEIGHT, for the hands that ask whether a tree is bare. Absent or
+// null: no block was ever counted (0). A whole number, or a text of digits, is itself. Anything
+// else is NaN — a count that cannot be read is not a count of nothing, and NaN is never bare.
+export const chainHeightOf = (stored: unknown): number => {
+  if (stored === undefined || stored === null) return 0;
+  if (typeof stored === 'number') return Number.isSafeInteger(stored) && stored >= 0 ? stored : NaN;
+  if (typeof stored === 'string' && /^[0-9]{1,15}$/.test(stored)) return Number(stored);
+  return NaN;
+};
+
+// A DISSOLVED TREE'S CHAIN IS CLOSED: no block follows its last. Every hand that would write on a
+// tree's chain asks this first — the birth of a block (domain/chain/birth), an alignment's and an
+// offering's twin, a ground's release — and the node holds it once more at the soil.
+export const chainIsOpen = (tree: Pick<DissolveTreeFacts, 'dissolvedAtMs'>): boolean => treeLives(tree);
+
 // How far a tree is seen. An unknown word is read as the most hidden, so a typo never opens.
 const reach = (v: string | null | undefined): number =>
   v == null || v === 'public' ? 2 : (v as Visibility) === 'node' ? 1 : 0;
@@ -97,6 +171,24 @@ export interface DissolvingIntent {
   acceptedBy: string | null;           // the receiving tree's keeper who said yes
   acceptedAtMs: number | null;
 }
+
+// THE INTENT AS A HAND READS IT FROM THE TREE'S RECORD. Shape only: whether the reason is one of
+// the three and whether each moment is a moment is judged by the laws below, so a damaged record
+// is refused by name and never mistaken for an absent one.
+export const readDissolvingIntent = (stored: unknown): DissolvingIntent | null => {
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return null;
+  const r = stored as Record<string, unknown>;
+  const consents = r.consents && typeof r.consents === 'object' && !Array.isArray(r.consents) ? r.consents as Record<string, number> : {};
+  return {
+    into: typeof r.into === 'string' && r.into ? r.into : null,
+    reason: r.reason as DissolveReason,
+    openedBy: typeof r.openedBy === 'string' ? r.openedBy : '',
+    openedAtMs: typeof r.openedAtMs === 'number' ? r.openedAtMs : 0,
+    consents,
+    acceptedBy: typeof r.acceptedBy === 'string' && r.acceptedBy ? r.acceptedBy : null,
+    acceptedAtMs: typeof r.acceptedAtMs === 'number' ? r.acceptedAtMs : null,
+  };
+};
 
 // A MOMENT IS A FINITE NUMBER OF MILLISECONDS, AND A YES IS THE KEEPER'S OWN ENTRY. Anything else
 // (a text, a stamp object, NaN, a name the map only inherits) is no yes and no moment: the window
@@ -196,10 +288,11 @@ export interface DissolveWithdrawFacts {
   tree: DissolveTreeFacts;
   intent: DissolvingIntent | null;
 }
+// Standing is asked first: a hand that keeps neither tree learns nothing of the tree's state.
 export const dissolveWithdrawRefusal = (f: DissolveWithdrawFacts): DomainKey | null => {
+  if (!f.uid || !(f.keeps || f.keepsInto)) return 'dissolve_withdraw_not_yours';
   if (!treeLives(f.tree)) return 'dissolve_already';   // what is sealed is not withdrawn
   if (!f.intent) return 'dissolve_not_open';
-  if (!f.uid || !(f.keeps || f.keepsInto)) return 'dissolve_withdraw_not_yours';
   return null;
 };
 
@@ -299,6 +392,24 @@ export function dissolveCarryingBlockOf(
   };
 }
 
+// THE WORDS SEALED ON THE BLOCKS — in English, as every server-born block's are, and the same on
+// both soils. `intoName` null = the wind.
+const REASON_WORDS: Record<DissolveReason, string> = {
+  died: 'The living tree died.', completed: 'Its work is complete.', given: 'It was given.',
+};
+export const dissolveProse = (f: { reason: DissolveReason; treeName: string; intoName: string | null; actorName: string }) => ({
+  last: {
+    title: 'A tree dissolves',
+    body: f.intoName === null
+      ? `${f.treeName} dissolved into the wind, by the yes of all its keepers; ${f.actorName} sealed it. ${REASON_WORDS[f.reason]} Its story stays here.`
+      : `${f.treeName} dissolved into ${f.intoName}, by the yes of all its keepers and of a keeper of ${f.intoName}; ${f.actorName} sealed it. ${REASON_WORDS[f.reason]} Its story stays here.`,
+  },
+  carrying: {
+    title: 'A tree is received',
+    body: `${f.treeName} dissolved into this tree. ${REASON_WORDS[f.reason]} ${f.intoName ?? 'This tree'} carries its whole story from here.`,
+  },
+});
+
 // ── THE KEEPER WHO WOULD BE LEFT WITHOUT A TREE ─────────────────────────────────────────────
 // Standing here is held through a living lifetree of one's own (domain/guardianship
 // isLivingLifetree, over the trees a being anchors). When the dissolving tree is a keeper's only
@@ -314,17 +425,16 @@ export const dissolutionLeavesTreeless = (ownLivingLifetreeIds: readonly string[
 // chain beyond its birth, and nothing leaning on it. Staff's mend may still remove a living tree
 // that is not bare (a forgery, a mistake), visibly; a dissolved tree is removed by no hand.
 export interface TreeBareFacts {
-  blockHeight: number;            // 0 at birth; every block since raises it
+  blockHeight: number;            // chainHeightOf(the stored height): 0 at birth; every block since raises it (growth, an alignment, an accepted offering, a ground)
   otherKeepers: number;           // keeper links beyond the anchor
-  circle: number;                 // guardians, stewards and observers
-  grounds: number;                // visions standing in it, and knocks waiting
-  agreements: number;             // accepted offerings and alignments sealed on its chain (0 follows from blockHeight 0; asked for honesty)
+  circle: number;                 // guardians, stewards and observers who are not its keepers (a guarded tree's planter is its first guardian)
+  grounds: number;                // visions standing in it. A knock waiting at it (a vision's for ground, a tree's to dissolve into it) is not its story: no stranger's ask holds a bare tree, and the delete takes the knocks with it
   hasCircleCommunity: boolean;    // a tree circle is rooted in it
   holdsLightHouse: boolean;       // it is a mother tree
 }
 // Exactly zero, each of them: a count that cannot be read is not a count of nothing.
 export const treeIsBare = (f: TreeBareFacts): boolean =>
-  f.blockHeight === 0 && f.otherKeepers === 0 && f.circle === 0 && f.grounds === 0 && f.agreements === 0
+  f.blockHeight === 0 && f.otherKeepers === 0 && f.circle === 0 && f.grounds === 0
   && f.hasCircleCommunity === false && f.holdsLightHouse === false;
 
 export interface TreeDeleteFacts {

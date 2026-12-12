@@ -5,6 +5,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { randomUUID } from "node:crypto";
 import { judgeWitness, kindleDayKeyFromMs } from "./mint";
 import { db, mintLid, tsToMs, communityIdOfDomain, secretKeeperRef } from "./core";
+import { dissolvedAtMsOf } from "../../src/domain/dissolution";
 
 // ── THE MINT: light kindled from witnessed care (the sun ring; domain/light.ts) ────────────────
 // Light enters the world ONLY through a GUARDIAN witnessing care for the living — and the mint is a
@@ -88,7 +89,7 @@ export const witnessWatering = onCall({ cors: true }, async (request) => {
                 treeFacts = {
                     exists: true,
                     treeType: tree.treeType,
-                    dissolvedAtMs: (tree.dissolvedAt && typeof tree.dissolvedAt.toMillis === "function") ? tree.dissolvedAt.toMillis() : null,
+                    dissolvedAtMs: dissolvedAtMsOf(tree.dissolvedAt),
                 };
                 // Provenance: the community the tree was born in, else the one rooted at the
                 // tree's domain (ring 2026-09-19) — so a personal tree's care at Per Auset
@@ -197,6 +198,8 @@ export const checkWateringSchedules = onSchedule({
             const tree = docSnap.data() as any;
             const w = tree.watering;
             if (!w || w.mode !== "scheduled" || !w.intervalDays) continue;
+            // A dissolved tree does not thirst, and asks no one (domain/dissolution).
+            if (dissolvedAtMsOf(tree.dissolvedAt) !== null) continue;
 
             const lastWatered = tsToMs(w.lastWateredAt) || tsToMs(tree.createdAt) || 0;
             const nextDue = tsToMs(w.nextDueAt) || (lastWatered + Math.max(1, w.intervalDays) * WATER_DAY_MS);

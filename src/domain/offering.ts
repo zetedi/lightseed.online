@@ -114,7 +114,9 @@ export interface OfferingAcceptFacts {
         standing: boolean;       // the acceptor stands for the receiver (carer / author)
         dissolvedAtMs: number | null; // a dissolved tree accepts memory, not offerings
     };
-    fromTree: { exists: boolean; standing: boolean }; // standing: the OFFERER cares for it (keeper / keeper / steward)
+    // standing: the OFFERER cares for it (keeper / keeper / steward). dissolvedAtMs: the twin block
+    // lands on this tree's chain, and a dissolved tree's chain is closed.
+    fromTree: { exists: boolean; standing: boolean; dissolvedAtMs: number | null };
 }
 
 export type OfferingAcceptJudgment =
@@ -136,6 +138,7 @@ export const judgeOfferingAccept = (f: OfferingAcceptFacts): OfferingAcceptJudgm
     if (!f.receiver.standing) return reject('permission-denied', "Only the receiver's keeper, keepers or stewards may accept it.");
     if (!treeLives(f.receiver)) return reject('failed-precondition', 'A tree that has dissolved keeps memory, not offerings.');
     if (!f.fromTree.exists) return reject('not-found', "The offerer's tree no longer exists.");
+    if (!treeLives(f.fromTree)) return reject('failed-precondition', 'The tree this was offered from has dissolved; its chain is closed.');
     // Lumo's review (2026-09-07): the twin block lands on the offerer's tree and moves its head,
     // so the offerer must hold that tree — else two hands could rewrite a third being's chain.
     if (!f.fromTree.standing) return reject('permission-denied', 'The offerer does not care for the tree this was offered from.');

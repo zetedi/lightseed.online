@@ -5,6 +5,7 @@ import { judgeOfferingAccept, offeringTwinBlocks, type OfferedToKind } from "./o
 import { publicNameOf } from "./publicName";
 import { db, mintLid, secretKeeperRef } from "./core";
 import { sealBlock } from "./blocks";
+import { dissolvedAtMsOf } from "../../src/domain/dissolution";
 
 // --- THE OFFERING OF CARE: acceptance -------------------------------------------------------
 // acceptOffering — a hand standing for the receiver (a tree's keeper / keeper / steward, a
@@ -64,9 +65,9 @@ export const acceptOffering = onCall({ cors: true }, async (request) => {
             receiver: {
                 exists: !!receiver,
                 standing,
-                dissolvedAtMs: receiver?.dissolvedAt && typeof receiver.dissolvedAt.toMillis === "function" ? receiver.dissolvedAt.toMillis() : null,
+                dissolvedAtMs: dissolvedAtMsOf(receiver?.dissolvedAt),
             },
-            fromTree: { exists: !!fromTree, standing: fromStanding },
+            fromTree: { exists: !!fromTree, standing: fromStanding, dissolvedAtMs: dissolvedAtMsOf(fromTree?.dissolvedAt) },
         });
         if (judgment.outcome === "reject") throw new HttpsError(judgment.code, judgment.message);
         if (!receiver || !fromTree || !toKind) throw new HttpsError("failed-precondition", "The sides of this offering could not be read.");

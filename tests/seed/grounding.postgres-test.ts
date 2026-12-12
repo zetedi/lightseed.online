@@ -164,7 +164,8 @@ describe('the ground on the independent node', () => {
     const t = await serve();
     try {
       world(t.sql);
-      t.sql(`UPDATE lifetrees SET doc=doc||'{"dissolvedAt":"2026-12-11T00:00:00.000000Z"}' WHERE id='t1'`);
+      // The soil lets a tree end only together with its last block (migration 079): the head moves in the same write.
+      t.sql(`UPDATE lifetrees SET doc=doc||'{"dissolvedAt":"2026-12-11T00:00:00.000000Z","dissolvedAs":"completed","latestHash":"lastblock","blockHeight":1}' WHERE id='t1'`);
       expect((await t.ground('ask', 'alice')).body).toEqual({ error: 'ground_tree_gone' });
       expect(t.link('ground_request')).toBeNull();
       expect(t.sql(`SELECT seed.ground_lawful('{"dissolvedAt":"2026-12-11T00:00:00.000000Z"}'::jsonb,'{}'::jsonb)`)).toBe('f');

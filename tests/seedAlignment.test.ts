@@ -5,7 +5,7 @@ import {seedRequest} from '../src/domain/seedRequest.mjs';
 import {prepareAlignmentAcceptance} from '../seed/api/alignments.mjs';
 import {computeCanonicalHash} from '../src/domain/chain/verify';
 
-const facts=():AlignmentAcceptanceFacts=>({uid:'bob',proposal:{exists:true,status:'PENDING',initiatorUid:'alice',targetUid:'bob',initiatorTreeId:'oak',targetTreeId:'willow'},source:{exists:true,carer:true},target:{exists:true,carer:true}});
+const facts=():AlignmentAcceptanceFacts=>({uid:'bob',proposal:{exists:true,status:'PENDING',initiatorUid:'alice',targetUid:'bob',initiatorTreeId:'oak',targetTreeId:'willow'},source:{exists:true,carer:true,dissolvedAtMs:null},target:{exists:true,carer:true,dissolvedAtMs:null}});
 it('requires the named pulse author and both current tree carers for alignment acceptance',()=>{
   expect(judgeAlignmentAcceptance(facts())).toEqual({outcome:'accept'});
   for(const side of ['source','target'] as const) {

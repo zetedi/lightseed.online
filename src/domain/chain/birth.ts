@@ -1,6 +1,7 @@
 import type { DomainKey } from '../words';
 import { signingPreimage } from '../signing';
 import { isWebLinkList } from '../webLink';
+import { chainIsOpen } from '../dissolution';
 
 // THE BIRTH OF A BLOCK — the law the server applies when a hand asks for a new link on a
 // chain (ring 2026-09-23, "server-held heads"). Before this ring a browser read a tree's head,
@@ -59,7 +60,8 @@ export function blockBirthOf(data: Record<string, unknown>): Record<string, unkn
 export type BlockBirthRefusal = Extract<DomainKey,
   | 'block_no_bearer' | 'block_field_unknown' | 'block_field_bad' | 'block_type_unlawful'
   | 'block_not_carer' | 'block_witness_forged' | 'block_care_type'
-  | 'block_reach_loud' | 'block_reach_stranger' | 'block_visibility_bad' | 'block_seen_forged'>;
+  | 'block_reach_loud' | 'block_reach_stranger' | 'block_visibility_bad' | 'block_seen_forged'
+  | 'block_bearer_dissolved'>;
 
 export interface ChainBearerFacts {
   exists: boolean;
@@ -71,6 +73,9 @@ export interface ChainBearerFacts {
   blockHeight?: unknown;
   title?: unknown;       // a vision's title — sealed onto its contributions as visionTitle
   visibility?: unknown;  // a vision's own visibility — its contributions' default
+  // A TREE's dissolution moment, as domain/dissolution dissolvedAtMsOf reads the stored field
+  // (null = it lives). A dissolved tree's chain is closed: no hand, staff's included, writes on it.
+  dissolvedAtMs?: number | null;
 }
 
 export interface BlockBirthFacts {
@@ -115,6 +120,9 @@ export function judgeBlockBirth(f: BlockBirthFacts): BlockBirthJudgment {
 
   // The hand's standing over the chain — staff excepted (carrying, the genesis ceremony, mends).
   if (!f.isStaff && !f.bearer.carer) return reject('block_not_carer');
+  // A dissolved tree's chain is closed (domain/dissolution) — to staff as well. Asked after the
+  // hand's standing, so a stranger is told only that the chain is not theirs.
+  if (f.on === 'tree' && !chainIsOpen(f.bearer)) return reject('block_bearer_dissolved');
 
   // Shapes: strings where strings are promised, lists where lists are.
   for (const k of ['title', 'body', 'content', 'imageUrl', 'reachTreeId', 'reachTreeName', 'recipientName',

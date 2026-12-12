@@ -72,5 +72,9 @@ export {pictureReleaseOf,docReferencesPicture} from './pictureRelease';
 export {enrollmentPlanOf,issuerAccountRepresentationOf,bindingsAfterEnrollment,normalizeEnrollmentEmail,issuerAccountWaits,adminTokenFresh} from './seedEnrollment';
 // THE GROUND (ring 2026-11-17): the law the origin's functions compile, asked here by seed/api/grounding.mjs.
 export {groundAskRefusal,groundAcceptRefusal,groundReleaseRefusal,groundBlocksOf,groundRefusal,visionLightOf,visionGoneGroundProse} from './grounding';
+// A TREE DISSOLVES (2026-12-11): the law the origin's functions compile, asked here by seed/api/dissolution.mjs — and the
+// one reading of the stored field every hand that asks whether a tree lives shares.
+export {dissolvedAtMsOf,chainHeightOf,chainIsOpen,readDissolvingIntent,dissolvingIntentOf,dissolveOpenRefusal,dissolveConsentRefusal,dissolveAcceptRefusal,
+  dissolveWithdrawRefusal,dissolveSealRefusal,dissolveReadyAtMs,dissolveLastBlockOf,dissolveCarryingBlockOf,dissolveProse,treeDeleteRefusal} from './dissolution';
 // THE OLD TIE BECOMES A GROUND (step 4): the plan both soils read (scripts/plan-vision-grounds.mjs, the node's repair audit).
 export {planGroundMigration,groundMigrationActs,migratedGroundFields,planFieldRetirement} from './groundMigration';
