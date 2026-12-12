@@ -380,6 +380,22 @@ service cloud.firestore {
     // the rules cannot count: who keeps the tree now, whether all of them said yes, whether
     // seventy-two hours have passed. No client hand — staff's included — writes any of the three,
     // at birth or after.
+    // ONE NAME, ONE BEING (mend 2026-12-12). A link's authority is read by id alone:
+    // `uid__keeper__<id>` keeps the tree under that id AND the community under that id, and
+    // `uid__steward__<id>` tends both. So a tree and a community never share an id: each is
+    // refused at birth under an id where the other stands, from EVERY hand, staff included (a
+    // data-validity invariant, like the bed's place). Without it a hand could found a community
+    // under a living tree's id and seat keepers of that tree, or plant a tree under a
+    // community's id and seat keepers of that community. Asked of the world AS THIS WRITE LEAVES
+    // IT (existsAfter), so one batch that bears both under one id is refused too. Held at BIRTH
+    // only: the server's own births mint fresh ids, and what was born before this mend is read
+    // by scripts/audit-shared-ids.mjs.
+    function noCommunityUnder(id) {
+      return !existsAfter(/databases/$(database)/documents/communities/$(id));
+    }
+    function noTreeUnder(id) {
+      return !existsAfter(/databases/$(database)/documents/lifetrees/$(id));
+    }
     function treeBornWithoutAnEnd() {
       return !request.resource.data.keys().hasAny(['dissolvedAt', 'dissolvedAs', 'dissolving']);
     }
@@ -708,6 +724,7 @@ service cloud.firestore {
       allow create: if isSignedIn()
         && bornWithAnchor()
         && treeBornWithoutAnEnd()
+        && noCommunityUnder(treeId)
          && secretBornSecret()
         // BORN AT ITS ROOT (ring 2026-09-23): a tree's head at birth IS its genesis, height 0 —
         // from every hand, staff included (a data-validity invariant, like the bed's place).
@@ -1659,7 +1676,9 @@ service cloud.firestore {
       allow read: if true;
       // THE BIRTH IS SIGNED: a community is founded in the founder's own name — the anchor
       // (anchorUid, ring 2026-09-30: the one seat that is never empty; who founded is the history).
-      allow create: if papersSound() && isSignedIn() && bornWithAnchor() && (isStaff() || (
+      // Never under a living tree's id (ONE NAME, ONE BEING, above): the keeper and steward
+      // seats of the two would be the same links.
+      allow create: if papersSound() && isSignedIn() && bornWithAnchor() && noTreeUnder(communityId) && (isStaff() || (
         request.resource.data.get('anchorUid', '') == request.auth.uid
         // `keeperUids` is the server's mirror of the keeper links (storage.rules reads it) —
         // no client hand writes it, at birth or after (ring 2026-09-07).

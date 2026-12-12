@@ -36,6 +36,35 @@ const serve = async () => {
 };
 
 describe('the document door', () => {
+  // ONE NAME, ONE BEING (migration 080): a keeper or steward link is read by id alone, so a tree
+  // and a community never stand under one id, whichever hand writes the row.
+  it('refuses a community under a tree\'s id and a tree under a community\'s, from every hand', async () => {
+    const t = await serve();
+    try {
+      t.sql(`INSERT INTO admins VALUES ('staff','{}');
+        INSERT INTO lifetrees VALUES ('t1','{"name":"Oak","anchorUid":"bob","treeType":"LIFETREE","visibility":"public"}');
+        INSERT INTO communities VALUES ('c1','{"name":"Circle","anchorUid":"bob","domain":"c.example","door":"invite"}');`);
+      const community = (anchorUid: string) => ({ name: 'Born', anchorUid, domain: 'born.example' });
+      const tree = (anchorUid: string) => ({ name: 'Born', anchorUid, treeType: 'LIFETREE', visibility: 'public', validated: false, validatorId: null });
+      // A stranger, the tree's own keeper and staff are each refused, with the door's plain word.
+      for (const who of ['alice', 'bob', 'staff']) {
+        const refusedCommunity = await t.post({ action: 'create', collection: 'communities', id: 't1', data: community(who) }, who);
+        expect([refusedCommunity.status, refusedCommunity.body]).toEqual([403, { error: 'forbidden' }]);
+        const refusedTree = await t.post({ action: 'create', collection: 'lifetrees', id: 'c1', data: tree(who) }, who);
+        expect([refusedTree.status, refusedTree.body]).toEqual([403, { error: 'forbidden' }]);
+      }
+      // The same births under a free id pass: the refusal was the id's.
+      expect((await t.post({ action: 'create', collection: 'communities', id: 'free1', data: community('alice') }, 'alice')).status).toBe(200);
+      expect((await t.post({ action: 'create', collection: 'lifetrees', id: 'free2', data: tree('alice') }, 'alice')).status).toBe(200);
+      // The soil itself holds it, whatever door a row comes through: the owner's own hand is refused too,
+      // on a birth and on a row renamed into the other's id.
+      expect(() => t.sql(`INSERT INTO communities VALUES ('t1','{"name":"X","anchorUid":"alice"}');`)).toThrow(/never share an id/);
+      expect(() => t.sql(`INSERT INTO lifetrees VALUES ('c1','{"name":"X","anchorUid":"alice"}');`)).toThrow(/never share an id/);
+      expect(() => t.sql(`UPDATE communities SET id='t1' WHERE id='free1';`)).toThrow(/never share an id/);
+      expect(() => t.sql(`UPDATE lifetrees SET id='c1' WHERE id='free2';`)).toThrow(/never share an id/);
+      expect(t.sql(`SELECT count(*) FROM (SELECT id FROM lifetrees INTERSECT SELECT id FROM communities) s;`)).toBe('0');
+    } finally { await t.close(); }
+  });
   it('reads one document under the get law and pages under the row policies, as the asking hand alone', async () => {
     const t = await serve();
     try {

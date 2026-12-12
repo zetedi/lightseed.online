@@ -1869,6 +1869,36 @@ needs nothing new for it: the events come through the pulses page the tab alread
 nights through the document door's `lifetree_occupancy` (world-readable, dates alone — the
 `stays_occupancy` trigger's mirror of accepted stays). One read per listed bed.
 
+### One name, one being (migration 080)
+
+A `keeper` or `steward` link is read by its id alone: the row `(from, 'keeper', to)` keeps the
+tree under `to` and the community under `to`. Each table has its own primary key, so until this
+migration a community could be founded under a living tree's id through the document door (the
+one door where the asking hand names the id), or a tree planted under a community's, and every
+seat given in the one was a seat in the other.
+
+One trigger, `seed.one_name_one_being`, stands on `lifetrees` and `communities` (before insert
+and before a change of `id`). It takes a lock named by the id, reads the other table and
+refuses with 42501, which every route answers 403 `forbidden`. It binds every hand that writes
+a row: the document door, the commands (which mint their own ids), the tree circle's birth and
+an operator's import into a standing database. The origin holds the same refusal in `firestore.rules`
+(`noCommunityUnder`, `noTreeUnder`), from every client hand, staff included.
+
+Not held: an id both tables held before the migration stays as it is. The migration names
+such ids in a warning and changes nothing; read them again with
+
+```sql
+select id from lifetrees intersect select id from communities;
+```
+
+and give one of the two a name of its own by hand, reading every `keeper` and `steward` row at
+that id first. A restore carries whatever its backup held: `pg_dump` lays the rows down before
+it creates the trigger, so a pair in a backup comes back as a pair. A person's
+uid, a vision's id and a Light House's id are not held apart from these two: no keeper or
+steward seat is read at them.
+
+The migration adds no command and changes no function. Test: `tests/seed/documents.postgres-test.ts`.
+
 ### A tree dissolves (migration 079)
 
 A tree ends by the yes of every one of its keepers, into another tree whose keeper says yes or

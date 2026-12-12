@@ -25,6 +25,10 @@ import type { Being } from './being';
 // Never self-serve: minted only server-side (acceptKeeperInvite / acceptKeeperRequest) after
 // proving the newcomer owns a living tree. Holder may step down (own-link delete) because
 // anchorUid always remains — the circle is never keeperless.
+// ONE NAME, ONE BEING (mend 2026-12-12): 'keeper' and 'steward' point at a bare id, and the same
+// link is read for a tree and for a community, so the two never share an id. The soils hold it
+// at birth (firestore.rules noCommunityUnder / noTreeUnder; the node's migration 080); no
+// function here can, the id being chosen before any law is asked.
 // 'keeper_request': a knock for keepership — at a community (a sitting keeper answers,
 // server mints) or at a LIFETREE (the owner answers through the tree-circle invite, choosing
 // the role). Grants nothing; deletable by its author or the target's keeper/owner.

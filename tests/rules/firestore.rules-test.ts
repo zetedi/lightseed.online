@@ -3309,6 +3309,44 @@ describe('A TREE DISSOLVES: no client hand writes the intent or the end, deletes
   });
 });
 
+// ONE NAME, ONE BEING (mend 2026-12-12): a link's authority is read by id alone, so a tree and a
+// community never share an id. Fixtures: treeB is BOB's tree, com1 is ALICE's community.
+describe('ONE NAME, ONE BEING: a tree and a community are never born under the same id', () => {
+  const tree = (anchorUid: string) => ({ anchorUid, name: 'Born', validated: false, validatorId: null, visibility: 'public', loveCount: 0 });
+  const community = (anchorUid: string) => ({ anchorUid, name: 'Born', domain: 'born.online', loveCount: 0 });
+
+  it('no hand founds a community under a living tree\'s id — not a stranger, not its keeper, not staff', async () => {
+    for (const uid of [MALLORY, BOB, STAFF]) await assertFails(setDoc(doc(db(uid), 'communities', 'treeB'), community(uid)));
+    // The same birth under a free id passes, so the refusal is the id's and nothing else's.
+    await assertSucceeds(setDoc(doc(db(MALLORY), 'communities', 'freeName'), community(MALLORY)));
+  });
+  it('no hand plants a tree under a community\'s id — not a stranger, not its keeper, not staff', async () => {
+    for (const uid of [MALLORY, ALICE, STAFF]) await assertFails(setDoc(doc(db(uid), 'lifetrees', 'com1'), tree(uid)));
+    await assertSucceeds(setDoc(doc(db(MALLORY), 'lifetrees', 'freeName'), tree(MALLORY)));
+  });
+  it('one batch that bears both under one id is refused whole; each alone, under its own id, passes', async () => {
+    const d = db(MALLORY);
+    const twins = writeBatch(d);
+    twins.set(doc(d, 'lifetrees', 'twinName'), tree(MALLORY));
+    twins.set(doc(d, 'communities', 'twinName'), community(MALLORY));
+    await assertFails(twins.commit());
+    const apart = writeBatch(d);
+    apart.set(doc(d, 'lifetrees', 'apartTree'), tree(MALLORY));
+    apart.set(doc(d, 'communities', 'apartCommunity'), community(MALLORY));
+    await assertSucceeds(apart.commit());
+  });
+  it('the takeover it closes: a keeper seat given in a community under a tree\'s id would keep the tree', async () => {
+    // What the old rules allowed, laid down by hand: MALLORY's community under treeB's id, and a
+    // keeper link at that id. The link reads as keeping BOB's tree: that is why the birth is refused.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const d = ctx.firestore();
+      await setDoc(doc(d, 'communities', 'treeB'), community(MALLORY));
+      await setDoc(doc(d, 'links', `${MALLORY}__keeper__treeB`), { lid: 'x', type: 'link', rel: 'keeper', from: MALLORY, to: 'treeB', createdAt: 1 });
+    });
+    await assertSucceeds(updateDoc(doc(db(MALLORY), 'lifetrees', 'treeB'), { body: 'written by a hand the tree never seated' }));
+  });
+});
+
 describe("attests_charter — the node's word about its charter (ring 2026-12-08, the mark)", () => {
   // ALICE founded `node`, the community the database names as its governing node; BOB founded
   // `garden`. The same sentences domain/charterMark states and the node is asked

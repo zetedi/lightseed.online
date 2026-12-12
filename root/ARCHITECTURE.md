@@ -851,6 +851,16 @@ attestations (`collaborates_with`, `recognises`, `shares_resources_with`; commun
 one truth, `domain/eventLineage`).
 Doc id MUST equal `from__rel__to`
 (rules bind it: authority is resolved by path, so an unbound id would be forgeable).
+ONE NAME, ONE BEING (mend 2026-12-12): the `to` of a `keeper` or `steward` link is a bare id, read
+for a tree and for a community alike, so the two never share one. Guaranteed now: a tree is
+refused at birth under an id where a community stands, and a community under an id where a tree
+stands, from every client hand, staff included, one batch bearing both too (`firestore.rules`
+`noCommunityUnder` / `noTreeUnder`, asked with `existsAfter`; the node's trigger `seed.one_name_one_being`, migration 080, which binds every
+hand and a rename too). Not guaranteed: what was born before the mend (read by
+`scripts/audit-shared-ids.mjs` on the origin, by the migration's warning on the node; nothing is
+mended by either); the origin's server hands are not asked (they mint fresh ids); and a link
+still does not say which kind it points at. Tests: `tests/rules/firestore.rules-test.ts`,
+`tests/seed/documents.postgres-test.ts`.
 `secretLinks`: the SECRET CIRCLE (ring 2026-10-02, `domain/secretTree`): a secret tree's keeper
 seats — the same link, the same id — in a ledger read only by that tree's circle and written only
 by the server (`acceptTreeInvite` mints, `resignTreeKeeper` lays down). Every "does this hand keep
@@ -995,9 +1005,7 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   delete of a storied tree is already refused — the two must reach people together); a tree
   that outlives its keeper's departure (THE ACCOUNT PURGE ASKS NO LAW: it removes the trees a
   being anchors, dissolved ones included, and every block they authored — a sealer's departure
-  takes both dissolution blocks, the carrying one off the receiving chain too); a keeper link
-  that proves its kind (a community founded under a tree's id would lend its keepers the tree:
-  see the law's header); a keeper seated in the very instant of a seal; any tidying of what leaned on the
+  takes both dissolution blocks, the carrying one off the receiving chain too); a keeper seated in the very instant of a seal; any tidying of what leaned on the
   dissolved tree (its links, grounds, circle and Light House stay as they stood); a secret tree
   or a bed dissolving; union upward (two trees into a new third).
 - **A vision and its ground** (ring 2026-11-17): a vision is a top-level being (`visions`,

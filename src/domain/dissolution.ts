@@ -69,9 +69,11 @@ import { VETO_WINDOW_MS } from './guardianVeto';
 //   · staff's mend of a pulse may still change other sealed fields of a block (the block then no
 //     longer verifies), and staff may delete a living receiving tree, leaving the sealed link
 //     without its end;
-//   · a keeper link is believed by its id alone. Ids are chosen by the hand that plants or
-//     founds, and nothing yet refuses a community born under a tree's id: keeping of that
-//     community would read as keeping of the tree (to the rules and to this law's hands alike);
+//   · a keeper link is believed by its id alone, for a tree and a community alike. Since
+//     2026-12-12 both soils refuse a tree and a community born under one id (firestore.rules
+//     noCommunityUnder / noTreeUnder; the node's migration 080), so no new community lends its
+//     keepers a tree. A pair born before that mend is not found or mended by any code path:
+//     scripts/audit-shared-ids.mjs reads the origin for one;
 //   · a keeper seated in the very instant of a seal may not have been asked (the keepers are read
 //     inside the transaction, but a link written beside it is not held by it);
 //   · the window is seventy-two hours by the server's clock on the origin; on the node each yes
