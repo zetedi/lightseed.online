@@ -7910,3 +7910,38 @@ mended and tested. The faces were looked at in a throwaway harness over a stub b
 sample data and no soil touched: the modal with and without the bed, a gathering of one day,
 one crossing two months, one past and one undated, a full night, no beds, beds unread, the
 failed ask, the event form's switch, the keeper's list, in English, Arabic and Chinese.
+
+### 2026-12-13 — The offline forest is offline
+
+Zoltán: "And mend the local dev binding please if needed." It was needed. Since the ring of
+2026-12-08 this stood as named and not mended: `npm run devui` raised the emulators, but the
+page never heard of them and spoke to production in whatever session the browser held.
+
+The cause. The page reads its environment from one list, `clientEnv` in `vite.config.ts`
+(`__STATIC_ENV__`, laid onto `window.process.env` by `utils/polyfill`). `.env.emulators` sets
+`VITE_USE_EMULATORS`, and the list did not carry it, so `getEnv('VITE_USE_EMULATORS')` in
+`services/firebase/core.ts` was empty and no SDK was bound to the local suite.
+
+The mend. The list carries the switch, and only in the `emulators` mode.
+
+Guaranteed now:
+- in the `emulators` mode (`npm run devui`) the page binds Auth, Firestore, Storage and
+  Functions to 127.0.0.1, on localhost only (`core.ts` guards the host a second time);
+- no other mode carries the switch, a shell that happens to export it included.
+
+Not guaranteed:
+- no test holds this; it is a build setting, proven by reading the config in four modes and by
+  one walk;
+- `npm run dev` (the development mode) speaks to production, as it always did: that is the
+  keeper's own door to the living soil, not a mistake;
+- `devui` starts no Functions emulator, so a callable fails locally instead of reaching
+  production;
+- expected, not observed (the walk used another port to leave it alone): a browser holding a
+  production session on `localhost:3000` may be signed out there the first time `devui` runs
+  on that port, because the Auth emulator does not know that login.
+
+Verified on 2026-12-13: the config read in four modes (production, production with the switch
+exported in the shell, development: absent; emulators: `true`); the page served in the
+emulators mode on another port, with the emulators raised from `.emulator-data` and nothing
+written back: the switch read `true` in the page, every Firestore request went to
+`127.0.0.1:8080`, and none left for `googleapis.com` or a function host. `npm run check`.

@@ -127,6 +127,11 @@ export default defineConfig(({ mode }) => {
         VITE_FIREBASE_MESSAGING_SENDER_ID: combinedEnv.VITE_FIREBASE_MESSAGING_SENDER_ID,
         VITE_FIREBASE_APP_ID: combinedEnv.VITE_FIREBASE_APP_ID,
         VITE_FIREBASE_MEASUREMENT_ID: combinedEnv.VITE_FIREBASE_MEASUREMENT_ID,
+        // THE OFFLINE FOREST's one switch (.env.emulators, `npm run devui`). The page reads its
+        // env from this list alone, so without the switch here `devui` spoke to production (found
+        // 2026-12-08). Carried only in the emulators mode, so no other build can bear it;
+        // services/firebase/core.ts guards it to localhost a second time.
+        ...(mode === 'emulators' && combinedEnv.VITE_USE_EMULATORS ? { VITE_USE_EMULATORS: combinedEnv.VITE_USE_EMULATORS } : {}),
     };
 
     return {
