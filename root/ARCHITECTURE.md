@@ -1019,12 +1019,15 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   (`domain/watering`), and its page and card offer no hand that writes on the tree or its chain,
   staff's edit apart (love, share, export, laying a guarding down and releasing a ground stay,
   as the servers allow); the page asks the end of a fresh read, and each tree opens as its own
-  page (`key` in `app/BeingDetail`). The profile's trees tab says when a yes is asked of the reader. The living
+  page (`key` in `app/BeingDetail`). The profile's trees tab says when a yes is asked of the reader.
+  THE OPEN GUARDIAN DOOR ASKS WHETHER THE TREE LIVES (mend 2026-12-13): one law,
+  `domain/guardianship` `treeTakesOpenGuard` (not private, not secret, not dissolved), asked by
+  the face (`TreeCircle`), held by `openToGuarding` in `firestore.rules` on the origin and by
+  `seed.link_command` on the node (migration 081); laying a guarding down stays open on both
+  (`tests/guardianship.test.ts`, `tests/rules`, `tests/seed/dissolution.postgres-test.ts`). The living
   walk reads, on both soils, what a face reads (the intent on the tree, the knock, the sealed
   link, the end) and asks `dissolutionFaceOf` over it. NOT YET: mail, push or reach telling a
-  keeper that a yes is asked; the open guardian door asking whether the tree lives (neither
-  `openToGuarding` in the rules nor `seed.link_command` does: the face withholds it, a direct
-  write is not refused); a search for the receiving tree inside the dialog; a tree
+  keeper that a yes is asked; a search for the receiving tree inside the dialog; a tree
   that outlives its keeper's departure (THE ACCOUNT PURGE ASKS NO LAW: it removes the trees a
   being anchors, dissolved ones included, and every block they authored — a sealer's departure
   takes both dissolution blocks, the carrying one off the receiving chain too); a keeper seated in the very instant of a seal; any tidying of what leaned on the

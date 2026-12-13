@@ -1869,6 +1869,25 @@ needs nothing new for it: the events come through the pulses page the tab alread
 nights through the document door's `lifetree_occupancy` (world-readable, dates alone — the
 `stays_occupancy` trigger's mirror of accepted stays). One read per listed bed.
 
+### The open guardian door asks whether the tree lives (migration 081)
+
+A signed-in being makes themself a guardian of a tree through `POST /v1/links/command`
+(`action: 'link'`, `rel: 'guardian'`). Until this migration `seed.link_command` asked only that
+the tree be neither private nor secret, so a dissolved tree still took new guardians. It now
+also asks `seed.tree_dissolved`: on a dissolved tree the command answers 403 `forbidden`, the
+answer a private tree already gives. The law is `domain/guardianship` `treeTakesOpenGuard`; the
+origin's twin is `openToGuarding` in `firestore.rules`, which denies the same write.
+
+Unchanged: `action: 'unlink'` — a guardian of a dissolved tree lays the guarding down, and its
+keepers may take one back. Not done: a guardian link that already stands on a dissolved tree
+is neither found nor removed. (The origin's staff may mint any link through the `link_mint`
+hand, which asks nothing of the tree's life; this command lends staff no such hand.)
+
+The migration rewrites the one line of the function from the catalog and stops if that line
+is not there exactly once. Proven in `tests/seed/dissolution.postgres-test.ts` (a stranger and
+the keeper refused on the dissolved tree, the door open on the living tree beside it, the
+unlink allowed).
+
 ### One name, one being (migration 080)
 
 A `keeper` or `steward` link is read by its id alone: the row `(from, 'keeper', to)` keeps the

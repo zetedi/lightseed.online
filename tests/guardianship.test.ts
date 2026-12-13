@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { guardianRequestRefusal, guardianAnswerOutcome, validationStanding, VALIDATION_WINDOW_MS, GUARDIANS_TO_VALIDATE_DEFAULT, stampMs } from '../src/domain/guardianship';
 import { DOMAIN_KEYS } from '../src/domain/words';
 import { DEFAULT_NODE_LIMITS, normalizeNodeLimits } from '../src/domain/limits';
-import { isLivingLifetree } from '../src/domain/guardianship';
+import { isLivingLifetree, treeTakesOpenGuard } from '../src/domain/guardianship';
 import { guardianAnswerOutcome as sGuardianAnswerOutcome, isLivingLifetree as sIsLivingLifetree } from '../functions/src/guardianship';
 
 // Guardians of light (ring 2026-09-09): validation as a relationship, light through a human hand.
@@ -26,6 +26,21 @@ describe('guardianRequestRefusal — who may be asked, by whom', () => {
     expect(ask({ alreadyGuardian: true })).toBe('guard_already');
     expect(ask({ pendingRequest: true })).toBe('guard_pending');
     for (const k of ['guard_not_keeper', 'guard_not_lifetree', 'guard_tree_dissolved', 'guard_self', 'guard_no_living_tree', 'guard_already', 'guard_pending', 'guard_ask', 'guard_accept', 'guard_decline'] as const) expect(DOMAIN_KEYS).toContain(k);
+  });
+});
+
+describe('treeTakesOpenGuard — the door a being opens by their own hand', () => {
+  it('stands open on a living tree the world may see', () => {
+    expect(treeTakesOpenGuard({})).toBe(true);
+    expect(treeTakesOpenGuard({ treeType: 'LIFETREE', visibility: 'public', dissolvedAtMs: null })).toBe(true);
+    expect(treeTakesOpenGuard({ treeType: 'GUARDED', visibility: 'node' })).toBe(true);
+  });
+  it('is closed on a private tree and on a secret tree: guardians come there by invitation', () => {
+    expect(treeTakesOpenGuard({ visibility: 'private' })).toBe(false);
+    expect(treeTakesOpenGuard({ treeType: 'SECRET', visibility: 'public' })).toBe(false);
+  });
+  it('is closed on a dissolved tree: no one joins a circle that has become history', () => {
+    expect(treeTakesOpenGuard({ treeType: 'LIFETREE', visibility: 'public', dissolvedAtMs: 5 })).toBe(false);
   });
 });
 

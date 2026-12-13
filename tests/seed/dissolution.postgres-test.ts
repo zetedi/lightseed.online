@@ -186,6 +186,20 @@ describe('a tree dissolves into another on the independent node', () => {
       // No alignment's twin lands on it either, and the node says so by the origin's word.
       t.sql(`INSERT INTO alignments VALUES ('al1','{"lid":"${LID(81)}","initiatorTreeId":"t2","targetTreeId":"t1","initiatorUid":"alice","targetUid":"bob","status":"PENDING","createdAt":"2026-02-15T00:00:00.000000Z"}')`);
       expect((await t.post('/v1/alignments/command', { action: 'accept', id: 'al1' }, 'bob')).body).toEqual({ error: 'block_bearer_dissolved' });
+      // The open guardian door is closed on it (migration 081), to a stranger and to its own keeper;
+      // it stands open on the living tree beside it, and one who guarded the dissolved tree lays it down.
+      const guard = (who: string, to: string, action = 'link') => t.post('/v1/links/command', { action, from: who, rel: 'guardian', to }, who);
+      expect((await guard('alice', 't1')).status).toBe(403);
+      expect((await guard('bob', 't1')).status).toBe(403);
+      expect(t.sql(`SELECT count(*) FROM links WHERE rel='guardian' AND to_id='t1'`)).toBe('0');
+      expect((await guard('bob', 't2')).status).toBe(200);
+      expect((await guard('bob', 't2', 'unlink')).status).toBe(200);
+      t.sql(`INSERT INTO links(from_id,rel,to_id,lid) VALUES ('alice','guardian','t1','${LID(77)}')`);
+      expect((await guard('alice', 't1', 'unlink')).status).toBe(200);
+      // …and its keeper may still take a guardian back.
+      t.sql(`INSERT INTO links(from_id,rel,to_id,lid) VALUES ('alice','guardian','t1','${LID(78)}')`);
+      expect((await t.post('/v1/links/command', { action: 'unlink', from: 'alice', rel: 'guardian', to: 't1' }, 'bob')).status).toBe(200);
+      expect(t.sql(`SELECT count(*) FROM links WHERE rel='guardian' AND to_id='t1'`)).toBe('0');
       // The face is no longer its keeper's to change; the document door writes no end and deletes no tree.
       expect((await t.post('/v1/trees/command', { action: 'edit', id: 't1', name: 'Oak again', body: 'revived' }, 'bob')).status).toBe(403);
       expect((await t.post('/v1/docs/command', { action: 'update', collection: 'lifetrees', id: 't1', patch: { body: 'rewritten' } }, 'bob')).status).toBe(403);

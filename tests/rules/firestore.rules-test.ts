@@ -3301,6 +3301,20 @@ describe('A TREE DISSOLVES: no client hand writes the intent or the end, deletes
     await assertFails(updateDoc(doc(db(BOB), 'links', 'treeB__dissolved_into__treeA'), { to: 'treeC' }));
     await assertFails(updateDoc(doc(db(STAFF), 'links', 'treeB__dissolved_into__treeA'), { reason: 'died' }));
   });
+  it('no one makes themself a guardian of a dissolved tree; one already guarding may still lay it down', async () => {
+    const guard = (uid: string) => ({ lid: 'g', type: 'link', rel: 'guardian', from: uid, to: 'treeB', createdAt: serverTimestamp() });
+    // The open door stands while the tree lives…
+    await assertSucceeds(setDoc(doc(db(MALLORY), 'links', `${MALLORY}__guardian__treeB`), guard(MALLORY)));
+    await dissolve('treeB');
+    // …and is closed once it has dissolved, to a stranger and to its own keeper alike.
+    await assertFails(setDoc(doc(db(ALICE), 'links', `${ALICE}__guardian__treeB`), guard(ALICE)));
+    await assertFails(setDoc(doc(db(BOB), 'links', `${BOB}__guardian__treeB`), guard(BOB)));
+    // The one who guarded it lays the guarding down, and its keeper may still take one back.
+    await seedLink(`${ALICE}__guardian__treeB`, { lid: 'g2', type: 'link', rel: 'guardian', from: ALICE, to: 'treeB', createdAt: 1 });
+    await assertSucceeds(deleteDoc(doc(db(MALLORY), 'links', `${MALLORY}__guardian__treeB`)));
+    await assertSucceeds(deleteDoc(doc(db(BOB), 'links', `${ALICE}__guardian__treeB`)));
+  });
+
   it('a tree named after its own keeper does not make its links deletable (the from == uid clause)', async () => {
     await seedLink(`${MALLORY}__dissolve_request__treeA`, { ...knock, from: MALLORY });
     await seedLink(`${MALLORY}__dissolved_into__treeA`, { ...sealed, from: MALLORY });

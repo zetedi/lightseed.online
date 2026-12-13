@@ -40,6 +40,15 @@ export interface TreeFacts {
 
 const isLifetree = (t: Pick<TreeFacts, 'treeType' | 'isNature'>) => !t.isNature && (!t.treeType || t.treeType === 'LIFETREE');
 const isAlive = (t: Pick<TreeFacts, 'dissolvedAtMs'>) => treeLives(t);   // the living gate's one home: domain/dissolution
+// THE OPEN GUARDIAN DOOR (mend 2026-12-13) — any signed-in being may make themself a guardian
+// of a tree, by their own hand; it grants no power. The door is closed on a private tree and on
+// a secret tree (there a guardian comes by invitation alone: a self-made link would open the
+// tree to its maker) and on a DISSOLVED tree — its circle stays as its history and no one joins
+// it. One already guarding may always lay it down. Enforced by firestore.rules openToGuarding
+// (the origin) and seed.link_command (the node, migration 081); the face asks it here.
+export const treeTakesOpenGuard = (tree: { treeType?: string | null; visibility?: string | null; dissolvedAtMs?: number | null }): boolean =>
+  tree.visibility !== 'private' && tree.treeType !== 'SECRET' && isAlive(tree);
+
 // A LIVING LIFETREE — what a guardian must own, and what may be guarded this way.
 export const isLivingLifetree = (t: Pick<TreeFacts, 'treeType' | 'isNature' | 'dissolvedAtMs'>): boolean => isLifetree(t) && isAlive(t);
 

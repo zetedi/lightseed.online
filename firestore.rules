@@ -350,10 +350,13 @@ service cloud.firestore {
     // tree is read by its circle (canReadLifetree), so a self-minted guardian link on one would be a
     // key cut by the burglar: there the guardian seat comes only through an invitation, minted by
     // the server (acceptTreeInvite). A SECRET tree is private by nature and takes no open guard.
+    // A DISSOLVED tree takes none either (mend 2026-12-13; domain/guardianship treeTakesOpenGuard):
+    // its circle stays as its history. Laying a guarding down is another rule and stays open.
     function openToGuarding(treeId) {
       return exists(/databases/$(database)/documents/lifetrees/$(treeId))
         && get(/databases/$(database)/documents/lifetrees/$(treeId)).data.get('visibility', 'public') != 'private'
-        && get(/databases/$(database)/documents/lifetrees/$(treeId)).data.get('treeType', '') != 'SECRET';
+        && get(/databases/$(database)/documents/lifetrees/$(treeId)).data.get('treeType', '') != 'SECRET'
+        && get(/databases/$(database)/documents/lifetrees/$(treeId)).data.get('dissolvedAt', null) == null;
     }
     // THE SECRET TREE (ring 2026-10-02; domain/secretTree): born private, private for its whole
     // life, never another kind, never validated — from every hand, staff included. It grants nothing

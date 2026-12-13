@@ -7758,3 +7758,33 @@ Verified on 2026-12-13, at 0211187: `npm run check`, `npm run test:living:origin
 `npm run test:living:node`. `npm run test:seed` passed earlier that day, before the review's
 mends, which touched no node code. Not run that day: `npm run test:rules` and
 `npm run build:independent` (no rule and no node hand changed in step 3).
+
+### 2026-12-13 — The open guard asks whether the tree lives
+
+The ring above named it among what was not guaranteed: a being could still make themself a
+guardian of a dissolved tree, on both soils, because the open door asked only that the tree be
+neither private nor secret. Zoltán: "close the guardian door next".
+
+Decided: a dissolved tree takes no new guardian. Its circle stays as its history; one who
+already guards it may still lay the guarding down, and its keepers may still take one back.
+
+One law, `domain/guardianship` `treeTakesOpenGuard` (not private, not secret, not dissolved).
+The face asks it (`TreeCircle`); the origin holds it in `firestore.rules` `openToGuarding`; the
+node holds it in `seed.link_command` (migration 081, one line rewritten from the catalog).
+Both refuse without a named word, as they already refuse a private tree: a bare denial on the
+origin, 403 `forbidden` on the node.
+
+Guaranteed: no being makes themself a guardian of a dissolved tree, through the origin's rules
+or the node's link command; a guardian lays the guarding down and a keeper takes one back as
+before (`tests/guardianship.test.ts`, `tests/rules/firestore.rules-test.ts`,
+`tests/seed/dissolution.postgres-test.ts`; each of the two soil tests was seen to fail with
+the mend taken out and to pass with it).
+Not guaranteed: a guardian link laid on a dissolved tree before this mend stays, and nothing
+looks for one; staff's link mint on the origin (the `link_mint` hand, which may lay any link
+on any being) asks nothing of the tree's life, and the node's link command lends staff no such
+hand; the invitation's path was already closed and is untouched.
+
+Carrying it. Origin: the rules. A node applies migration 081 before starting the API of this
+commit. The shell changes no behaviour (the face already withheld the door).
+
+Verified on 2026-12-13: `npm run check`, `npm run test:rules`, `npm run test:seed`.

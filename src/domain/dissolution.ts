@@ -55,6 +55,12 @@ import { VETO_WINDOW_MS } from './guardianVeto';
 //   · staff's mend of a pulse does not touch a dissolution's marks (they are inside the seal);
 //   · a dissolved tree's face is changed by staff's lent hand alone, which lights no validation
 //     on it and does not change its true name; it is still loved;
+//   · no one makes themself a guardian of a dissolved tree (mend 2026-12-13; the one law is
+//     domain/guardianship treeTakesOpenGuard, held by firestore.rules openToGuarding and by the
+//     node's seed.link_command since migration 081). A guardian already there may lay the
+//     guarding down and a keeper may take one back; a guardian link that stood before the mend
+//     is not looked for; staff's link mint on the origin (the `link_mint` hand, which may lay
+//     any link) asks nothing of the tree's life;
 //   · delete is the server's, asked of treeDeleteRefusal. A knock waiting at a tree is not its
 //     story and goes with it.
 // GUARANTEED BY THE FACES, ON BOTH SOILS (2026-12-13; one shell code over the graph port and the
@@ -87,10 +93,6 @@ import { VETO_WINDOW_MS } from './guardianVeto';
 //   · a keeper can pick a receiving tree only among the trees they keep; to dissolve into
 //     another being's tree they open that tree's page (there is no search inside the dialog);
 //   · a dissolved tree still counts against its anchor's planting cap;
-//   · THE OPEN GUARDIAN DOOR DOES NOT ASK WHETHER THE TREE LIVES, on either soil (firestore.rules
-//     openToGuarding; seed.link_command): the face does not offer it on a dissolved tree, but a
-//     hand that writes the guardian link itself is not refused. A guardian has no powers, and
-//     the link is not a story of the tree — it is still a link the law did not ask about;
 //   · AN ACCOUNT'S DEPARTURE BREAKS ALL OF IT (the server's purge asks no law, on either soil):
 //     it removes the trees the leaving being anchors, dissolved ones included, AND EVERY BLOCK
 //     THEY AUTHORED — so a sealer's departure takes both dissolution blocks, the carrying block
@@ -155,8 +157,8 @@ export interface DissolveTreeFacts {
 }
 
 // THE LIVING GATE HAS ONE HOME: a tree lives until it has dissolved. Every law that asks whether a
-// tree lives (light, grounds, offerings, the guardian's asking, invitations) asks this field and
-// no other. (The self-serve guardian link asks no law at all yet — see NOT GUARANTEED YET above.)
+// tree lives (light, grounds, offerings, the guardian's asking and the open guardian door,
+// invitations) asks this field and no other.
 export const treeLives = (tree: Pick<DissolveTreeFacts, 'dissolvedAtMs'>): boolean => tree.dissolvedAtMs == null;
 
 // ONE READING OF THE STORED FIELD, for every hand on both soils. Absent or null: the tree lives.
