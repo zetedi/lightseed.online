@@ -81,8 +81,10 @@ export const PulseCard = ({ pulse, lightseed, onMatch, onView, density = 'cards'
             <div onClick={() => onView && onView(pulse)} className={`flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900 ${POP} hover:-translate-y-0.5 active:-translate-y-0.5 ${ringCls}`}>
                 {avatar('h-14 w-14', 'text-xl')}
                 <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                        <h3 dir="auto" className="truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{pulse.title}</h3>
+                    {/* The badges sit beside a short title and drop to their own line when the title
+                        needs the room (a phone's width), never squeezing it to a letter. */}
+                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 whitespace-nowrap">
+                        <h3 dir="auto" className="min-w-0 max-w-full truncate text-sm font-semibold text-slate-800 dark:text-slate-100">{pulse.title}</h3>
                         {pulse.carriedByName && <p className="truncate text-[10px] italic text-purple-500">🤲 {t('carried_by').replace('{name}', pulse.carriedByName)}</p>}
                         {badges}
                     </div>
@@ -130,7 +132,9 @@ export const PulseCard = ({ pulse, lightseed, onMatch, onView, density = 'cards'
             {images.length > 0 ? (
                 // With an image: the photo carries the card, title overlaid.
                 <div className="relative h-36 shrink-0 bg-slate-100 overflow-hidden group dark:bg-slate-800">
-                    <div className="absolute top-2 right-2 z-20 flex gap-1">{badges}</div>
+                    {/* Top-left, wrapping, never under the full view's door at the top-right corner
+                        (CardCarousel → FullViewButton) — on a phone's two columns a card is narrow. */}
+                    <div className="absolute left-2 right-11 top-2 z-20 flex flex-wrap gap-1 whitespace-nowrap">{badges}</div>
                     <CardCarousel images={images} alt={pulse.title} imgClassName="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                     <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 to-transparent pointer-events-none"></div>
                     <div className="absolute bottom-2 left-3 right-3 text-white pointer-events-none">
@@ -138,17 +142,17 @@ export const PulseCard = ({ pulse, lightseed, onMatch, onView, density = 'cards'
                     </div>
                 </div>
             ) : (
-                // No image: let the words carry it — no placeholder artwork.
-                <div className="flex h-36 shrink-0 flex-col justify-between p-3">
-                    <div className="flex items-start justify-between gap-2">
-                        <h3 dir="auto" className="line-clamp-2 text-base font-semibold tracking-wide text-slate-800 dark:text-slate-100">{pulse.title}</h3>
-                        <div className="flex shrink-0 gap-1">{badges}</div>
-                    </div>
-                    <p dir="auto" className="line-clamp-3 font-serif text-sm italic leading-relaxed text-slate-500">{pulse.body}</p>
+                // No image: let the words carry it — no placeholder artwork. The badges take their own
+                // wrapping row, so the title keeps the card's whole width; the block takes the card's
+                // spare height (the love row beneath stays its own size).
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-3">
+                    <div className="mb-1.5 flex flex-wrap gap-1 whitespace-nowrap empty:hidden">{badges}</div>
+                    <h3 dir="auto" className="line-clamp-2 break-words text-base font-semibold tracking-wide text-slate-800 dark:text-slate-100">{pulse.title}</h3>
+                    <p dir="auto" className="mt-auto line-clamp-3 pt-1 font-serif text-sm italic leading-relaxed text-slate-500">{pulse.body}</p>
                 </div>
             )}
 
-            <div className="flex flex-1 flex-col p-3">
+            <div className={`flex ${images.length > 0 ? 'flex-1' : 'shrink-0'} flex-col p-3`}>
                 {/* Text-only cards already show the body above — don't repeat it here. */}
                 {(images.length > 0 || !!when) && (
                     <p dir="auto" className="text-slate-600 text-xs font-light leading-relaxed truncate dark:text-slate-300">{meta}</p>
