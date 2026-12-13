@@ -22,6 +22,9 @@ import { SectionTitle } from '../ui/SectionTitle';
 import { SectionMenu, SectionItem } from '../ui/SectionMenu';
 import { PulseInsightPanel } from '../pulse/PulseInsightPanel';
 import { TreeParticipants } from '../lifetree/TreeParticipants';
+import { EventBedAsks } from './EventSignup';
+import { offersBeds, eventStayWindow, hasNightsAhead } from '../../domain/eventStay';
+import { todayStr } from '../../domain/calendar';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { spokenLine, speak, say } from '../../utils/translations';
 import { whenOf } from '../../utils/eventWhen';
@@ -141,6 +144,11 @@ export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDu
         try { await onDuplicate(); } finally { setDuplicating(false); }
     };
     const images = picturesOf(pulse);
+    // A BED WITH THE SIGNUP (domain/eventStay, ring 2026-12-13): the switch, read strictly —
+    // and said on the page only while a night of the gathering is still ahead to ask for.
+    const bedsWithSignup = offersBeds(pulse);
+    const [today] = useState(() => todayStr(Date.now()));
+    const bedsAhead = bedsWithSignup && hasNightsAhead(eventStayWindow(pulse), today);
     // Whether the details grid renders the place-of-record row (the row itself lives in
     // ui/PlaceOfRecord; the container needs the same law or staff on a strict host would
     // see an empty box).
@@ -240,11 +248,12 @@ export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDu
                         <SectionTitle title={t('event_details')} sub={t('event_details_sub')} />
                         {/* A flyer is seen whole (ring 2026-10-18): the frame follows the picture. */}
                         <PictureGallery images={images} alt={pulse.title} className="mb-6" fit="contain" eager />
-                        {(whenText || pulse.eventLocation || pulse.eventMaxParticipants || showPlace) && (
+                        {(whenText || pulse.eventLocation || pulse.eventMaxParticipants || bedsAhead || showPlace) && (
                             <div className="mb-6 grid gap-2 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-sm text-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-800">
                                 {whenText && <div><span className="font-bold">{t('when')}:</span> {whenText}{spanDays && spanDays > 1 ? ` · ${say('event_span_days', { n: spanDays })}` : ''}</div>}
                                 {pulse.eventLocation && <div><span className="font-bold">{t('where')}:</span> {pulse.eventLocation}</div>}
                                 {!!pulse.eventMaxParticipants && <div><span className="font-bold">{t('participants')}:</span> {t('up_to_n').replace('{n}', String(pulse.eventMaxParticipants))}</div>}
+                                {bedsAhead && <div><span className="font-bold">{t('beds')}:</span> {t('event_beds_offered')}</div>}
                                 {/* The place-of-record stamp — staff sight, staff mend; PlaceOfRecord hides
                                     itself on a strict-scoped host. `domain` is outside the hashed block
                                     fields, so moving an event home never breaks its seal. */}
@@ -293,7 +302,11 @@ export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDu
                 {section === 'participants' && (
                     <div>
                         <SectionTitle title={t('participants')} sub={t('event_participants_sub')} />
-                        <TreeParticipants entityId={pulse.id} currentUserId={currentUserId} myTrees={myTrees} maxParticipants={pulse.eventMaxParticipants ?? undefined} onCount={setParticipantCount} />
+                        <TreeParticipants entityId={pulse.id} currentUserId={currentUserId} myTrees={myTrees} maxParticipants={pulse.eventMaxParticipants ?? undefined} onCount={setParticipantCount}
+                            signupWith={bedsWithSignup ? pulse : undefined} />
+                        {/* The reader's own bed asks for this gathering (domain/eventStay) — read only
+                            where the gathering offers beds; every stay of theirs is on their profile. */}
+                        {currentUserId && bedsWithSignup && <EventBedAsks event={pulse} currentUserId={currentUserId} />}
                         {rootCircleId ? (
                             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/60 p-4 dark:border-emerald-900 dark:bg-emerald-950/40">
                                 <p className="text-sm text-emerald-800 dark:text-emerald-200">{t('event_circle_already')}</p>

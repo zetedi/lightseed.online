@@ -35,6 +35,11 @@ export interface Stay extends Being {
   toDate: string;       // yyyy-mm-dd (departure day — nights = to - from)
   nights: number;
   note?: string;
+  // The gathering this stay was asked with (domain/eventStay, ring 2026-12-13), and its title
+  // as the guest read it: the guest's word, as the note is — no soil judges it. Absent on a
+  // stay asked at the bed itself.
+  eventId?: string;
+  eventTitle?: string;
   status: StayStatus;
   leafed?: boolean;     // true once a COMPLETED stay has been minted as a leaf on the bed's chain
 }

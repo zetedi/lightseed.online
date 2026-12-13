@@ -25,6 +25,8 @@ import type { PulseVisibility } from '../../domain/pulse';
 import { Picture } from '../ui/Picture';
 import { FullViewButton } from '../ui/FullView';
 import { FieldLabel, TEXT_INPUT, TEXT_AREA } from '../ui/Field';
+import { SettingRow } from '../ui/SettingRow';
+import { Switch } from '../ui/Switch';
 // Being-generic events section. Events are conceptually the same for communities, nodes and
 // personal profiles — only where they're rooted (and therefore how they're fetched/created)
 // differs, so the owner binds those via `loadEvents` / `onCreate`. CommunityEvents is a thin
@@ -43,6 +45,7 @@ export interface EventDraft {
   eventDate: string;
   eventEndDate: string; // the span's end, '' on a single moment (domain/eventSpan)
   eventLocation: string;
+  eventBeds: boolean;   // the signup offers beds (domain/eventStay) — on only as true
   visibility: PulseVisibility;
   webLinks?: WebLink[];
   authorId: string;
@@ -100,6 +103,9 @@ export const EventsSection: React.FC<EventsSectionProps> = ({
   const [eventLocation, setEventLocation] = useState('');
   const [eventBody, setEventBody] = useState('');
   const [eventVisibility, setEventVisibility] = useState<PulseVisibility>('public');
+  // A BED WITH THE SIGNUP (domain/eventStay, ring 2026-12-13): the gathering offers beds with
+  // its signup — on only as the boolean true.
+  const [eventBeds, setEventBeds] = useState(false);
   const [eventImageUrls, setEventImageUrls] = useState<string[]>([]);
   const [eventLinkRows, setEventLinkRows] = useState<WebLinkRow[]>([]);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
@@ -163,6 +169,8 @@ export const EventsSection: React.FC<EventsSectionProps> = ({
         eventDate: eventDate || '',
         eventEndDate: eventEndDate || '',
         eventLocation: eventLocation.trim(),
+        // Always a boolean, so an edit can turn the beds off again.
+        eventBeds,
         webLinks: doors.links,
         visibility: eventVisibility,
       };
@@ -182,6 +190,7 @@ export const EventsSection: React.FC<EventsSectionProps> = ({
       setEventLocation('');
       setEventBody('');
       setEventVisibility('public');
+      setEventBeds(false);
       setEventImageUrls([]);
       setEventLinkRows([]);
       setEditingEventId(null);
@@ -225,6 +234,7 @@ export const EventsSection: React.FC<EventsSectionProps> = ({
     setEventEndDate(ev.eventEndDate || '');
     setEventLocation(ev.eventLocation || '');
     setEventVisibility((ev.visibility as PulseVisibility) || 'public');
+    setEventBeds(ev.eventBeds === true);
     setEventImageUrls(ev.imageUrls?.length ? ev.imageUrls : (ev.imageUrl ? [ev.imageUrl] : []));
     setEventLinkRows(rowsOf(ev.webLinks));
     setShowEventForm(true);
@@ -256,6 +266,13 @@ export const EventsSection: React.FC<EventsSectionProps> = ({
             </label>
           </div>
           <input dir="auto" value={eventLocation} onChange={e => setEventLocation(e.target.value)} className={TEXT_INPUT} placeholder={t('location')} />
+          {/* The signup may offer a bed on the gathering's nights (domain/eventStay). */}
+          <SettingRow
+            icon={<Icons.Moon />}
+            title={t('event_beds_switch')}
+            note={t('event_beds_switch_note')}
+            control={<Switch on={eventBeds} onChange={setEventBeds} title={t('event_beds_switch')} />}
+          />
           <textarea dir="auto" value={eventBody} onChange={e => setEventBody(e.target.value)} className={`min-h-24 ${TEXT_AREA}`} placeholder={t('event_details_ph')} />
           <WebLinksEditor rows={eventLinkRows} onChange={setEventLinkRows} />
           <label className="block">

@@ -1484,6 +1484,12 @@ describe('a keeper adopts a standalone event into their place (ring 2026-09-21)'
     await assertSucceeds(updateDoc(doc(db(ALICE), 'pulses', EV2), { communityId: 'com-pa', visibility: 'community', updatedAt: 1 }));
   });
 
+  it('the adoption may carry the beds switch (ring 2026-12-13); a keeper of another place still adopts nothing', async () => {
+    await seed();
+    await assertFails(updateDoc(doc(db(BOB), 'pulses', EV2), { communityId: 'com-other', eventBeds: true, updatedAt: 1 }));
+    await assertSucceeds(updateDoc(doc(db(ALICE), 'pulses', EV2), { communityId: 'com-pa', eventBeds: true, updatedAt: 1 }));
+  });
+
   it('the author cannot adopt it; a keeper of another place cannot; no place it does not stand in', async () => {
     await seed();
     await assertFails(updateDoc(doc(db(MALLORY), 'pulses', EV2), { communityId: 'com-pa', updatedAt: 1 }));
@@ -1511,6 +1517,20 @@ describe('a gathering may span days — the end rides beside the beginning (ring
     await assertSucceeds(updateDoc(doc(db(MALLORY), 'pulses', EV4), { eventEndDate: '2026-11-08T12:00', updatedAt: 1 }));
     await assertSucceeds(updateDoc(doc(db(ALICE), 'pulses', EV4), { eventDate: '2026-11-07T18:00', eventEndDate: '', updatedAt: 2 }));
     await assertFails(updateDoc(doc(db(BOB), 'pulses', EV4), { eventEndDate: '2026-11-08T12:00', updatedAt: 3 }));
+  });
+
+  // A BED WITH THE SIGNUP (domain/eventStay, ring 2026-12-13): the switch is one of the event's own keys.
+  it('the hand that edits the gathering turns the beds switch; a stranger does not', async () => {
+    await seed();
+    await assertSucceeds(updateDoc(doc(db(MALLORY), 'pulses', EV4), { eventBeds: true, updatedAt: 1 }));    // the author
+    await assertSucceeds(updateDoc(doc(db(ALICE), 'pulses', EV4), { eventBeds: false, updatedAt: 2 }));     // the community's keeper
+    await assertFails(updateDoc(doc(db(BOB), 'pulses', EV4), { eventBeds: true, updatedAt: 3 }));
+    await assertFails(updateDoc(doc(db(MALLORY), 'pulses', EV4), { eventBeds: true, circleCommunityId: 'x', updatedAt: 4 }));   // nothing rides along
+  });
+  it('a gathering is born offering beds, standalone or in its community', async () => {
+    await seed();
+    await assertSucceeds(setDoc(doc(db(BOB), 'pulses', 'ev-born-with-beds'), { authorId: BOB, type: 'event', title: 'Vigil', previousHash: 'EVENT', hash: 'e2', visibility: 'public', eventDate: '2026-11-06T18:00', eventBeds: true }));
+    await assertSucceeds(setDoc(doc(db(ALICE), 'pulses', 'ev-born-with-beds-2'), { authorId: ALICE, type: 'event', title: 'Retreat', communityId: 'com-pa', previousHash: 'COMMUNITY_EVENT', hash: 'e3', visibility: 'public', eventDate: '2026-11-06T18:00', eventBeds: true }));
   });
 
   it('a gathering is born with its span', async () => {
@@ -2000,6 +2020,24 @@ describe('stays — a request to sleep in a BED; hostUid is the bed keeper, froz
     await assertFails(setDoc(doc(db(BOB), 'stays', 'u5'), stay({ unit: null })));
     await assertFails(updateDoc(doc(db(ALICE), 'stays', 'u1'), { status: 'accepted', unit: 'piece' })); // the keeper cannot change what was asked
     await assertSucceeds(updateDoc(doc(db(ALICE), 'stays', 'u1'), { status: 'accepted' }));
+  });
+
+  // A BED WITH THE SIGNUP (domain/eventStay, ring 2026-12-13): the gathering is the guest's word.
+  it('a stay may name the gathering it was asked with — short strings, judged against nothing, frozen after birth', async () => {
+    await assertSucceeds(setDoc(doc(db(BOB), 'stays', 'e1'), stay({ eventId: 'ev-retreat', eventTitle: 'Retreat' })));
+    await assertSucceeds(setDoc(doc(db(BOB), 'stays', 'e2'), stay({ eventId: 'no-such-gathering' })));   // not judged: it grants nothing
+    await assertSucceeds(setDoc(doc(db(BOB), 'stays', 'e3'), stay({ eventId: 'ev-retreat', eventTitle: 'x'.repeat(240) })));
+    // The length is counted in characters, not bytes: a title in another script fits as long.
+    await assertSucceeds(setDoc(doc(db(BOB), 'stays', 'e10'), stay({ eventId: 'ev-retreat', eventTitle: '聚'.repeat(240) })));
+    await assertFails(setDoc(doc(db(BOB), 'stays', 'e4'), stay({ eventId: '' })));
+    await assertFails(setDoc(doc(db(BOB), 'stays', 'e5'), stay({ eventId: 7 })));
+    await assertFails(setDoc(doc(db(BOB), 'stays', 'e6'), stay({ eventId: null })));
+    await assertFails(setDoc(doc(db(BOB), 'stays', 'e7'), stay({ eventId: 'x'.repeat(129) })));
+    await assertFails(setDoc(doc(db(BOB), 'stays', 'e8'), stay({ eventId: 'ev-retreat', eventTitle: 'x'.repeat(241) })));
+    await assertFails(setDoc(doc(db(BOB), 'stays', 'e9'), stay({ eventId: 'ev-retreat', eventTitle: ['Retreat'] })));
+    await assertFails(updateDoc(doc(db(ALICE), 'stays', 'e1'), { status: 'accepted', eventId: 'another' }));   // the keeper cannot rename it
+    await assertFails(updateDoc(doc(db(ALICE), 'stays', 'e2'), { status: 'accepted', eventTitle: 'Invented' }));
+    await assertSucceeds(updateDoc(doc(db(ALICE), 'stays', 'e1'), { status: 'accepted' }));
   });
 
   it('occupancy is public to read, keeper-only to write — no forged availability', async () => {

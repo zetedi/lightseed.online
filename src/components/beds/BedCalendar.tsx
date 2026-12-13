@@ -19,7 +19,7 @@ import {
   placeHold, releaseHold, getBedHolds, getLifetreeById,
 } from '@backend';
 import type { Lifetree } from '../../types';
-import { speak } from '../../utils/translations';
+import { speak, say } from '../../utils/translations';
 
 // The bed's calendar — a month of nights, busy or free, and the door to reserve one. Availability
 // is read from the bed's public occupancy (identity-free), so a prospective guest sees busy/free
@@ -322,6 +322,13 @@ export const BedCalendar: React.FC<{ bed: Lifetree; onViewTree?: (t: Lifetree) =
                     {statusPill(s.status)}
                   </div>
                   <div className="text-xs text-slate-400">{s.fromDate} → {s.toDate} · {s.nights} {t('nights').toLowerCase()}</div>
+                  {/* The gathering the stay was asked with — the guest's word, judged by no soil
+                      (domain/eventStay); the title rides only for a public gathering. */}
+                  {s.eventId && (
+                    <div dir="auto" className="mt-0.5 truncate text-[11px] text-sky-600 dark:text-sky-300">
+                      {s.eventTitle ? say('stay_for_event', { title: s.eventTitle }) : t('stay_for_an_event')}
+                    </div>
+                  )}
                   {(asked !== 'bed' || elsewhere || (held && held.beds.length > 1)) && (
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-indigo-600 dark:text-indigo-300">
                       {asked !== 'bed' && <span>{t(asked === 'room' ? 'unit_room' : 'unit_piece')}</span>}

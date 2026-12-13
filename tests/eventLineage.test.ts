@@ -25,6 +25,11 @@ describe('refinement — what a host changed against the parent', () => {
     expect(refinementOf(parent, { ...parent })).toEqual([]);
     expect(refinementOf(parent, { ...parent, eventDate: '2026-10-20T12:00', imageUrls: ['a', 'b'] })).toEqual(['imageUrls', 'eventDate']);
     expect(refinementOf(parent, { ...parent, eventMaxParticipants: undefined })).toEqual([]); // null and absent are one
+    // The beds switch is on only as true: absent and false are one, and turning it is a refinement.
+    expect(refinementOf(parent, { ...parent, eventBeds: false })).toEqual([]);
+    expect(refinementOf({ ...parent, eventBeds: false }, { ...parent })).toEqual([]);
+    expect(refinementOf(parent, { ...parent, eventBeds: true })).toEqual(['eventBeds']);
+    expect(refinementOf({ ...parent, eventBeds: true }, { ...parent, eventBeds: false })).toEqual(['eventBeds']);
     expect([...REFINABLE_EVENT_FIELDS]).toContain('visibility');
     expect([...REFINABLE_EVENT_FIELDS]).toContain('eventEndDate'); // the span is part of the frame
   });

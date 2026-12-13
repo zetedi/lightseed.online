@@ -7788,3 +7788,125 @@ Carrying it. Origin: the rules. A node applies migration 081 before starting the
 commit. The shell changes no behaviour (the face already withheld the door).
 
 Verified on 2026-12-13: `npm run check`, `npm run test:rules`, `npm run test:seed`.
+
+### 2026-12-13 — A bed with the signup
+
+Zoltán: "I would like the event signup to have a modal where we can choose to add a bed for a
+number of nights to it, selecting from a calendar showing only the event days. This model is a
+switch in the event creation / edit page."
+
+Decided: a gathering may offer beds with its signup. The switch is a field on the event,
+`eventBeds`, set in both event forms (the standalone form, `modals/EventModal`, and the form of
+a community's or a being's Events tab, `sections/EventsSection`) and turned by the hand that
+may edit the event. Where it is on and a night of the gathering is still ahead, enlisting a
+tree opens a modal: the tree that will stand there, and a switch to add a bed. With the bed,
+the nights are chosen on a calendar that holds the gathering's days and no other, and the bed
+among those offered that are free for all of them. Joining stays the participant link it
+always was. The bed is an ordinary stay of an ordinary bed, answered by the bed's keeper as
+any other; the stay remembers the gathering it was asked with, and the keeper's list of
+requests names it.
+
+One law, `domain/eventStay`:
+
+- the switch reads on only as the boolean `true` on a record of type event (`offersBeds`);
+- the nights of a gathering (`eventStayWindow`): one arrives on a day of the gathering and
+  leaves on a later one, at the latest on its last day; a gathering of one day has the one
+  night that follows it;
+- the gesture (`pickEventNight`) is the single bed's own: a tap names the arrival, a later tap
+  the departure; when the bed is first added the whole span still ahead is chosen
+  (`wholeEventStay`);
+- whose beds (`gatheringHouses`): a gathering never lists the beds of a house whose keeper has
+  not stood beside it. A gathering of a community — born or adopted there by the community's
+  keeper, or by staff — offers the housed beds of the Light Houses that shelter that community
+  (the house's primary community or its `shelters` edge, both laid by the house's own keeper).
+  A gathering without a community offers the housed beds of the Light Houses its author keeps,
+  and no other. Always as far as the reader may see them; a bed is listed only when every bed
+  of the unit its stay would hold (`domain/bedUnit`) was read and is free for the whole range
+  (`bedsFreeForNights`);
+- the two writes (`signUpWith`): the range is judged, then the tree is enlisted, then the bed
+  is asked; each outcome has its own word (`signupWord`);
+- what the stay remembers (`stayEventMark`): the gathering's id, and its title, cut to 240
+  characters, only when the gathering is public.
+
+Three findings shaped it. The first draft offered a standalone gathering every bed rooted at
+its door, so any signed-in being could make an event at a face's door and list that place's
+beds: the review named it, and the law now asks who keeps the house. The stay is read by the
+bed's keeper, who may not be allowed to see a gathering that is not public, so such a
+gathering is named on the stay by its id alone and the keeper reads "asked with a gathering".
+And a reading that fails is told apart from an empty one: the modal says the beds could not
+all be read, never that there are none, and a night is called full only when every bed was
+read.
+
+Chosen in the making, and Zoltán may turn any of them: the last day of a gathering is a day to
+leave on, never to arrive on; a tree that already stands at the gathering may ask for a bed
+from the participants list ("Add a bed"), and the reader's own bed asks for the gathering are
+listed there with a way to withdraw; a gathering whose nights have passed, or that has no day,
+is joined in the one tap it always was; a copy of a gathering carries the switch
+(`domain/eventLineage` `COPIED_EVENT_FIELDS`); the switch is outside the event's sealed fields,
+as its capacity is. The stay names its gathering in a field, as it names its bed and its
+guest's tree, not in a link: a stay is not a being of the LIN, and no reading walks from a
+gathering to its stays.
+
+A latent defect was mended on the way: `domain/bedUnit` `unitIsFreeFor` passed over every held
+range that carried no stay id when no stay was being excepted, so such a range read as free. A
+range without an id is now held; only the stay named is passed over
+(`tests/bedUnit.test.ts`).
+
+Guaranteed:
+
+- only a hand that may edit the gathering turns the switch — the author, the keeper of its
+  community, staff — through the origin's rules ((f) and (f2) name the key) and through both of
+  the node's doors (`seed.rule_pulses_051`, the events command; migration 082);
+- the calendar holds the gathering's days alone, and a range outside its nights is refused
+  before either write (`event_stay_outside`, `event_stay_undated`; the stay's own law still
+  judges the past, the order and the 90 nights) — `tests/eventStay.test.ts`;
+- the modal lists a bed only from a house whose keeper stands beside the gathering, only when
+  its whole unit is free for the whole range, and never a bed whose nights could not be read;
+- a failed ask after the tree was enlisted says that the tree stands and the bed was not
+  asked;
+- a stay's `eventId` and `eventTitle` are short strings on both soils (1 to 128 characters, at
+  most 240), frozen with the rest of the stay after its birth; the shell writes a title only
+  for a public gathering (`tests/rules/firestore.rules-test.ts`,
+  `tests/seed/documents.postgres-test.ts`, `tests/seed/migrations.postgres-test.ts`; each
+  soil's new tests were seen to fail with the mend taken out).
+
+Not guaranteed:
+
+- no soil judges a stay's nights against the gathering. The name of a gathering on a stay is
+  the guest's word, as its note is: no rule or migration asks that the gathering exists, offers
+  beds or holds those nights, nor that the guest's tree stands there. It grants nothing — the
+  keeper answers every stay. The face alone keeps the range inside the gathering's days;
+- which beds the modal lists is the face's law and not a permission: any signed-in being may
+  ask any bed they can see, as before, and a hand that writes to the soil directly may put any
+  gathering's name, and any title, on its own stay;
+- the signup and the stay are two writes, and nothing is rolled back: a failed ask leaves the
+  tree enlisted;
+- leaving the gathering does not withdraw the stay, and withdrawing the stay does not leave the
+  gathering;
+- a requested stay that has no answer yet reads free, so two beings may ask the same bed for
+  the same nights, and the keeper chooses;
+- the gathering's host does not choose among the beds of the houses and is told nothing of the
+  asks (the bed's keeper is); loose beds are not offered; a reader sees only the beds they may
+  see; no reading lists a gathering's stays;
+- the gathering's page says a bed can be asked for wherever the switch is on and a night is
+  ahead, whether or not any bed is offered: the beds are read only when the modal asks;
+- no soft hold is placed while the modal is open (the single bed's calendar places one);
+- a day is read where the reader stands, never in the gathering's own zone (`domain/eventSpan`);
+- the soils hold the switch's key, not its value, through the document doors (the trust
+  `eventMaxParticipants` has); the node's events command asks for a boolean when the switch is
+  there.
+
+Carrying it. Origin: the rules (the event's edit doors, the stay's two fields), the functions
+(`duplicateEvent` reads the copied fields from the one list) and the shell. A node applies
+migration 082 before starting the API of this commit: the API sends the switch with every
+event draft, and the functions before 082 refuse a key they do not know; 082 itself still
+takes a draft without the switch, so the API before this commit keeps working after it.
+
+Verified on 2026-12-13: `npm run check`, `npm run test:rules`, `npm run test:seed`,
+`npm run test:living`, the independent build and the functions build. An independent review
+read the diff on the four layers; its findings are the three above, the second form, the
+untested hand, a title with `$` in the keeper's line, and the dead tap on the last day — each
+mended and tested. The faces were looked at in a throwaway harness over a stub backend, with
+sample data and no soil touched: the modal with and without the bed, a gathering of one day,
+one crossing two months, one past and one undated, a full night, no beds, beds unread, the
+failed ask, the event form's switch, the keeper's list, in English, Arabic and Chinese.

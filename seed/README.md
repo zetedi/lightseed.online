@@ -1869,6 +1869,47 @@ needs nothing new for it: the events come through the pulses page the tab alread
 nights through the document door's `lifetree_occupancy` (world-readable, dates alone — the
 `stays_occupancy` trigger's mirror of accepted stays). One read per listed bed.
 
+### A bed with the signup (migration 082)
+
+A gathering may offer beds with its signup (ring 2026-12-13; the law is `domain/eventStay`).
+The switch is a field on the event, `eventBeds`; a stay may name the gathering it was asked
+with, `eventId` and `eventTitle` (the shell writes the title only for a public gathering: the
+bed's keeper reads the stay and may not be allowed to see another). The origin's twins are
+`firestore.rules`: the event's edit doors and the stay's create.
+
+- The document door (`seed.rule_pulses_051`): `eventBeds` is one of the event's own keys, so
+  the author, the keeper of the event's community and staff may write it, and no one else. The
+  door holds the key, not its value, as it does for `eventMaxParticipants`; the shell reads the
+  switch as on only when it is the boolean `true`. A birth may carry the switch.
+- The events command (`POST /v1/events/command`, `create` and `edit`): `eventBeds` is an
+  optional boolean, `false` when omitted — an edit that leaves it out turns it off. Anything
+  but a boolean answers 400. `duplicate` copies it (`domain/eventLineage`
+  `COPIED_EVENT_FIELDS`). `seed.event_draft_context` itself still takes a draft without the
+  switch, so the API before this migration keeps working after it.
+- The stays' rule (`seed.rule_stays`): at a stay's birth `eventId` is a string of 1 to 128
+  characters and `eventTitle` a string of at most 240, when they are there. A stay's update
+  moves its status alone, so both are frozen.
+
+Not done, and stated: no function asks that the gathering a stay names exists, offers beds or
+holds those nights, nor that the guest's tree stands there, nor whether its title is the
+gathering's. The name is the guest's word, as the note is, and grants nothing: the bed's
+keeper answers every stay. Which beds the shell lists for a gathering (the Light Houses that
+shelter its community, else those its author keeps) is the shell's law, not a permission
+here: a stay may be asked of any bed its guest can see, as before. Joining and asking are two
+requests from the shell (the participant link, then the stay); nothing joins them.
+
+Apply this migration before starting the API of this commit. That API sends `eventBeds` with
+every event draft, and the functions before 082 refuse a key they do not know (an event could
+then be neither created nor edited through the command).
+
+The migration rewrites four functions from the catalog with exact replacements and stops if
+any replaced line is not there exactly once. Proven in
+`tests/seed/documents.postgres-test.ts` (the switch through the document door: by its author
+and not by a stranger, by the keeper of the gathering's community and not by a member, at
+birth and with a keeper's adoption; the stay's two fields, their shapes and their freezing)
+and `tests/seed/migrations.postgres-test.ts` (the events command, its duplicate, and a draft
+without the switch).
+
 ### The open guardian door asks whether the tree lives (migration 081)
 
 A signed-in being makes themself a guardian of a tree through `POST /v1/links/command`

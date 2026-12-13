@@ -1106,6 +1106,35 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   (`domain/wholeFeed`, `hooks/useWholeFeed`), and named a beginning until it is whole — the
   beds page's own list, and one `readBedOccupancy` per listed bed (`hooks/useBedsOccupancy`).
   The same on both soils, through hands both already had.
+- **A bed with the signup** (ring 2026-12-13): a gathering may offer beds with its signup — a
+  switch on the event, `eventBeds`, set in both event forms (`modals/EventModal`,
+  `sections/EventsSection`) and turned only by a hand that may edit the event (the origin's
+  edit doors (f) and (f2) name the key; on the node `seed.rule_pulses_051` and the events
+  command, migration 082). The law is `domain/eventStay`. Where the switch reads on
+  (`offersBeds`: the boolean `true` on an event) and a night is still ahead, enlisting a tree
+  on the participants page opens `event/EventSignup`: the tree, and a switch to add a bed. The
+  nights are chosen on a calendar that holds the gathering's days and no other
+  (`eventStayWindow`, `eventDayGrid`, `pickEventNight`: arrive on a day of the gathering, leave
+  on a later one, at the latest the last; one day has the one night after it). WHOSE BEDS
+  (`gatheringHouses`): only houses whose keeper stands beside the gathering — for a gathering
+  of a community, the Light Houses that shelter it (the primary community or a `shelters`
+  edge, both the house keeper's own acts); for a gathering without one, the Light Houses its
+  author keeps. Their housed beds are listed as far as the reader may see them, each only when
+  its whole unit (`domain/bedUnit`) was read and is free for every chosen night
+  (`bedsFreeForNights`; `hooks/useGatheringBeds`, over readings both soils already had, a
+  failed reading told apart from an empty one). Joining stays the `participant` link; the bed
+  is an ordinary stay the bed's keeper answers, carrying `eventId` and — for a public gathering
+  alone — `eventTitle` (`stayEventMark`; both soils hold them as short strings, frozen after
+  birth), and the keeper's list names the gathering (`beds/BedCalendar`). Two writes in the
+  law's order, the range judged first (`signUpWith`, lent its hands by
+  `hooks/useEventSignup`); a failed ask leaves the tree enlisted and the face says so
+  (`signupWord`). A tree already standing there may ask for a bed, and the reader's own asks
+  for the gathering are listed with a way to withdraw (`EventBedAsks`). Not guaranteed: no
+  soil judges the stay's nights against the gathering — its name on a stay is the guest's word
+  and grants nothing; which beds are listed is the face's law, not a permission; leaving the
+  gathering does not withdraw the stay; an unanswered request reads free; the host does not
+  choose among the beds and is not told of the asks; no soft hold is placed from the modal;
+  the document doors hold the switch's key, not its value.
 - **An event held for an offering is a link** (ring 2026-12-08, the link): `held_for`, from =
   the event, to = the offering (`domain/offeringEvent` `HELD_FOR`, `mayRecordHeldFor`). It is
   minted WITH the event's birth and in the same atomic write, by the hand that authors both, and

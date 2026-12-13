@@ -91,6 +91,9 @@ export interface Pulse extends Being {
   eventLocation?: string;
   // The gathering's room: how many trees may stand around this event (unset/null = unbounded).
   eventMaxParticipants?: number | null;
+  // A BED WITH THE SIGNUP (domain/eventStay, ring 2026-12-13): the gathering offers beds with
+  // its signup. Read strictly: on only as the boolean true.
+  eventBeds?: boolean;
   // THE EVENT CIRCLE (ring 2026-09-27): the community formed from this gathering's trees,
   // written only by functions/formCircleFromEvent (the event-edit rules name their keys, so no
   // client hand reaches this one). Present = formed, once.

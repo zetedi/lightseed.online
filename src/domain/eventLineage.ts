@@ -34,13 +34,16 @@ export const lineageOfCopy = (parent: Pick<LineageNode, 'id' | 'lineageRootId' |
 });
 
 // The fields a host refines between occurrences (the event's own words and frame).
-export const REFINABLE_EVENT_FIELDS = ['title', 'body', 'content', 'imageUrl', 'imageUrls', 'eventDate', 'eventEndDate', 'eventLocation', 'eventMaxParticipants', 'visibility'] as const;
+export const REFINABLE_EVENT_FIELDS = ['title', 'body', 'content', 'imageUrl', 'imageUrls', 'eventDate', 'eventEndDate', 'eventLocation', 'eventMaxParticipants', 'eventBeds', 'visibility'] as const;
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+// The beds switch is on only as `true` (domain/eventStay offersBeds): an older gathering
+// without the field and one that says `false` offer the same — nothing.
+const read = (field: string, value: unknown): unknown => (field === 'eventBeds' ? value === true : value);
 
 // What this occurrence changed against its parent — the refinement, as field names.
 export const refinementOf = (parent: Record<string, unknown>, child: Record<string, unknown>): string[] =>
-  REFINABLE_EVENT_FIELDS.filter(f => !same(parent[f], child[f]));
+  REFINABLE_EVENT_FIELDS.filter(f => !same(read(f, parent[f]), read(f, child[f])));
 
 export interface LineageReach {
   occurrences: number;   // every node of the tree, the root included
@@ -75,4 +78,4 @@ export function lineageReach(nodes: readonly LineageNode[]): LineageReach {
 // NOT guaranteed: that a day is ever given — an undated gathering is lawful (domain/calendar
 // isPastEvent: what cannot be dated never ages out), so an unedited copy stands among the
 // coming gatherings until it is dated or removed.
-export const COPIED_EVENT_FIELDS = ['title', 'body', 'content', 'imageUrl', 'imageUrls', 'eventLocation', 'eventMaxParticipants', 'webLinks', 'visibility', 'communityId', 'communityName', 'domain'] as const;
+export const COPIED_EVENT_FIELDS = ['title', 'body', 'content', 'imageUrl', 'imageUrls', 'eventLocation', 'eventMaxParticipants', 'eventBeds', 'webLinks', 'visibility', 'communityId', 'communityName', 'domain'] as const;

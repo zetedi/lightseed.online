@@ -17,6 +17,9 @@ export const DOMAIN_KEYS = [
   'stay_choose_nights', 'stay_order', 'stay_max_nights', 'stay_past',
   // bedUnit — rooms, furniture and the unit a stay holds (ring 2026-12-10)
   'stay_unit_changed', 'stay_overlaps', 'room_name', 'piece_apart', 'piece_full',
+  // eventStay — a bed asked with a gathering's signup (ring 2026-12-13)
+  'event_stay_outside', 'event_stay_undated',
+  'event_signup_toast', 'event_signup_bed_toast', 'event_signup_bed_failed', 'stay_requested_toast', 'err_participation', 'err_stay_request',
   // gift — the suspended gift's refusals
   'gift_nothing', 'gift_whole_units', 'gift_needs_both', 'gift_own_offering',
   'gift_resting', 'gift_hold_less',

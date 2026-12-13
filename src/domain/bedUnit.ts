@@ -143,11 +143,14 @@ const overlaps = (held: HeldNights, fromDate: string, toDate: string): boolean =
   held.fromDate < toDate && fromDate < held.toDate;   // [from, to): the departure day is free
 
 // Is every bed of the unit free for the whole range? A bed absent from the occupancy given is
-// read as free — the caller answers for having read every bed it names.
+// read as free — the caller answers for having read every bed it names. Only the stay named
+// (`exceptStayId`) is passed over: a range that carries no id is held by someone, never by
+// the asker (mend 2026-12-13 — with no stay named, a range without an id once read as free).
 export const unitIsFreeFor = (
   bedIds: readonly string[], occupancy: UnitOccupancy, fromDate: string, toDate: string, exceptStayId?: string,
 ): boolean =>
-  !bedIds.some(id => (occupancy.get(id) ?? []).some(h => h.id !== exceptStayId && overlaps(h, fromDate, toDate)));
+  !bedIds.some(id => (occupancy.get(id) ?? []).some(h =>
+    !(exceptStayId !== undefined && h.id === exceptStayId) && overlaps(h, fromDate, toDate)));
 
 // Is this night taken on any bed of the unit?
 export const unitNightTaken = (bedIds: readonly string[], occupancy: UnitOccupancy, night: string): boolean =>

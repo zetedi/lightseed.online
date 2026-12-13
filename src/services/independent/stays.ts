@@ -7,10 +7,11 @@ import type * as F from '../firebase/stays';
 import { docAll, docCommand, serverTime } from './docs';
 import { nightsBetween, type Stay } from '../../domain/stay';
 import { uuidv7 } from '../../utils/id';
+import { stayEventMark } from '../../domain/eventStay';
 
 export const requestStay: typeof F.requestStay = async (bed, guest, draft) => {
     const born = await docCommand({ action: 'create', collection: 'stays', data: {
-        lid: uuidv7(), bedId: bed.id, bedName: bed.name || '', ...(draft.unit ? { unit: draft.unit } : {}), lightHouseId: bed.lightHouseId || '', uid: guest.uid, guestName: guest.name || '',
+        lid: uuidv7(), bedId: bed.id, bedName: bed.name || '', ...(draft.unit ? { unit: draft.unit } : {}), ...(stayEventMark(draft.event) ?? {}), lightHouseId: bed.lightHouseId || '', uid: guest.uid, guestName: guest.name || '',
         guestTreeId: guest.tree?.id || '', guestTreeName: guest.tree?.name || '', guestTreeGrowthUrl: guest.tree?.growthUrl || '',
         hostUid: bed.anchorUid, fromDate: draft.fromDate, toDate: draft.toDate, nights: nightsBetween(draft.fromDate, draft.toDate),
         note: draft.note || '', status: 'requested', createdAt: serverTime(),

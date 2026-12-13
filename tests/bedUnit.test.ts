@@ -164,6 +164,12 @@ describe('the nights of a unit', () => {
     expect(unitIsFreeFor(['a', 'b'], held, '2027-03-10', '2027-03-12', 's1')).toBe(true);
     expect(unitIsFreeFor(['a', 'b'], held, '2027-03-10', '2027-03-12', 's2')).toBe(false);
   });
+  it('a range that carries no stay id is still held: only the stay named is passed over', () => {
+    const anonymous = new Map([['a', [{ fromDate: '2027-03-10', toDate: '2027-03-12' }]]]);
+    expect(unitIsFreeFor(['a'], anonymous, '2027-03-11', '2027-03-13')).toBe(false);
+    expect(unitIsFreeFor(['a'], anonymous, '2027-03-11', '2027-03-13', 's1')).toBe(false);
+    expect(unitIsFreeFor(['a'], anonymous, '2027-03-12', '2027-03-13')).toBe(true);
+  });
 
   it('a night is taken on the unit when any bed of it holds that night', () => {
     expect(unitNightTaken(['a', 'b'], held, '2027-03-10')).toBe(true);

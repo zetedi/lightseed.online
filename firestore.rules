@@ -1278,12 +1278,14 @@ service cloud.firestore {
            )
 
         // (f) Event content edits — author, community owner, or staff; content keys only.
+        //     `eventBeds` is the switch that offers beds with the signup (domain/eventStay, ring
+        //     2026-12-13): the key is held here, its value is read strictly by the law.
         || (
              resource.data.get('type', '') == 'event'
              && (isStaff() || resource.data.authorId == request.auth.uid || keepsCommunity(resource.data.get('communityId', '')))
              && webLinksInShape()
              && request.resource.data.diff(resource.data).affectedKeys()
-                  .hasOnly(['title', 'body', 'content', 'imageUrl', 'imageUrls', 'eventDate', 'eventEndDate', 'eventLocation', 'eventMaxParticipants', 'webLinks', 'visibility', 'updatedAt'])
+                  .hasOnly(['title', 'body', 'content', 'imageUrl', 'imageUrls', 'eventDate', 'eventEndDate', 'eventLocation', 'eventMaxParticipants', 'eventBeds', 'webLinks', 'visibility', 'updatedAt'])
            )
         // (f2) A KEEPER ADOPTS a standalone event into their place (ring 2026-09-21): an event
         //      born at a door with no community may be given exactly ONE community — the one
@@ -1300,7 +1302,7 @@ service cloud.firestore {
              && get(/databases/$(database)/documents/communities/$(request.resource.data.communityId)).data.get('domain', '') == resource.data.get('domain', '')
              && webLinksInShape()
              && request.resource.data.diff(resource.data).affectedKeys()
-                  .hasOnly(['communityId', 'title', 'body', 'content', 'imageUrl', 'imageUrls', 'eventDate', 'eventEndDate', 'eventLocation', 'eventMaxParticipants', 'webLinks', 'visibility', 'updatedAt'])
+                  .hasOnly(['communityId', 'title', 'body', 'content', 'imageUrl', 'imageUrls', 'eventDate', 'eventEndDate', 'eventLocation', 'eventMaxParticipants', 'eventBeds', 'webLinks', 'visibility', 'updatedAt'])
            )
 
         // (g) The guardians' veto — a guardian of the pulse's tree may append exactly their
@@ -1557,6 +1559,13 @@ service cloud.firestore {
         // the rest of the stay (the update below moves the status alone); the server judges
         // the acceptance against it.
         && (!('unit' in request.resource.data) || request.resource.data.unit in ['piece', 'room'])
+        // The gathering the stay was asked with (domain/eventStay, ring 2026-12-13): the guest's
+        // word, as the note is — held to a short string, judged against nothing, and frozen
+        // with the rest of the stay. It grants nothing: the keeper answers every stay.
+        && (!('eventId' in request.resource.data)
+            || (request.resource.data.eventId is string && request.resource.data.eventId.size() > 0 && request.resource.data.eventId.size() <= 128))
+        && (!('eventTitle' in request.resource.data)
+            || (request.resource.data.eventTitle is string && request.resource.data.eventTitle.size() <= 240))
         && get(/databases/$(database)/documents/lifetrees/$(request.resource.data.bedId)).data.get('treeType', '') == 'BED'
         && request.resource.data.get('hostUid', '') ==
              get(/databases/$(database)/documents/lifetrees/$(request.resource.data.bedId)).data.anchorUid;

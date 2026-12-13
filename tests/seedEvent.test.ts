@@ -3,13 +3,13 @@ import {eventDuplicationPayload} from '../src/domain/eventDuplication';
 import {seedEventCommand} from '../src/domain/seedEvent.mjs';
 import {prepareEventDuplication} from '../seed/api/events.mjs';
 import {sha256} from '../src/domain/chain/hash';
-const parent={type:'event',title:'Gathering',body:'Welcome',content:'Welcome',eventDate:'2026-11-01T18:00',eventEndDate:'2026-11-02T12:00',eventLocation:'Garden',eventMaxParticipants:21,
+const parent={type:'event',title:'Gathering',body:'Welcome',content:'Welcome',eventDate:'2026-11-01T18:00',eventEndDate:'2026-11-02T12:00',eventLocation:'Garden',eventMaxParticipants:21,eventBeds:true,
   communityId:'garden',communityName:'Garden',domain:'garden.example',visibility:'community',imageUrls:['/picture'],webLinks:[{url:'https://example.test',title:'More'}],
   id:'old-id',lid:'old-lid',authorId:'alice',authorName:'Alice',authorSignature:{sig:'old'},hash:'old-seal',loveCount:10,commentCount:3,circleCommunityId:'formed-circle',participantUids:['alice']};
 const args=()=>({uid:'bob',parentId:'parent',parent,profile:{displayName:'Bob'},isHand:true});
 it('copies the gathering frame and lineage while resetting identity, attribution and social state',()=>{
   const result=eventDuplicationPayload(args());expect(result.outcome).toBe('copy');if(result.outcome!=='copy')return;
-  expect(result.root).toBe('COMMUNITY_EVENT');expect(result.payload).toMatchObject({title:'Gathering',eventLocation:'Garden',eventMaxParticipants:21,communityId:'garden',visibility:'community',authorId:'bob',authorName:'Bob',descendsFromId:'parent',lineageRootId:'parent',generation:1});
+  expect(result.root).toBe('COMMUNITY_EVENT');expect(result.payload).toMatchObject({title:'Gathering',eventLocation:'Garden',eventMaxParticipants:21,eventBeds:true,communityId:'garden',visibility:'community',authorId:'bob',authorName:'Bob',descendsFromId:'parent',lineageRootId:'parent',generation:1});
   for(const key of ['id','lid','hash','authorSignature','circleCommunityId','participantUids','loveCount','commentCount'])expect(result.payload).not.toHaveProperty(key);
   // A copy is born without a day: neither the beginning nor the end is carried.
   for(const key of ['eventDate','eventEndDate'])expect(result.payload).not.toHaveProperty(key);
@@ -38,7 +38,10 @@ it('accepts only a bounded event identifier at the duplicate command boundary',(
 it('bounds event drafts without admitting identity, lineage or direct media URLs',async()=>{
   const {seedEventDraft}=await import('../src/domain/seedEvent.mjs');
   const draft={action:'create',title:' Gathering ',body:' Welcome '};
-  expect(seedEventDraft(draft)).toMatchObject({title:'Gathering',body:'Welcome',paths:[],eventDate:'',eventEndDate:'',eventMaxParticipants:null,webLinks:[],visibility:'public'});
+  expect(seedEventDraft(draft)).toMatchObject({title:'Gathering',body:'Welcome',paths:[],eventDate:'',eventEndDate:'',eventMaxParticipants:null,eventBeds:false,webLinks:[],visibility:'public'});
+  // A bed with the signup (ring 2026-12-13): the switch is a boolean, off unless it says true.
+  expect(seedEventDraft({...draft,eventBeds:true})).toMatchObject({eventBeds:true});
+  for(const eventBeds of ['true',1,null,{}])expect(seedEventDraft({...draft,eventBeds})).toBeNull();
   for(const patch of [{authorId:'other'},{domain:'foreign.example'},{hash:'forged'},{generation:2},{lifetreeId:'tree'},{imageUrl:'https://example.test/image'},{paths:['same','same']},{eventMaxParticipants:0},{eventMaxParticipants:1.5},{visibility:'circle'},{webLinks:[{url:'https://example.test',unknown:true}]}])expect(seedEventDraft({...draft,...patch})).toBeNull();
   expect(seedEventDraft({...draft,action:'edit',id:'event'})).not.toHaveProperty('paths');
   expect(seedEventDraft({...draft,action:'edit',id:'event',paths:[]})).toMatchObject({paths:[]});
@@ -51,6 +54,8 @@ it('applies shared event spans, place visibility and normalized links to drafts'
   for(const patch of [{eventEndDate:'2026-10-31T12:00'},{eventDate:'',eventEndDate:'2026-11-02T12:00'},{eventDate:'not a date'},{visibility:'community'},{webLinks:[{url:'javascript:alert(1)'}]}])expect(()=>prepareEventContent({...draft,...patch},{})).toThrow();
   expect(()=>prepareEventContent({...draft,visibility:'node'},{community:{id:'garden'}})).toThrow();
   expect(prepareEventContent({...draft,visibility:'community'},{community:{id:'garden'}}).visibility).toBe('community');
+  expect(prepareEventContent(draft,{}).eventBeds).toBe(false);
+  expect(prepareEventContent({...draft,eventBeds:true},{}).eventBeds).toBe(true);
 });
 it('prepares event births with server attribution and keeps picture preservation explicit for edits',async()=>{
   const {prepareEventBirth,prepareEventContent}=await import('../seed/api/events.mjs');

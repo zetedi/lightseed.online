@@ -4,6 +4,7 @@ import { uuidv7 } from '../../utils/id';
 import { nightsBetween, type Stay, type StayStatus } from '../../domain/stay';
 import type { Lifetree } from '../../types';
 import type { AskedUnit } from '../../domain/bedUnit';
+import { stayEventMark } from '../../domain/eventStay';
 
 // Stays — a request to sleep in a specific BED (housed or loose). The stay denormalises the
 // bed's keeper (hostUid) and the guest's chosen face (guestTree*) so the rules, the keeper's
@@ -17,13 +18,16 @@ export const requestStay = async (
     bed: Lifetree,
     guest: { uid: string; name?: string; tree?: { id: string; name?: string; growthUrl?: string } },
     // `unit`: the unit asked for when it is more than the bed alone (domain/bedUnit unitToAsk).
-    draft: { fromDate: string; toDate: string; note?: string; unit?: AskedUnit },
+    // `event`: the gathering this bed is asked with (domain/eventStay stayEventMark) — the stay
+    // remembers its id and, for a public gathering alone, its title: the guest's word.
+    draft: { fromDate: string; toDate: string; note?: string; unit?: AskedUnit; event?: { id: string; title?: string; visibility?: string } },
 ): Promise<string> => {
     const ref = await addDoc(staysCollection, {
         lid: uuidv7(),
         bedId: bed.id,
         bedName: bed.name || '',
         ...(draft.unit ? { unit: draft.unit } : {}),
+        ...(stayEventMark(draft.event) ?? {}),
         lightHouseId: bed.lightHouseId || '', // '' for a loose bed
         uid: guest.uid,
         guestName: guest.name || '',

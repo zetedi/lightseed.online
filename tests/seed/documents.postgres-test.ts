@@ -159,6 +159,25 @@ describe('the document door', () => {
       expect((await t.post({ action: 'delete', collection: 'pulses', id: 'b1' }, 'alice')).status).toBe(403);
       expect((await t.post({ action: 'delete', collection: 'pulses', id: 'b1' }, 'staff')).status).toBe(403);
       expect((await t.post({ action: 'create', collection: 'pulses', id: 'e1', data: { type: 'event', title: 'Gathering', authorId: 'alice', domain: 'node.example', visibility: 'public', previousHash: 'EVENT', hash: 'e' } }, 'alice')).status).toBe(200);
+      // A bed with the signup (migration 082): the switch is one of the event's own keys, and
+      // only a hand that may edit the gathering turns it.
+      expect((await t.post({ action: 'update', collection: 'pulses', id: 'e1', patch: { eventBeds: true } }, 'alice')).status).toBe(200);
+      expect((await t.post({ action: 'update', collection: 'pulses', id: 'e1', patch: { eventBeds: false } }, 'bob')).status).toBe(403);
+      expect((await t.post({ action: 'update', collection: 'pulses', id: 'e1', patch: { eventBeds: false, circleCommunityId: 'x' } }, 'alice')).status).toBe(403);
+      expect((await t.get('/v1/docs/pulses?id=e1', 'alice')).body.doc.eventBeds).toBe(true);
+      // The shell's own birth (the document door) carries the switch from the first moment.
+      expect((await t.post({ action: 'create', collection: 'pulses', id: 'e2', data: { type: 'event', title: 'Vigil', authorId: 'alice', domain: 'node.example', visibility: 'public', previousHash: 'EVENT', hash: 'e2', eventBeds: true } }, 'alice')).status).toBe(200);
+      expect((await t.get('/v1/docs/pulses?id=e2', 'alice')).body.doc.eventBeds).toBe(true);
+      // The keeper of the gathering's community turns it too, though another authored it; a member does not.
+      t.sql(`INSERT INTO links(from_id,rel,to_id,lid) VALUES ('alice','keeper','c1','k1');
+        INSERT INTO pulses VALUES ('e3','{"type":"event","title":"Circle night","authorId":"dora","communityId":"c1","domain":"c.example","visibility":"public","previousHash":"COMMUNITY_EVENT","hash":"e3"}');`);
+      expect((await t.post({ action: 'update', collection: 'pulses', id: 'e3', patch: { eventBeds: true } }, 'bob')).status).toBe(403);
+      expect((await t.post({ action: 'update', collection: 'pulses', id: 'e3', patch: { eventBeds: true } }, 'alice')).status).toBe(200);
+      // ...and a keeper's adoption of a standalone gathering may carry it (f2).
+      t.sql(`INSERT INTO pulses VALUES ('e4','{"type":"event","title":"At the door","authorId":"dora","domain":"c.example","visibility":"public","previousHash":"EVENT","hash":"e4"}');`);
+      expect((await t.post({ action: 'update', collection: 'pulses', id: 'e4', patch: { communityId: 'c1', eventBeds: true } }, 'bob')).status).toBe(403);
+      expect((await t.post({ action: 'update', collection: 'pulses', id: 'e4', patch: { communityId: 'c1', eventBeds: true } }, 'alice')).status).toBe(200);
+      expect((await t.get('/v1/docs/pulses?id=e4', 'alice')).body.doc).toMatchObject({ communityId: 'c1', eventBeds: true });
       expect((await t.post({ action: 'delete', collection: 'pulses', id: 'e1' }, 'bob')).status).toBe(403);
       expect((await t.post({ action: 'delete', collection: 'pulses', id: 'e1' }, 'alice')).body).toEqual({ id: 'e1', doc: null });
       // Staff: named from governed records, never a claim.
@@ -192,6 +211,21 @@ describe('the document door', () => {
       expect((await t.post({ action: 'update', collection: 'stays', id: 's4', patch: { status: 'accepted' } }, 'alice')).status).toBe(200);
       expect((await t.post({ action: 'delete', collection: 'stays', id: 's4' }, 'carol')).status).toBe(200);
       expect((await t.get('/v1/docs/lifetree_occupancy?parent=bed1')).body.items).toEqual([]);
+      // A stay may name the gathering it was asked with (migration 082; domain/eventStay): two
+      // short strings, judged against nothing — the name grants nothing — and frozen after birth.
+      const asked = (id: string, extra: Json) =>
+        t.post({ action: 'create', collection: 'stays', id, data: { uid: 'bob', bedId: 'bed1', hostUid: 'alice', fromDate: '2027-01-10', toDate: '2027-01-12', status: 'requested', nights: 2, lightHouseId: '', ...extra } }, 'bob');
+      expect((await asked('e1', { eventId: 'gathering', eventTitle: 'Retreat' })).status).toBe(200);
+      expect((await asked('e2', { eventId: 'no-such-gathering' })).status).toBe(200);
+      expect((await asked('e3', { eventId: 'gathering', eventTitle: 'x'.repeat(240) })).status).toBe(200);
+      // The length is counted in characters, not bytes: a title in another script fits as long.
+      expect((await asked('e10', { eventId: 'gathering', eventTitle: '聚'.repeat(240) })).status).toBe(200);
+      const refused: [string, Json][] = [['e4', { eventId: '' }], ['e5', { eventId: 7 }], ['e6', { eventId: null }], ['e7', { eventId: 'x'.repeat(129) }],
+        ['e8', { eventId: 'gathering', eventTitle: 'x'.repeat(241) }], ['e9', { eventId: 'gathering', eventTitle: ['Retreat'] }]];
+      for (const [id, extra] of refused) expect((await asked(id, extra)).status, id).toBe(403);
+      expect((await t.post({ action: 'update', collection: 'stays', id: 'e1', patch: { status: 'accepted', eventId: 'another' } }, 'alice')).status).toBe(403);
+      expect((await t.post({ action: 'update', collection: 'stays', id: 'e2', patch: { status: 'accepted', eventTitle: 'Invented' } }, 'alice')).status).toBe(403);
+      expect((await t.get('/v1/docs/stays?id=e1', 'alice')).body.doc).toMatchObject({ eventId: 'gathering', eventTitle: 'Retreat', status: 'requested' });
       // A view-hold is one's own, near-future only; anyone signed in sees it.
       expect((await t.post({ action: 'set', collection: 'bed_holds', parent: 'bed1', id: 'bob', data: { holderUid: 'bob', expiresAt: Date.now() + 120_000 } }, 'bob')).status).toBe(200);
       expect((await t.post({ action: 'set', collection: 'bed_holds', parent: 'bed1', id: 'carol', data: { holderUid: 'carol', expiresAt: Date.now() + 120_000 } }, 'bob')).status).toBe(403);

@@ -13,6 +13,9 @@ import type { EventSeed } from '../../domain/offeringEvent';
 import { WebLinksEditor, rowsOf } from '../ui/WebLinksEditor';
 import { speak } from '../../utils/translations';
 import { FieldLabel, TEXT_INPUT_SOFT, TEXT_AREA_SOFT } from '../ui/Field';
+import { SettingRow } from '../ui/SettingRow';
+import { Switch } from '../ui/Switch';
+import { Icons } from '../ui/Icons';
 
 /**
  * Plant a standalone event — anyone can, no community required. A community can later form
@@ -51,6 +54,9 @@ export const EventModal = ({
   const [location, setLocation] = useState(event?.eventLocation || '');
   // The gathering's room, kept as text while typing; parsed (or cleared) on save.
   const [maxParticipants, setMaxParticipants] = useState(event?.eventMaxParticipants ? String(event.eventMaxParticipants) : '');
+  // A BED WITH THE SIGNUP (domain/eventStay, ring 2026-12-13): the gathering offers beds with
+  // its signup — on only as the boolean true.
+  const [offersBeds, setOffersBeds] = useState(event?.eventBeds === true);
   const [body, setBody] = useState(event?.content || event?.body || seed?.body || '');
   const [visibility, setVisibility] = useState<PulseVisibility>((event?.visibility as PulseVisibility) || seed?.visibility || 'public');
   const [imageUrls, setImageUrls] = useState<string[]>(event?.imageUrls?.length ? event.imageUrls : (event?.imageUrl ? [event.imageUrl] : (seed?.imageUrls || [])));
@@ -92,6 +98,8 @@ export const EventModal = ({
         // A positive number bounds the gathering; anything else clears the bound (null, not
         // undefined, so an edit can REMOVE a previously set limit).
         eventMaxParticipants: Number.parseInt(maxParticipants, 10) > 0 ? Number.parseInt(maxParticipants, 10) : null,
+        // Always a boolean, so an edit can turn the beds off again.
+        eventBeds: offersBeds,
         webLinks: doors.links,
         visibility,
       };
@@ -133,6 +141,13 @@ export const EventModal = ({
           onChange={e => setMaxParticipants(e.target.value)}
           placeholder={t('max_participants_ph')}
           className={TEXT_INPUT_SOFT}
+        />
+        {/* The signup may offer a bed on the gathering's nights (domain/eventStay). */}
+        <SettingRow
+          icon={<Icons.Moon />}
+          title={t('event_beds_switch')}
+          note={t('event_beds_switch_note')}
+          control={<Switch on={offersBeds} onChange={setOffersBeds} title={t('event_beds_switch')} />}
         />
         <textarea dir="auto" value={body} onChange={e => setBody(e.target.value)} placeholder={t('event_details_ph')} className={`min-h-24 ${TEXT_AREA_SOFT}`} />
         <WebLinksEditor rows={linkRows} onChange={setLinkRows} />

@@ -97,6 +97,17 @@ What a being LOOKS like: `src/components/sections/BeingProfile.tsx` + `src/compo
   lineage says is `src/domain/eventLineage.ts` (root, generation, refinement, reach;
   `tests/eventLineage.test.ts`). The Duplicate pill on `EventProfile` and the copy icon in
   `EventsSection` open the copy's edit form at once; the About section shows the lineage strip.
+- **A bed with the signup** (ring 2026-12-13): `src/domain/eventStay.ts` — the switch
+  (`offersBeds`, the event's `eventBeds`), the nights of a gathering (`eventStayWindow`,
+  `pickEventNight`, `eventStayProblem`), whose beds are offered (`gatheringHouses`: the houses
+  that shelter its community, else those its author keeps; `bedsFreeForNights`, `nightIsFull`,
+  `bedsUnread`), the two writes in order (`signUpWith`, `signupWord`), what the stay remembers
+  (`stayEventMark`), the calendar of the event's days alone (`eventDayGrid`);
+  `tests/eventStay.test.ts`. The switch sits in `EventModal` and `EventsSection`; the modal is
+  `components/event/EventSignup.tsx`, opened from `lifetree/TreeParticipants` (`signupWith`);
+  hands `hooks/useEventSignup.ts` and `hooks/useGatheringBeds.ts`. Origin: `firestore.rules`
+  (the event's edit doors, the stay's `eventId`/`eventTitle`). Node:
+  `seed/schema/082_event_beds.sql`.
 - **An event from an offering** (ring 2026-12-08): `src/domain/offeringEvent.ts` — whose hand
   (`canHostOfferingEvent`: the offering's author, never from one withdrawn or declined), what the
   form starts from (`eventSeedOf`), and which offerings the home shows (`offeringsOnHero`);

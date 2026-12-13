@@ -2736,10 +2736,11 @@ it('duplicates an event with protected birth proof and permanent lineage without
     sql(`INSERT INTO communities VALUES ('garden','{"anchorUid":"owner"}');
       INSERT INTO links(from_id,rel,to_id,lid) VALUES ('bob','keeper','garden','keeper');
       INSERT INTO users VALUES ('bob','{"displayName":"Bob"}');
-      INSERT INTO pulses VALUES ('parent','{"type":"event","authorId":"alice","title":"Gathering","visibility":"community","communityId":"garden","domain":"garden.example","generation":2,"lineageRootId":"root","circleCommunityId":"old-circle","loveCount":10}');`);
+      INSERT INTO pulses VALUES ('parent','{"type":"event","authorId":"alice","title":"Gathering","visibility":"community","communityId":"garden","domain":"garden.example","generation":2,"lineageRootId":"root","circleCommunityId":"old-circle","loveCount":10,"eventBeds":true}');`);
     await expect(db.eventCommand('eve',{action:'duplicate',id:'parent'})).rejects.toMatchObject({code:'LS075'});
     const {event}=await db.eventCommand('bob',{action:'duplicate',id:'parent'});
-    expect(event).toMatchObject({authorId:'bob',authorName:'Bob',title:'Gathering',visibility:'community',communityId:'garden',generation:3,lineageRootId:'root',descendsFromId:'parent',loveCount:0,commentCount:0,previousHash:'COMMUNITY_EVENT'});
+    // The copy carries the beds switch (domain/eventLineage COPIED_EVENT_FIELDS, ring 2026-12-13).
+    expect(event).toMatchObject({authorId:'bob',authorName:'Bob',title:'Gathering',visibility:'community',communityId:'garden',generation:3,lineageRootId:'root',descendsFromId:'parent',loveCount:0,commentCount:0,previousHash:'COMMUNITY_EVENT',eventBeds:true});
     expect(event).not.toHaveProperty('circleCommunityId');expect(event).not.toHaveProperty('birthPreimage');
     expect(sql(`SELECT count(*) FROM links WHERE from_id='${event.id}' AND rel='descends_from' AND to_id='parent';`)).toBe('1');
     expect(sql(`SELECT hash=encode(digest(convert_to(preimage,'UTF8'),'sha256'),'hex') FROM seed.event_birth_proofs WHERE event_id='${event.id}';`)).toBe('t');
@@ -2848,7 +2849,18 @@ it('creates and edits events over HTTP with published pictures and rejects seale
       INSERT INTO seed.media_objects VALUES ('users/alice/picture','{}');`);
     const draft={action:'create',title:'Gathering',body:'A'.repeat(5000),eventDate:'2026-11-01T18:00',eventEndDate:'2026-11-02T12:00',paths:['users/alice/picture'],webLinks:[{url:'example.test'}]};
     const response=await post(draft);expect(response.status).toBe(200);const {event}=await response.json();
-    expect(event).toMatchObject({imageUrls:['/v1/media?path=users/alice/picture'],webLinks:[{url:'https://example.test/'}],authorId:'alice'});
+    expect(event).toMatchObject({imageUrls:['/v1/media?path=users/alice/picture'],webLinks:[{url:'https://example.test/'}],authorId:'alice',eventBeds:false});
+    // A bed with the signup (migration 082): the command takes the switch, a boolean, and an edit states it anew.
+    const withBeds=await post({...draft,title:'Vigil',eventBeds:true});expect(withBeds.status).toBe(200);const vigil=(await withBeds.json()).event;expect(vigil.eventBeds).toBe(true);
+    expect((await post({...draft,eventBeds:'yes'})).status).toBe(400);
+    expect((await (await post({action:'edit',id:vigil.id,title:'Vigil',body:'Words',eventBeds:true})).json()).event.eventBeds).toBe(true);
+    expect((await (await post({action:'edit',id:vigil.id,title:'Vigil',body:'Words'})).json()).event.eventBeds).toBe(false);
+    // The function itself still takes a draft WITHOUT the switch (the API before this ring sent none), and refuses one that is no boolean.
+    const context=(command:object)=>db.withSession('alice',(c:any)=>c.query('SELECT seed.event_draft_context($1::jsonb) AS context',[JSON.stringify(command)]));
+    const bare={action:'create',title:'Older',body:'',eventDate:'',eventEndDate:'',eventLocation:'',eventMaxParticipants:null,webLinks:[],visibility:'public',paths:[]};
+    expect((await context(bare)).rows).toHaveLength(1);
+    await expect(context({...bare,eventBeds:null})).rejects.toThrow(/Invalid event draft/);
+    await expect(context({...bare,eventBeds:'yes'})).rejects.toThrow(/Invalid event draft/);
     const edit={action:'edit',id:event.id,title:'Retold',body:'Words',visibility:'private'};
     expect((await post(edit,'bob')).status).toBe(403);
     const changed=await post(edit);expect(changed.status).toBe(200);
