@@ -7654,3 +7654,107 @@ serves this commit's shell with it.
 
 Verified on 2026-12-10: `npm run check`, `npm run test:rules`, `npm run test:seed`, the
 functions' `tsc`, `npm run build:independent`.
+
+### 2026-12-13 — A tree dissolves; a being is a holon
+
+Zoltán, 2026-12-11: "I'd like to incorporate fully the holon idea of entities (Ken Wilber) …
+agency, communion, transcendence, dissolution. Agency is the seeding and the drive to grow, the
+I. Communion is the horizontal growth, union, merging. Transcendence is the growing,
+transforming upward and dissolution is completion or death, the wind blowing the mandala of
+creation into everything." Three of the four already lived here: the lid, the chain and the
+anchor; the links and the twin blocks; the circle that becomes a community and the bed that
+graduates. The fourth did not. A tree could only be deleted, and GENESIS already said otherwise
+of the first one: Mahameru died. "It was not lost: it dissolved into Nature".
+
+Decided, in his words and by his yes to each:
+- A tree dissolves INTO another tree, whose keeper says yes, or into THE WIND, which has no
+  receiver. It is begun from the tree that dissolves. Union upward (two trees into a new third)
+  is a later ring.
+- "Information never dies, right?" What ends is the tree's agency, never its story: its lid,
+  its chain and its face stay; the chain takes one last block, which carries the reason
+  (died, completed, given), and is closed. The field is `dissolvedAt`, which he chose over
+  `diedAt`.
+- Nothing crosses silently. Keepers, guardians, grounded visions, the tree circle and a Light
+  House stay with the dissolved tree as its history; the receiving tree invites anew whoever it
+  wishes.
+- Every keeper says yes, then a window of seventy-two hours, then a keeper seals it by hand. No
+  timer dissolves a tree. Any keeper of either tree stops it before the seal, and then nothing
+  is written on any chain.
+- A keeper whose only living tree it is loses their standing with it, and a modal says so
+  before their yes.
+- Delete remains only for a tree that "was just an act without following care" (and, for now,
+  for a bed and a secret tree, and as staff's mend).
+- The four drives show on a being's face as one mark, a circle quartered in four, which opens
+  the four quarters with what each drive is and how it lives in that kind of being ("in the
+  end lightseed is a holon itself"). Told as story, never as a score.
+- Beds are left as they are for now; a secret tree dissolving is a later ring.
+
+How it stands with "whole beings, freely related, never absorbed" (INTERBEING_MATRIX): a
+dissolved tree is not absorbed. It keeps its own name, chain and page; the receiving tree gains
+one block and one link (`A__dissolved_into__B`) and none of the other's seats or grounds.
+
+How it stands with LIN's second principle: the relation between the two trees is two links
+(the knock `dissolve_request`, the sealed `dissolved_into`). The keepers' yeses are a map on
+the dissolving tree's own record (uid → moment), one being's many hands becoming one voice;
+the receiving keeper's yes is held on that record too while the intent is pending, so one
+record is judged at the seal. Said in the law's header, not hidden.
+
+Built in three steps, each on both soils:
+1. The law, `src/domain/dissolution.ts` (4c806d2).
+2. The hands: the origin's callables and rules; the node's migration 079 and
+   `POST /v1/dissolution/command` (13886f9). With them, "one name, one being": a tree and a
+   community can no longer be born under one id (6ab807f, migration 080).
+3. The faces and the holon mark, one shell code for both soils with no new hand, rule or
+   migration (0211187): `components/lifetree/TreeDissolution.tsx`, `hooks/useDissolution.ts`,
+   `domain/views/dissolution.ts`, `components/ui/Holon.tsx`, `domain/holon.ts`.
+
+Guaranteed, and what holds it: the law's header in `src/domain/dissolution.ts` carries the
+whole contract. In short: every act asks the law inside one transaction on the server; no
+client hand writes the intent, the end, the knock or the sealed link, or deletes a tree; a
+dissolved tree's chain is closed to every hand; the faces offer a hand of the dissolution
+only where the law lets it pass; a dissolved tree is never the session's active tree and its
+page and card offer no hand that writes on it or its chain, staff's edit apart
+(`tests/dissolution.test.ts`, `tests/dissolutionView.test.ts`, `tests/holon.test.ts`,
+`tests/rules`, `tests/seed/dissolution.postgres-test.ts`, the step `dissolve` of the living
+walk on both soils).
+
+Not guaranteed, said plainly:
+- An account's departure breaks it. The purge on both soils removes the trees a being anchors,
+  dissolved ones included, and every block they authored, so a sealer's leaving takes both
+  dissolution blocks. Zoltán leans the other way ("history can't be erased I think and the
+  trees should be left alive digitally also by default"); it is not built, and the right to
+  erasure is not answered (QUESTIONS).
+- No mail or push tells a keeper that a yes is asked; they learn it on their own profile or on
+  the tree's page.
+- The only-tree modal is the shell's; the server does not ask for it.
+- The open guardian door asks no life on either soil (`openToGuarding` in the rules,
+  `seed.link_command`): the face withholds it on a dissolved tree, a direct write is not
+  refused.
+- A dissolved tree still counts against its anchor's planting cap.
+- The law lets a tree dissolve into a tree that is itself dissolving.
+- The holon mark's sentences are held true by review alone; a bed, a secret tree, a Light
+  House and the node wear no mark yet.
+- The rest of the list stands in the law's header (a keeper seated in the instant of a seal,
+  staff's mend of other sealed fields, the node's five-minute stamp).
+
+Found by review before the faces were committed, and mended in the same commit: the forest
+card offered validation and a snap on a dissolved tree; the tree's page judged its life from
+the copy it was opened with; the knock's receiving yes was offered without asking the law;
+one page instance served two trees; a dissolved tree's page still offered the guard, a
+ground's acceptance and a carried pulse, and withheld the export; a dissolved guarded tree was
+listed twice on its anchor's profile.
+
+Not seen running: a real signed-in dissolution on production. The faces were seen on a
+throwaway page with a pretended session and every server hand blocked, in English, Arabic and
+Chinese; the hands are walked by the living suite on both soils, not by a person.
+
+Carried. Origin: functions and rules on 2026-12-12 with the hands, the shell on the app and
+each of the five faces on 2026-12-12 and again on 2026-12-13 with the faces. Zoltán's audit of
+the origin for a tree and a community under one id (`scripts/audit-shared-ids.mjs`,
+2026-12-13): 40 trees, 12 communities, none shared. A node applies migrations 079 and 080
+before starting the API of these commits and serves this shell with it.
+
+Verified on 2026-12-13, at 0211187: `npm run check`, `npm run test:living:origin`,
+`npm run test:living:node`. `npm run test:seed` passed earlier that day, before the review's
+mends, which touched no node code. Not run that day: `npm run test:rules` and
+`npm run build:independent` (no rule and no node hand changed in step 3).

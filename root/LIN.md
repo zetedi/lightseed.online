@@ -112,7 +112,13 @@ LIN is world-readable and a link would tell. Where a ground stands, the two chai
 be laid side by side and compared. **Only a grounded vision receives light**, and only through
 soil that is cared for now) · *Root Vision* (the vision born the same moment as a tree, when its
 planter chooses to voice one: its first ground is its birth tree, and it is known by that birth
-ground, never by its title) · *the Light Path* (the onboarding
+ground, never by its title) · *dissolution* (the fourth drive of a being as a holon: it holds
+itself, it relates, it becomes part of something larger, and it ends. A tree dissolves by the
+yes of every keeper, into another tree whose keeper says yes or into **the wind**; seventy-two
+hours after the last yes a keeper seals it by hand. What ends is its agency, never its story:
+its name, its chain and its face stay, the chain takes one last block and is closed, and
+nothing crosses silently — the receiving tree invites anew whoever it wishes:
+`tree__dissolved_into__tree`. A tree that was only an act is deleted instead) · *the Light Path* (the onboarding
 trail, ultimately each community's own ruleset) · *reach* (one being speaking
 to another) · *carry* (lending hands to a being's voice, always disclosed) ·
 *consecrate* (create a Light House) · *release* (delete one) · *step in* (a

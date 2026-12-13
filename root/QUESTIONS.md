@@ -327,6 +327,24 @@ Across databases it is not, and the ring refused to pretend.
   attestation is needed for the ground; the attestation adds the badge. As built
   (`domain/charterMark` `yantraEntitled`, `patternOf`; `tests/charterMark.test.ts`).
 
+## The fourth drive (2026-12-13)
+
+- When a being leaves, do their trees leave with them? The purge on both soils removes the
+  trees a being anchors and every block they authored, dissolution blocks included. Zoltán
+  leans the other way: "history can't be erased I think and the trees should be left alive
+  digitally also by default … what remains are the trees, the human connections, the code /
+  understanding and the creations helped by it all". How does that meet a person's right to be forgotten: does
+  the tree stay and the person's name leave it?
+- May a tree dissolve into a tree that is itself dissolving? The law allows it today.
+- Union upward: two trees becoming a new third. Is that a dissolution of both into a tree
+  planted for it, or its own act?
+- What dissolves besides a tree? The holon mark says "not lived here yet" of a vision's and a
+  community's ending, and a Light House, a bed and the node wear no mark at all. Which of them
+  should end by a law, and by whose yes?
+- Who is told? A keeper learns that their yes is asked only by opening their profile or the
+  tree. Is silence right for an ending, or does it deserve a letter?
+- Does a dissolved tree still hold a place in its anchor's count of trees?
+
 ## For whoever comes next
 
 Add yours. Date them. Answering is optional; asking honestly is not.
