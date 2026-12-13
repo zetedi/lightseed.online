@@ -5,6 +5,7 @@ import { getAuth } from "firebase-admin/auth";
 import { releaseRay } from "./mint";
 import { charter, NODE_ORIGIN } from "./charter";
 import { composeSystemEmailHtml, db, isStaffUid, writeMail } from "./core";
+import { STRIPE_SECRET_KEY, endPaidMembershipsBeforeLeaving } from "./paidMembership";
 
 // --- Admin: browse users (for the deletion tool) ----------------------------------------------
 // Staff-only. Returns a lightweight roster of user profiles (uid, email, name, createdAt) so an
@@ -94,6 +95,8 @@ async function releaseDepartingLight(uid: string, heirUid?: string): Promise<{ r
     return { rays: held.size, unitsToHeir, unitsToGlow };
 }
 
+// Both callers end what the being pays for at the rail BEFORE this runs (ring 2026-12-13,
+// endPaidMembershipsBeforeLeaving): no one is charged for an account that is gone.
 async function purgeUserData(uid: string, heirUid?: string) {
     // The light first (the last spend), while the rest of the record still exists.
     const light = await releaseDepartingLight(uid, heirUid);
@@ -130,7 +133,7 @@ async function purgeUserData(uid: string, heirUid?: string) {
     return counts;
 }
 
-export const deleteUserAsAdmin = onCall({ cors: true }, async (request) => {
+export const deleteUserAsAdmin = onCall({ cors: true, secrets: [STRIPE_SECRET_KEY] }, async (request) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
     const callerUid = request.auth.uid;
     const targetUid = String(request.data?.uid || "").trim();
@@ -149,6 +152,8 @@ export const deleteUserAsAdmin = onCall({ cors: true }, async (request) => {
         throw new HttpsError("permission-denied", "Only the node's keeper can delete an admin.");
     }
 
+    // A rail that cannot be reached stops the departure here, before anything is removed.
+    await endPaidMembershipsBeforeLeaving(targetUid);
     const counts = await purgeUserData(targetUid);
     return { deleted: true, ...counts };
 });
@@ -156,7 +161,7 @@ export const deleteUserAsAdmin = onCall({ cors: true }, async (request) => {
 // Self-serve account deletion — the being erases itself. Server-side (admin) so the Auth user is
 // removed cleanly regardless of how recently they signed in; the client used to delete the docs
 // first and then fail on `requires-recent-login`, leaving the Auth user alive with no profile.
-export const deleteMyAccount = onCall({ cors: true }, async (request) => {
+export const deleteMyAccount = onCall({ cors: true, secrets: [STRIPE_SECRET_KEY] }, async (request) => {
     if (!request.auth) throw new HttpsError("unauthenticated", "Sign in first.");
     const uid = request.auth.uid;
     // The last spend's chosen heir (optional): must be another, existing being. Only the
@@ -169,6 +174,9 @@ export const deleteMyAccount = onCall({ cors: true }, async (request) => {
         if (!heirSnap.exists) throw new HttpsError("not-found", "The chosen heir was not found.");
         heirUid = heirRaw;
     }
+    // What they pay for is ended at the rail first: a rail that cannot be reached stops the
+    // departure HERE, before the farewell is sent and before anything is removed.
+    await endPaidMembershipsBeforeLeaving(uid);
     // A farewell before the record is gone (best-effort; never blocks the deletion).
     try {
         const record = await getAuth().getUser(uid).catch(() => null);

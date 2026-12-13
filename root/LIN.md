@@ -125,7 +125,10 @@ to another) · *carry* (lending hands to a being's voice, always disclosed) ·
 Light House sheltering a community) · *the door* (a community's join state:
 open / invitation / closed: who may enter, distinct from who may see) ·
 *steward* (a delegated door-keeper: accepts knocks, mints invitations; shares
-the door, not the deed) · *invited by* (append-only provenance: how a
+the door, not the deed) · *level* (a paid yearly standing, one of three, that a being
+the community has ALREADY admitted may take: money on its own rail. It kindles no light,
+opens no door and closes none; what it brings is an invitation to guard the community's
+trees. The door admits; the level only supports) · *invited by* (append-only provenance: how a
 being arrived; a mark, never a power; the inviter gains nothing through the
 door) · *node* (a sovereign community with a domain and its own governed forest
 database; the domain is its address, not the source of its sovereignty) ·

@@ -15,6 +15,8 @@ import { CommunityFirstTree } from './CommunityFirstTree';
 import { CommunityLightHouse } from './CommunityLightHouse';
 import { CommunityTreesTab } from './CommunityTreesTab';
 import { CommunityMembers } from './CommunityMembers';
+import { CommunityPaidMembership } from './CommunityPaidMembership';
+import { cameBackFromPaying } from '../../hooks/usePaidMembership';
 import { PathOverview } from '../pathway/PathOverview';
 import { CommunityIntelligence } from './CommunityIntelligence';
 import { CommunityLight } from './CommunityLight';
@@ -93,7 +95,8 @@ export const CommunityProfile: React.FC<CommunityProfileProps> = ({
 
   // The active profile section — controlled so a section (e.g. Light) can steer to another
   // (the Council). Undefined until the first change: BeingProfile keeps its own default first.
-  const [section, setSection] = useState<string | undefined>(undefined);
+  // One who comes back from the payment rail's page lands in the members' room, where the membership is shown.
+  const [section, setSection] = useState<string | undefined>(() => (cameBackFromPaying() ? 'members' : undefined));
   // The visibility levels this viewer may query at community scope — shared by the events and
   // council (decisions) tabs, so a signed-out viewer only ever requests public docs. Memoized so
   // the tab components can safely depend on it without refetching every render.
@@ -233,7 +236,13 @@ export const CommunityProfile: React.FC<CommunityProfileProps> = ({
     },
     {
       key: 'members', label: t('members'), icon: <Icons.Users />, render: () => (
-        <CommunityMembers community={community} currentUserId={currentUserId} canManage={canEdit || isSteward} isAnchor={canEdit} onCommunityUpdate={onUpdate} />
+        <>
+          <CommunityPaidMembership community={community} currentUserId={currentUserId} canEdit={canEdit}
+            keepsPlan={!!currentUserId && (currentUserId === community.anchorUid || isKeeperByLink)}
+            admitted={isMember || isKeeperByLink || (!!currentUserId && currentUserId === community.anchorUid)}
+            trees={communityTrees} guardedTreeIds={guardedTreeIds} togglingId={togglingId} onToggleGuardian={handleToggleGuardian} onCommunityUpdate={onUpdate} />
+          <CommunityMembers community={community} currentUserId={currentUserId} canManage={canEdit || isSteward} isAnchor={canEdit} onCommunityUpdate={onUpdate} />
+        </>
       ),
     },
     {

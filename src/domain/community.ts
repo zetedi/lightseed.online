@@ -16,6 +16,10 @@ export interface Community extends Being {
   domainVerification?: { domain: string; method: 'dns_txt'; verifiedAt?: Stamp } | null;
   // PAPERS (domain/papers): the place's own words — the vision first, then its chapters. Data, never code.
   papers?: Paper[];
+  // THE PAID MEMBERSHIP (domain/paidMembership): the community's own plan as its keepers wrote
+  // it — the switch, and an amount or a list of offers for any of the three levels. Read ONLY
+  // through paidPlanOf, which holds it against the node's plan and falls back where it is unsound.
+  membership?: unknown;
   imageUrls: string[]; // For carousel
   logoUrl?: string;       // Square brand mark (avatar) — shown in lists and the hero badge
   heroImageUrl?: string;  // Wide banner image shown behind the community page hero

@@ -3504,3 +3504,127 @@ describe("attests_charter — the node's word about its charter (ring 2026-12-08
     await assertFails(updateDoc(doc(db(ALICE), 'communities', 'garden'), { showCharterMark: false })); // the issuer attests; it does not dress the garden
   });
 });
+
+describe("the paid membership (ring 2026-12-13): the plan, the standings, the ledger, the rail's notes", () => {
+  // ALICE anchors `com1` (the seed). BOB holds a level there. MALLORY anchors `com2`, where ALICE holds one.
+  // The same sentences domain/paidMembership states and the node is asked (tests/seed/paid-membership).
+  const sealed = <T,>(work: (d: ReturnType<typeof db>) => Promise<T>) => env.withSecurityRulesDisabled(async (ctx) => { await work(ctx.firestore() as unknown as ReturnType<typeof db>); });
+  const holds = (uid: string, rel: 'keeper' | 'steward' | 'member', communityId: string) => sealed(d => setDoc(doc(d, 'links', `${uid}__${rel}__${communityId}`), { from: uid, rel, to: communityId }));
+  const standing = (communityId: string, uid: string) => ({ communityId, uid, level: 2, status: 'active', amountCents: 200, currency: 'eur', periodEndMs: 2, renews: true, sinceMs: 1, updatedAtMs: 1 });
+  const payment = (communityId: string, uid: string) => ({ membershipId: `${communityId}__${uid}`, communityId, uid, level: 2, amountCents: 200, currency: 'eur', paidAtMs: 1 });
+
+  beforeEach(async () => {
+    await sealed(async d => {
+      await setDoc(doc(d, 'communities', 'com2'), { anchorUid: MALLORY, name: 'Other', domain: 'other.online', loveCount: 0 });
+      await setDoc(doc(d, 'memberships', `com1__${BOB}`), standing('com1', BOB));
+      await setDoc(doc(d, 'memberships', `com2__${ALICE}`), standing('com2', ALICE));
+      await setDoc(doc(d, 'membershipPayments', 'in_1'), payment('com1', BOB));
+      await setDoc(doc(d, 'membershipPayments', 'in_2'), payment('com2', ALICE));
+      await setDoc(doc(d, 'membershipRail', `standing__com1__${BOB}`), { kind: 'standing', uid: BOB, communityId: 'com1', subscriptionId: 'sub_1', readAtMs: 1 });
+      await setDoc(doc(d, 'membershipRail', `customer__${BOB}`), { kind: 'customer', uid: BOB, customerId: 'cus_1' });
+      await setDoc(doc(d, 'config', 'membership'), { enabled: true });
+    });
+  });
+
+  it("the node's plan is read by anyone and written by staff alone", async () => {
+    await assertSucceeds(getDoc(doc(db(), 'config', 'membership')));
+    await assertSucceeds(getDoc(doc(db(MALLORY), 'config', 'membership')));
+    await assertSucceeds(setDoc(doc(db(STAFF), 'config', 'membership'), { enabled: true, levels: { 1: { amountCents: 100 } } }));
+    await assertFails(setDoc(doc(db(ALICE), 'config', 'membership'), { enabled: true }));
+    await assertFails(updateDoc(doc(db(BOB), 'config', 'membership'), { enabled: false }));
+    await assertFails(setDoc(doc(db(), 'config', 'membership'), { enabled: false }));
+  });
+
+  it("a community's own plan is its keepers' to write: not a member's, a steward's or a stranger's", async () => {
+    const own = { membership: { enabled: true, levels: { 3: { amountCents: 900, offers: 'a seat' } } } };
+    await assertSucceeds(updateDoc(doc(db(ALICE), 'communities', 'com1'), own));
+    await holds(BOB, 'member', 'com1');
+    await assertFails(updateDoc(doc(db(BOB), 'communities', 'com1'), own));
+    await holds(BOB, 'steward', 'com1');
+    await assertFails(updateDoc(doc(db(BOB), 'communities', 'com1'), own));
+    await assertFails(updateDoc(doc(db(MALLORY), 'communities', 'com1'), own));
+    // Staff's hand edits a community (its name here), yet not its plan: the second yes is the keepers'.
+    await assertSucceeds(updateDoc(doc(db(STAFF), 'communities', 'com1'), { name: 'Renamed by staff' }));
+    // (A plan DIFFERENT from the one standing: writing back the same words changes nothing and is no write of the plan.)
+    await assertFails(updateDoc(doc(db(STAFF), 'communities', 'com1'), { membership: { enabled: true, levels: { 3: { amountCents: 100 } } } }));
+    await assertFails(updateDoc(doc(db(STAFF), 'communities', 'com1'), { membership: { enabled: false } }));
+    await assertFails(updateDoc(doc(db(STAFF), 'communities', 'com1'), { name: 'Both at once', membership: { enabled: false } }));
+    await holds(BOB, 'keeper', 'com1');
+    await assertSucceeds(updateDoc(doc(db(BOB), 'communities', 'com1'), own));
+  });
+
+  it("a standing is read by its member, the community's keepers and staff, and by no one else", async () => {
+    const at = (uid: string | undefined, id = `com1__${BOB}`) => getDoc(doc(db(uid), 'memberships', id));
+    await assertSucceeds(at(BOB));
+    await assertSucceeds(at(ALICE));   // the anchor keeps com1
+    await assertSucceeds(at(STAFF));
+    await assertFails(at(MALLORY));    // keeps another community, not this one
+    await assertFails(at(undefined));
+    await holds(MALLORY, 'member', 'com1');
+    await assertFails(at(MALLORY));    // a fellow member reads no one's level
+    await holds(MALLORY, 'steward', 'com1');
+    await assertFails(at(MALLORY));    // the door's steward is not the money's
+    await holds(MALLORY, 'keeper', 'com1');
+    await assertSucceeds(at(MALLORY));
+    // Authority resolves by path: one with no standing reads "nothing", and an id is no way around it.
+    const none = await assertSucceeds(at(BOB, `com2__${BOB}`));
+    expect(none.exists()).toBe(false);
+    await assertFails(at(BOB, `com2__${ALICE}`));
+    await assertFails(at(BOB, 'plain'));
+    await assertFails(at(BOB, `${BOB}__${ALICE}`)); // a "community" named after the reader keeps nothing
+  });
+
+  it('a list is held to the reader\'s own, or to one kept community', async () => {
+    const list = (uid: string | undefined, field?: 'uid' | 'communityId', value?: string) =>
+      getDocs(field ? query(collection(db(uid), 'memberships'), where(field, '==', value)) : collection(db(uid), 'memberships'));
+    await assertSucceeds(list(BOB, 'uid', BOB));
+    await assertSucceeds(list(ALICE, 'communityId', 'com1'));
+    await assertSucceeds(list(STAFF));
+    await assertFails(list(BOB, 'communityId', 'com1'));   // their own is in it, and so would another's be
+    await assertFails(list(BOB, 'uid', ALICE));
+    await assertFails(list(ALICE, 'communityId', 'com2')); // a member there, not its keeper
+    await assertFails(list(ALICE));
+    await assertFails(list(undefined, 'communityId', 'com1'));
+  });
+
+  it("the ledger is the community's: read by its keepers and staff, not by the member it names", async () => {
+    await assertFails(getDoc(doc(db(BOB), 'membershipPayments', 'in_1')));
+    await assertFails(getDocs(query(collection(db(BOB), 'membershipPayments'), where('uid', '==', BOB))));
+    await assertSucceeds(getDoc(doc(db(ALICE), 'membershipPayments', 'in_1')));
+    await assertSucceeds(getDoc(doc(db(STAFF), 'membershipPayments', 'in_1')));
+    await assertFails(getDoc(doc(db(MALLORY), 'membershipPayments', 'in_1')));
+    await assertFails(getDoc(doc(db(), 'membershipPayments', 'in_1')));
+    await assertSucceeds(getDocs(query(collection(db(ALICE), 'membershipPayments'), where('communityId', '==', 'com1'))));
+    await assertFails(getDocs(query(collection(db(BOB), 'membershipPayments'), where('communityId', '==', 'com1'))));
+    await assertFails(getDocs(query(collection(db(ALICE), 'membershipPayments'), where('communityId', '==', 'com2'))));
+    await holds(MALLORY, 'steward', 'com1');
+    await assertFails(getDocs(query(collection(db(MALLORY), 'membershipPayments'), where('communityId', '==', 'com1'))));
+    // A payment left unnamed by a departure is still its community's ledger, and no departed being's.
+    await sealed(d => updateDoc(doc(d, 'membershipPayments', 'in_1'), { uid: '', membershipId: '' }));
+    await assertSucceeds(getDoc(doc(db(ALICE), 'membershipPayments', 'in_1')));
+    await assertFails(getDoc(doc(db(BOB), 'membershipPayments', 'in_1')));
+  });
+
+  it('no client writes a standing or a payment: not the member, not a keeper, not staff', async () => {
+    for (const uid of [BOB, ALICE, STAFF, MALLORY]) {
+      await assertFails(setDoc(doc(db(uid), 'memberships', `com1__${uid}`), standing('com1', uid)));
+      await assertFails(updateDoc(doc(db(uid), 'memberships', `com1__${BOB}`), { level: 3 }));
+      await assertFails(updateDoc(doc(db(uid), 'memberships', `com1__${BOB}`), { status: 'ended' }));
+      await assertFails(deleteDoc(doc(db(uid), 'memberships', `com1__${BOB}`)));
+      await assertFails(setDoc(doc(db(uid), 'membershipPayments', 'in_new'), payment('com1', uid)));
+      await assertFails(updateDoc(doc(db(uid), 'membershipPayments', 'in_1'), { amountCents: 1 }));
+      await assertFails(deleteDoc(doc(db(uid), 'membershipPayments', 'in_1')));
+    }
+  });
+
+  it("the rail's notes are read and written by no client at all", async () => {
+    for (const uid of [BOB, ALICE, STAFF]) {
+      await assertFails(getDoc(doc(db(uid), 'membershipRail', `standing__com1__${BOB}`)));
+      await assertFails(getDoc(doc(db(uid), 'membershipRail', `customer__${BOB}`)));
+      await assertFails(getDocs(query(collection(db(uid), 'membershipRail'), where('uid', '==', BOB))));
+      await assertFails(setDoc(doc(db(uid), 'membershipRail', `subscription__sub_x`), { kind: 'subscription', uid, communityId: 'com1', level: 3, amountCents: 1 }));
+      await assertFails(setDoc(doc(db(uid), 'membershipRail', `checkout__cs_x`), { kind: 'checkout', uid, communityId: 'com1', level: 3, amountCents: 1 }));
+      await assertFails(deleteDoc(doc(db(uid), 'membershipRail', `customer__${BOB}`)));
+    }
+  });
+});

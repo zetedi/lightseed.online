@@ -1,9 +1,9 @@
 import { isLid } from './dataAuthority';
-import type { IndependentCharter } from './charter';
+import { isCharterMoney, type IndependentCharter } from './charter';
 
 export type IndependentCharterIssue =
   | 'shape' | 'version' | 'identity' | 'domain' | 'backend' | 'faces'
-  | 'face_hosts' | 'keeper' | 'mail' | 'push' | 'theme' | 'repo';
+  | 'face_hosts' | 'keeper' | 'mail' | 'push' | 'theme' | 'repo' | 'money';
 
 const record = (v: unknown): v is Record<string, unknown> =>
   v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -23,9 +23,11 @@ const hosts = (v: unknown): v is string[] => Array.isArray(v) && v.every(host) &
 // than accidentally copying passwords or legacy Firebase settings into an artifact.
 // Structural validity does not prove DNS ownership, service availability or deployment.
 export function independentCharterProblem(value: unknown): IndependentCharterIssue | null {
+  // `money` (the receiver of this node's payments, ring 2026-12-13) is the one key a charter may leave out.
   if (!exact(value, ['version', 'nodeLid', 'name', 'shortName', 'tagline', 'description', 'domain', 'aliases',
-    'repo', 'keeper', 'mail', 'push', 'theme', 'backend', 'faces'])) return 'shape';
+    'repo', 'keeper', 'mail', 'push', 'theme', 'backend', 'faces', ...(record(value) && Object.hasOwn(value, 'money') ? ['money'] : [])])) return 'shape';
   const c = value;
+  if (Object.hasOwn(c, 'money') && !isCharterMoney(c.money)) return 'money';
   if (c.version !== 2) return 'version';
   if (!isLid(c.nodeLid) || ![c.name, c.shortName, c.tagline, c.description].every(text)) return 'identity';
   if (!host(c.domain) || !hosts(c.aliases) || c.aliases.includes(c.domain)) return 'domain';

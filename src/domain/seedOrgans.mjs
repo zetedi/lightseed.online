@@ -30,6 +30,18 @@ export function seedGroundCommand(value) {
   for (const key of ['visionId', 'treeId']) if (!identifier(value[key]) || value[key].includes('/') || value[key].includes('__')) return null;
   return { action: value.action, visionId: value.visionId, treeId: value.treeId };
 }
+// /v1/membership/command (2026-12-13) — THE PAID MEMBERSHIP: take a level (the rail's payment page),
+// manage (the rail's own page), refresh (ask the rail again on the way back), and the two readings —
+// one's own standing, a kept community's standings and ledger. The community's id, and at the taking
+// the level: who the hand is, what the level costs and whether the law allows it are the node's to read.
+export function seedPaidCommand(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) || !['start', 'manage', 'refresh', 'mine', 'of_community'].includes(value.action)) return null;
+  const starting = value.action === 'start';
+  if (Object.keys(value).some(k => !(starting ? ['action', 'communityId', 'level'] : ['action', 'communityId']).includes(k))) return null;
+  if (!identifier(value.communityId, 128) || value.communityId.includes('/') || value.communityId.includes('__')) return null;
+  if (starting && !Number.isInteger(value.level)) return null; // WHICH level is the law's to refuse by name
+  return { action: value.action, communityId: value.communityId, ...(starting ? { level: value.level } : {}) };
+}
 // /v1/dissolution/command (2026-12-11) — A TREE DISSOLVES: a keeper opens (where and why), another
 // keeper consents, a keeper of the receiving tree accepts, any keeper of either withdraws, a keeper
 // seals after the window; and `delete`, for a tree that was only an act. The tree's id, and at the

@@ -20,6 +20,9 @@ export const DOMAIN_KEYS = [
   // eventStay — a bed asked with a gathering's signup (ring 2026-12-13)
   'event_stay_outside', 'event_stay_undated',
   'event_signup_toast', 'event_signup_bed_toast', 'event_signup_bed_failed', 'stay_requested_toast', 'err_participation', 'err_stay_request',
+  // domain/paidMembership (ring 2026-12-13): the refusals of the paid levels, and what a level offers by default.
+  'paid_membership_rail', 'paid_membership_off', 'paid_membership_door', 'paid_membership_level', 'paid_membership_standing', 'paid_membership_pending', 'paid_membership_none', 'paid_membership_leaving',
+  'paid_offer_guard', 'paid_offer_resources', 'paid_offer_all_of_1', 'paid_offer_gift_night', 'paid_offer_all_of_2', 'paid_offer_tree', 'paid_offer_founder',
   // gift — the suspended gift's refusals
   'gift_nothing', 'gift_whole_units', 'gift_needs_both', 'gift_own_offering',
   'gift_resting', 'gift_hold_less',
@@ -30,7 +33,7 @@ export const DOMAIN_KEYS = [
   'offering_code_link', 'offering_to_being', 'offering_from_tree',
   // charter — what a node is (ring 2026-09-06)
   'charter_version', 'charter_node_lid', 'charter_name', 'charter_domain', 'charter_faces',
-  'charter_face', 'charter_project', 'charter_keeper', 'charter_push_key', 'charter_auth_host',
+  'charter_face', 'charter_project', 'charter_keeper', 'charter_push_key', 'charter_auth_host', 'charter_money',
   // appearance — landing sections composed in the database (domain/appearance)
   'appearance_unknown_kind', 'appearance_bad_props',
   // lightHouse — the kinds a Light House may be consecrated as (domain/lightHouse)

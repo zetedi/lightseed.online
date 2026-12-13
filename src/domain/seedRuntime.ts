@@ -143,6 +143,14 @@ GRANT EXECUTE ON FUNCTION seed.ground_context(text,text), seed.apply_ground_ask(
 GRANT EXECUTE ON FUNCTION seed.dissolution_context(text,text), seed.apply_dissolution_open(text,text,jsonb,text), seed.apply_dissolution_consent(text,bigint),
   seed.apply_dissolution_accept(text,bigint), seed.apply_dissolution_withdraw(text), seed.apply_dissolution_seal(text,jsonb,jsonb,bigint,bigint,text),
   seed.tree_delete_context(text), seed.apply_tree_delete(text) TO ${role};
+-- THE PAID MEMBERSHIP (ring 2026-12-13, migration 083): the node's own hand on the law's notes (the API's membership
+-- service alone calls these, for the being its law names), and a being's three readings, each answering seed.uid().
+GRANT EXECUTE ON FUNCTION seed.paid_facts(text,text), seed.paid_standing(text,boolean), seed.paid_standing_write(jsonb),
+  seed.paid_note_checkout(text,text,text,integer,integer,bigint), seed.paid_mapping(text), seed.paid_bind(text,text,text,text,integer,integer),
+  seed.paid_close_page(text,text,text), seed.paid_open_pages_of(text),
+  seed.paid_payment_save(jsonb), seed.paid_payment_mark(text,jsonb), seed.paid_portal_config(), seed.paid_portal_config_save(text),
+  seed.paid_subscriptions_of(text), seed.paid_forget(text),
+  seed.paid_mine(text), seed.paid_of_community(text), seed.paid_departure(text,text) TO ${role};
 -- THE BINDING CEREMONY (ring 2026-11-03): the reviewed bindings become durable rows when the API boots.
 GRANT EXECUTE ON FUNCTION seed.bind_explicit(text,jsonb) TO ${role};
 COMMIT;

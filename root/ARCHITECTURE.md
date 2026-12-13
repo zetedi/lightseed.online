@@ -842,6 +842,15 @@ proof, while the person doc names only the current epoch and active/frozen state
 `offeringAppreciationLight` (suggested after-gift, never admission) and, server-written, the light
 SUSPENDED at it (`offeringSuspendedLight`); a purchase decision names its `spend` at birth (frozen).
 `gifts` / `spends`: the ledgers of light that MOVED (ring 2026-09-30) — server-only, like `rays`.
+`memberships` / `membershipPayments` / `membershipRail`: THE PAID MEMBERSHIP (ring 2026-12-13,
+`domain/paidMembership`) — all three server-written only. `memberships/{communityId__uid}` is a
+standing (level, status, the year's end, whether it renews); `membershipPayments/{invoiceId}` one
+record per paid invoice, kept with its community. A standing is read by its member, the
+community's keepers and staff; a payment by the community's keepers and staff. `membershipRail/{…}` holds the payment rail's own ids (whose page, whose
+subscription, the rail's customer for a being) and is read by no client. `config/membership` is
+the node's plan (world-readable, staff-written). None of the four crosses to another node
+(`domain/bundle`: excluded) — they rest on this node's payment account. Money here is euros on
+the rail; it is not light, and no light record refers to it.
 `links`: the LIN: `from__rel__to`; rels: guardian, keeper, steward, observer,
 member, joined, participant, join_request, **rooted** (Light House→tree),
 **shelters** (Light House→community), **invited_by** (newcomer→community; append-only
@@ -1135,6 +1144,66 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   gathering does not withdraw the stay; an unanswered request reads free; the host does not
   choose among the beds and is not told of the asks; no soft hold is placed from the modal;
   the document doors hold the switch's key, not its value.
+- **A membership is paid on its own rail** (ring 2026-12-13): a being a community has admitted
+  may take one of three yearly levels, paid through the payment rail (Stripe) of the legal body
+  the node's charter names (`node.json` `money.receiver`; `domain/charter` `isCharterMoney`).
+  The payment kindles no light and gates nothing: no function reads a level. THE LAW is
+  `domain/paidMembership` (`tests/paidMembership.test.ts`), compiled into both soils and lent
+  two hands by each: the rail's client (`RailClient`, which the official SDK satisfies) and a
+  store over the soil (`RailStore`). The plan: `config/membership` (the node's, staff-written)
+  and the community's own `membership` field (its keepers' alone: the staff hand that edits a
+  community does not reach it, on either soil), read only through `paidPlanOf` —
+  on where both are on, each amount and list the community's where sound, the node's otherwise.
+  TAKING A LEVEL (`startPaidMembership`): the refusals in one order (`paidStartRefusal`: rail,
+  off, level, door, standing), then a subscription page at the plan's amount
+  (`paidCheckoutParams`: one product per community and level, a yearly inline price, nothing
+  about the being), returning only to a door of the node or a proved door of the community
+  (`paidReturnOrigin`). Before a page opens the earlier page of the same standing is asked of
+  the rail: open is closed, paid is settled, paid-but-unconfirmed refuses
+  (`paid_membership_pending`); the page stays noted until what it paid for is settled
+  (`closePage`). A standing over in the node's record is asked of the rail as well: resumed
+  there it stands, held open there (unpaid, paused) it is ended before another page opens.
+  WHAT STANDS is never the browser's return: the rail's signed
+  event names ids only (`railStepOf`, the thirteen `RAIL_EVENTS`), the node asks the rail again
+  and settles (`takeRailEvent`, `syncPaidSubscription`, `paidSettle`: an older reading is
+  dropped, another subscription never replaces a standing, one who never stood gets no ended
+  record, a subscription the rail no longer knows reads as over); the member's return asks the
+  same way (`refreshPaidMembership`), so a late or unwired event still leaves them what they
+  paid for. THE WAY BACK is one word on the address (`paidReturnOf`: paid, left, back from the
+  managing page), carried across by the shell's door when it tidies `/b/<lid>`
+  (`paidReturnQuery`, `hooks/useDoorArrivals.ts`); it proves nothing and only makes the shell
+  ask. The shell asks once more per visit when a standing's year has run out unheard
+  (`paidYearRanOut`). `invoice.upcoming` ends the renewal where the membership is no longer offered or the
+  being no longer admitted. A refund, dispute or early warning marks the payment's record, the
+  refunded amount read from the rail's own charge. LEAVING THE NODE ends at the rail first
+  (`endPaidMembershipsOf`): every bound subscription, and what hangs on a page still noted as
+  open (closed if open, its subscription ended if paid and unheard); refused by name where it
+  cannot be done (`paid_membership_leaving`).
+  THE HANDS — origin: `functions/src/paidMembership.ts` (callables `startPaidMembership`,
+  `managePaidMembership`, `refreshPaidMembership`; the HTTP function `stripeWebhook`, which
+  proves the signature over the raw body before reading a byte; secrets `STRIPE_SECRET_KEY`,
+  `STRIPE_WEBHOOK_SECRET`, where anything that is not a key leaves the rail not ready) over
+  `functions/src/paidRailStore.ts`; in `functions/src/accounts.ts` both deletion hands end at
+  the rail after their own refusals, before the farewell and before anything is removed. Node: migration 083, `POST /v1/membership/command`
+  (`start`, `manage`, `refresh`, `mine`, `of_community`) and `POST /v1/stripe/webhook`
+  (`seed/api/paidMembership.mjs` over `seed/api/db/paidMembership.mjs`; `SEED_STRIPE_KEY`,
+  `SEED_STRIPE_WEBHOOK_SECRET`); the account command passes through the organ's `leaving`,
+  which asks `seed.paid_departure` first. THE SHELL: `@backend/paidMembership` (both soils, one
+  shape, `services/backendParity`), `hooks/usePaidMembership.ts`, and the faces
+  `community/CommunityPaidMembership.tsx` (the members' room of a community: the level cards,
+  the standing, the way back from the page, the trees offered to guard, the keepers' form and
+  list), `community/PaidPlanForm.tsx`, `profile/NodePaidPlan.tsx` (staff). A level card
+  carries an amount and no word of light; the card of the trees speaks of light and carries no
+  amount; who receives the money is said to everyone who sees a price. WHO READS: a standing —
+  the member, the community's keepers, staff; a payment — the community's keepers and staff;
+  the rail's ids — no client. PROVEN by the law's tests, `tests/rules/firestore.rules-test.ts`,
+  `tests/seed/paid-membership.postgres-test.ts` and `tests/living/paid-membership.living-test.ts`
+  (the real callables, webhook and rules under the emulators), the last two with the official
+  SDK pointed at a stand-in rail on the machine (`tests/railStandIn.ts`). NOT YET: a walk
+  against the real rail; a walk of the shell from the rail's page to the thanks; the shares of
+  the money; the gift night; the planting; any ending of a standing at the moment a being
+  leaves a community (the renewal is what is stopped); a sweep for endings never heard; a
+  change of level in one act; tax; mail or push about a standing.
 - **An event held for an offering is a link** (ring 2026-12-08, the link): `held_for`, from =
   the event, to = the offering (`domain/offeringEvent` `HELD_FOR`, `mayRecordHeldFor`). It is
   minted WITH the event's birth and in the same atomic write, by the hand that authors both, and

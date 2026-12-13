@@ -13,6 +13,8 @@ import { createFace } from './face.mjs';
 import { CLOCK_DEFAULT_TIME_ZONE, isTimeZone } from '../generated/chain.mjs';
 import { join } from 'node:path';
 import nodemailer from 'nodemailer';
+import { createPaidOrgan, railOf } from './paidMembership.mjs';
+import { isRailKey, isRailHookSecret, paidReceiverOf, charterHosts } from '../generated/chain.mjs';
 import webpush from 'web-push';
 
 const required = ['PGHOST', 'PGDATABASE', 'PGUSER', 'PGPASSWORD'];
@@ -125,7 +127,26 @@ if (nodeDomain) {
     hosts: [...faceDoors, ...(mail?.ownDomains ?? [])], nodeDomain, nodeName: mail?.name ?? nodeDomain });
   if (!process.env.SEED_SHELL_DIR) console.warn('No SEED_SHELL_DIR: the being card answers shell_unavailable and the edge serves the plain shell instead.');
 } else console.warn('No SEED_NODE_ORIGIN: the face is not grown; /b/, /face/, /sitemap.xml and /faceEvents refuse by name (face_unavailable).');
-const server = createApi(database, authenticate, { nodeDomain, media, faceDoors, mail, ai, face });
+// THE PAID MEMBERSHIP (ring 2026-12-13): always grown — the readings answer on every node. The rail joins when the
+// installation holds a key of the payment account its charter names as receiver (SEED_STRIPE_KEY, a RESTRICTED key, and
+// SEED_STRIPE_WEBHOOK_SECRET, both in runtime.env) and knows its own origin to return a being to. Without them every
+// hand that would reach the rail refuses by name (paid_membership_rail). Anything that is not a key is not used as one.
+let paid;
+{
+  let charter = null;
+  try { charter = charterSource === null ? null : JSON.parse(charterSource); } catch { charter = null; }
+  const key = process.env.SEED_STRIPE_KEY ?? '';
+  if (key && !isRailKey(key)) console.warn('SEED_STRIPE_KEY is not a key of the payment rail: the paid membership refuses by name (paid_membership_rail).');
+  const hookSecret = process.env.SEED_STRIPE_WEBHOOK_SECRET ?? '';
+  if (isRailKey(key) && !isRailHookSecret(hookSecret)) console.warn('No SEED_STRIPE_WEBHOOK_SECRET: the rail\'s own word is refused; a standing is settled only when its member comes back.');
+  const origin = nodeDomain ? process.env.SEED_NODE_ORIGIN : null; // proven an https origin with nothing after it (seedNodeDomain)
+  let hosts = [...faceDoors, ...(origin ? [nodeDomain, new URL(origin).hostname.toLowerCase()] : [])];
+  try { if (charter) hosts = [...new Set([...hosts, ...charterHosts(charter)])]; } catch { /* a charter this law cannot read names no hosts */ }
+  paid = createPaidOrgan({ withSession: database.withSession, stripe: railOf(key), hookSecret: isRailHookSecret(hookSecret) ? hookSecret : null,
+    receiver: paidReceiverOf(charter), hosts, origin, log: line => console.log(line) });
+  if (!paid.ready) console.warn('The paid membership has no rail on this node (SEED_STRIPE_KEY, SEED_NODE_ORIGIN): taking a level refuses by name (paid_membership_rail).');
+}
+const server = createApi(database, authenticate, { nodeDomain, media, faceDoors, mail, ai, face, paid });
 courier?.start(Number(process.env.SEED_COURIER_INTERVAL_MS) || 15000);
 clock.start(Number(process.env.SEED_CLOCK_INTERVAL_MS) || 60000);
 server.on('error', async () => {

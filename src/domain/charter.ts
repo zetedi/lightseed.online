@@ -47,7 +47,18 @@ export interface CharterIdentity {
   mail: { from: string };
   push: { subject: string; publicKey: string };
   theme: { color: string; background: string };
+  // THE MONEY'S RECEIVER (ring 2026-12-13): the legal body that holds this node's payment
+  // account and receives what its paid memberships bring (domain/paidMembership paidReceiverOf).
+  // Optional: a node that names none takes no payment. The account's keys are installation
+  // secrets and never stand here.
+  money?: { receiver: string };
 }
+
+// A receiver's name as a charter may carry it: one line, not empty, no control character.
+export const isReceiverName = (v: unknown): v is string =>
+  typeof v === 'string' && !!v.trim() && v.length <= 120 && !/[\u0000-\u001f\u007f]/.test(v);
+export const isCharterMoney = (v: unknown): v is { receiver: string } =>
+  v !== null && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length === 1 && isReceiverName((v as { receiver?: unknown }).receiver);
 
 // Version 1 remains the existing Firebase deployment contract.
 export interface Charter extends CharterIdentity {
@@ -101,6 +112,7 @@ export const charterProblem = (c: Charter): DomainKey | null => {
   if (!fb.web?.apiKey?.trim() || !fb.web?.appId?.trim() || !isDomainName(fb.web?.authDomain)) return 'charter_project';
   if (!c.keeper?.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.keeper.email)) return 'charter_keeper';
   if (!c.push || !c.push.subject?.trim() || (c.push.publicKey && !VAPID_RE.test(c.push.publicKey))) return 'charter_push_key';
+  if (c.money !== undefined && !isCharterMoney(c.money)) return 'charter_money';
   if (c.authHosts !== undefined) {
     const hosts = new Set(charterHosts(c));
     if (!Array.isArray(c.authHosts) || !c.authHosts.every((h) => isDomainName(h) && hosts.has(h.toLowerCase()))) return 'charter_auth_host';

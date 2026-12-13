@@ -16,6 +16,9 @@
   "mail": {
     "from": "The Living Web - Lightseed <admin@lightseed.online>"
   },
+  "money": {
+    "receiver": "Aristoware Ltd."
+  },
   "push": {
     "subject": "mailto:zetedi@gmail.com",
     "publicKey": "BHHrMXnTTVSfakF1_z8O4ghj6l8wChMQlYnSiihaVG77KbXZbeJeuU_JygukoRtv2nTKcoBw3_QdhFpznS7JvDU"

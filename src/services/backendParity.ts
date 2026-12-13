@@ -38,6 +38,7 @@ same<typeof import('./firebase/beings')>({} as typeof import('./independent/bein
 same<typeof import('./firebase/subgraph')>({} as typeof import('./independent/subgraph'));
 same<typeof import('./firebase/light')>({} as typeof import('./independent/light'));
 same<typeof import('./firebase/staffHands')>({} as typeof import('./independent/staffHands'));
+same<typeof import('./firebase/paidMembership')>({} as typeof import('./independent/paidMembership'));
 same<typeof import('./firebase/intelligence')>({} as typeof import('./independent/intelligence'));
 same<typeof import('./firebase/keys')>({} as typeof import('./independent/keys'));
 same<typeof import('./firebase/push')>({} as typeof import('./independent/push'));

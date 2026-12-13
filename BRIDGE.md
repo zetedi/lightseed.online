@@ -263,6 +263,39 @@ What a being LOOKS like: `src/components/sections/BeingProfile.tsx` + `src/compo
   (LOW): the `holds` subcollection reveals *who* is choosing to any signed-in reader for a bounded
   window — a CF `heldCount` is the clean future fix (2026-07-17 ring).
 
+## The paid membership (money on its own rail)
+
+- **What it is:** a being a community has admitted may take one of three yearly levels, paid
+  through Stripe to the legal body the charter names (`node.json` `money.receiver`). It kindles
+  no light and gates nothing; it offers the community's trees to guard. Ring: *"A membership
+  is paid on its own rail"* (2026-12-13). Step two (shares, gift night, planting) is not built.
+- **Pure logic:** `src/domain/paidMembership.ts` — the plan (`nodePaidPlanOf`, `paidPlanOf`,
+  `paidPlanDraft`), who may take a level (`paidStartRefusal`), the rail's shapes read narrowly
+  (`railStepOf`, `paidStateOf`, `paidPaymentOf`), settling (`paidSettle`), the return door
+  (`paidReturnOrigin`) and the word of the way back (`paidReturnOf`, `paidReturnQuery`,
+  `paidYearRanOut`), and the flows lent a rail and a store (`startPaidMembership`,
+  `managePaidMembership`, `refreshPaidMembership`, `takeRailEvent`, `endPaidMembershipsOf`);
+  `treesOfferedToGuard`. Tested in `tests/paidMembership.test.ts`.
+- **Origin hands:** `functions/src/paidMembership.ts` (three callables + `stripeWebhook`),
+  `functions/src/paidRailStore.ts` (Firestore: `memberships`, `membershipPayments`,
+  `membershipRail`, `config/membership`), `functions/src/accounts.ts` (the ending before a
+  departure). Secrets: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`.
+- **Node hands:** `seed/schema/083_paid_membership.sql`, `seed/api/paidMembership.mjs`,
+  `seed/api/db/paidMembership.mjs`; doors `POST /v1/membership/command`,
+  `POST /v1/stripe/webhook`; `SEED_STRIPE_KEY`, `SEED_STRIPE_WEBHOOK_SECRET`.
+- **Law:** `firestore.rules` — the three collections `allow write: if false`; a standing read
+  by its member, the community's keepers and staff; a payment by the keepers and staff; the
+  rail's ids by no client; a community's `membership` field written by its keepers alone.
+- **Shell:** `@backend/paidMembership` (`src/services/firebase/paidMembership.ts`,
+  `src/services/independent/paidMembership.ts`), `src/hooks/usePaidMembership.ts`;
+  `src/hooks/useDoorArrivals.ts` carries the way-back word across the `/b/<lid>` door.
+- **UI:** `src/components/community/CommunityPaidMembership.tsx` (the members' room of a
+  community), `community/PaidPlanForm.tsx`, `src/components/profile/NodePaidPlan.tsx` (staff,
+  in the admin profile).
+- **Proofs:** `tests/rules/firestore.rules-test.ts`, `tests/seed/paid-membership.postgres-test.ts`,
+  `tests/living/paid-membership.living-test.ts`, all against `tests/railStandIn.ts` — a stand-in
+  rail on the machine. The real rail has not been walked.
+
 ## The gate (run before every commit)
 
 ```

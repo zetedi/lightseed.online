@@ -1869,6 +1869,117 @@ needs nothing new for it: the events come through the pulses page the tab alread
 nights through the document door's `lifetree_occupancy` (world-readable, dates alone — the
 `stays_occupancy` trigger's mirror of accepted stays). One read per listed bed.
 
+### The paid membership (migration 083)
+
+A being a community has admitted may take one of three yearly levels, paid through the payment
+rail (Stripe) of the legal body this node's charter names (ring 2026-12-13). The law is
+`src/domain/paidMembership.ts`, the same source the origin's functions compile; the origin's
+hands are `functions/src/paidMembership.ts` over `functions/src/paidRailStore.ts`, its fences
+`firestore.rules` (`memberships`, `membershipPayments`, `membershipRail`, `config/membership`).
+The payment kindles no light and gates nothing on this node.
+
+Configuration (optional; without it the node runs as before and refuses by name):
+
+```bash
+# the charter (seed/charter/node.json): who receives. Left out, the node takes no payment.
+"money": { "receiver": "Your legal body" }
+# seed/runtime.env — beside the database credentials
+SEED_STRIPE_KEY=rk_live_…               # a RESTRICTED key of that body's account
+SEED_STRIPE_WEBHOOK_SECRET=whsec_…      # the signing secret of the endpoint below
+```
+
+At the rail, the account's holder adds an endpoint for `https://<your node>/v1/stripe/webhook`
+with the thirteen events of `RAIL_EVENTS` (`src/domain/paidMembership.ts`), created at the
+interface version the client pins (`2026-11-18.endive`: an older endpoint sends the renewal's
+announcement in another shape, and it is then not read), and keeps the rail's "upcoming
+renewal events" on: that event is what ends a renewal no longer offered. The
+key is read when the API starts. A value that is not a key of the rail is not used as one
+(`isRailKey`), and the API says so at start. The node also needs `SEED_NODE_ORIGIN`: with no
+door of its own it has nowhere to return a being to, and opens no payment page.
+
+Two doors:
+
+- `POST /v1/membership/command` (signed in), handled by `seed/api/paidMembership.mjs` over
+  `seed/api/db/paidMembership.mjs`. `{action, communityId}` and, for `start`, `level`; any
+  other key answers 400 `invalid_command` — no amount is ever the asker's.
+  - `start` answers `{url}`, the rail's payment page, or refuses with the origin's keys:
+    `paid_membership_rail` (409: no key, no origin, or no receiver), `paid_membership_off`
+    (409: the node or the community has not switched it on), `paid_membership_level` (400),
+    `paid_membership_door` (403: not admitted), `paid_membership_standing` (409),
+    `paid_membership_pending` (409: an earlier payment is not yet confirmed at the rail).
+    A page opened earlier for the same standing is asked of the rail first (open: closed;
+    paid: settled; paid and unconfirmed: refused), and stays noted until what it paid for is
+    settled. A standing over in the node's record is asked of the rail too: resumed there it
+    stands; held open there it is ended before another page opens.
+  - `manage` answers `{url}`, the rail's own page for the standing's customer, or
+    `paid_membership_none` (404). The page returns to the community's door with
+    `?membership=back`.
+  - `refresh` answers `{said}`: the node asks the rail about the page it opened and the
+    standing it holds, and settles what it finds. This is how a member who comes back is
+    settled where the rail's event is late or the endpoint is not wired. The shell asks it on
+    the way back (`?membership=paid` or `back`) and once per visit when a standing's year has
+    run out with no word heard.
+  - `mine` answers `{membership}` (one's own standing in that community, or null).
+  - `of_community` answers `{memberships, payments}` to the community's keepers (anchor or
+    keeper link) and staff; anyone else 403.
+- `POST /v1/stripe/webhook` (no bearer; POST alone). The raw body is held to the rail's
+  signature before a byte of it is read: 400 when it does not prove, 503 while the node holds
+  no key or no signing secret, 200 `{received:true}` once taken. Only ids are read from the
+  event; the node asks the rail again for the subscription or invoice it names. A failure
+  answers 5xx so the rail tells it again.
+
+The plan is ordinary documents: `config/membership` (read by all, written by staff —
+`seed.rule_config`, mended by this migration) and the community's own `membership` field
+(written by its keepers ALONE through the document door: not a member, not a steward, and
+not the staff hand that edits a community — `seed.rule_communities`, mended by this migration
+too). The API reads both
+through the law (`paidPlanOf`): on only where both are on, the community's amount and list
+where sound, the node's otherwise.
+
+How the soil holds it. Three tables — `seed.paid_memberships` (the standing; the id IS the
+community and the being), `seed.paid_payments` (one row per paid invoice), `seed.paid_rail`
+(the rail's ids) — with row security on and every right revoked: no request reaches a row
+except through the definer functions of the migration. Fourteen are the node's own hand,
+called by the membership service alone for the being its law names (`seed.paid_facts`,
+`paid_note_checkout`, `paid_mapping`, `paid_bind`, `paid_close_page`, `paid_open_pages_of`,
+`paid_standing`, `paid_standing_write`,
+`paid_payment_save`, `paid_payment_mark`, `paid_portal_config`, `paid_portal_config_save`,
+`paid_subscriptions_of`, `paid_forget`); three answer the session's own being and refuse
+anyone else (`seed.paid_mine`, `seed.paid_of_community`, `seed.paid_departure`). A settling is
+one transaction under an advisory lock on the standing: read, the law's judgement
+(`paidSettle`), write. The rail is always reached OUTSIDE a transaction.
+
+Leaving. `POST /v1/account/command` now passes through the membership service first:
+`seed.paid_departure` speaks the deletion's own refusals (who may delete whom, the heir), then
+every subscription the node bound for the being is ended at the rail — and what hangs on a
+page still noted as open: an open page is closed, a page paid and not yet heard has its
+subscription ended — then the deletion runs. A rail that cannot be reached stops the
+departure; a node with no key refuses (`paid_membership_leaving`, 409) only when there is
+something to end. The payments stay as the ledger, with no being named on them. The rail's
+own customer for the being stays at the rail.
+
+Not done, and stated. Nothing here has met the real rail: the suite speaks to a stand-in on
+the machine (`tests/railStandIn.ts`) through the official SDK. No share of a payment is
+computed or paid. Nothing ends a standing when a being leaves a community or the keepers
+switch the membership off — the next renewal is ended when the rail announces it, and only if
+the rail announces it. No sweep looks for an ending the node never heard: a standing is asked
+about when its member opens the community's page after the year ran out. A second
+subscription for one standing (`foreign` in the log) is left for a human. A key of another
+account, or of the rail's other mode, breaks nothing (what the rail does not know reads as
+over, or is made again), but empty the three tables before a live key replaces a sandbox one.
+The three tables do not travel in an export (`src/domain/bundle.ts`
+TRAVEL_PLAN: excluded) and a backup that holds them holds the rail's ids: keep it as you keep
+the key. A changed key or secret needs a restart.
+
+The migration rewrites `seed.rule_config` and `seed.rule_communities` from the catalog with
+exact replacements and stops if a replaced line is not there exactly once. Proven in
+`tests/seed/paid-membership.postgres-test.ts` (who sets the plan, and that a steward and staff
+do not set a community's; a level taken at the plan's amount with nothing about the being
+sent; the signature; a page this node never opened; the return without an event; no one sent
+to pay twice; renewal, its ending, refund and dispute marks; departure, also of one who paid
+and was never heard, and of one who left a page open; a node with no rail; a charter with no
+receiver; the tables' own fences) and by the law's `tests/paidMembership.test.ts`.
+
 ### A bed with the signup (migration 082)
 
 A gathering may offer beds with its signup (ring 2026-12-13; the law is `domain/eventStay`).

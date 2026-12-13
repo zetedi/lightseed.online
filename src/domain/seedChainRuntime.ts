@@ -51,7 +51,7 @@ export {systemMailOf,systemLetterOf,reachRecipientsOf,reachThrottleIdOf,reachMay
   newsletterFooterOf,unsubscribeUrlOf,newsletterHeadersOf,mailSettlementOf,outboxIsStale,MAIL_DAILY_LIMIT,MAIL_MAX_ATTEMPTS} from './mailLetter';
 export {audienceOf,newsletterSendRefusal,normalizePlaceDomain} from './newsletter';
 export {notificationOf} from './push';
-export {mailFromOf,charterOwnDomains,charterOrigin} from './charter';
+export {mailFromOf,charterOwnDomains,charterOrigin,charterHosts} from './charter';
 // THE AI ORGAN (ring 2026-11-03): the gate, the counters, the transcript shapes and the refusals, so the
 // organ (seed/api/ai.mjs) and its rails speak the one law the browser and tests hold.
 export {AI_RAIL_PROVIDERS,AI_DEFAULT_MODEL,AI_MAX_TOKENS,AI_RATE_LIMIT_RETRIES,AI_KIND_COUNTER,AI_KIND_LIMIT,aiRetryDelayMs,openingOnUser,nodeAiRefusal,aiKindOf,jsonSystemOf,
@@ -78,3 +78,6 @@ export {dissolvedAtMsOf,chainHeightOf,chainIsOpen,readDissolvingIntent,dissolvin
   dissolveWithdrawRefusal,dissolveSealRefusal,dissolveReadyAtMs,dissolveLastBlockOf,dissolveCarryingBlockOf,dissolveProse,treeDeleteRefusal} from './dissolution';
 // THE OLD TIE BECOMES A GROUND (step 4): the plan both soils read (scripts/plan-vision-grounds.mjs, the node's repair audit).
 export {planGroundMigration,groundMigrationActs,migratedGroundFields,planFieldRetirement} from './groundMigration';
+// THE PAID MEMBERSHIP (ring 2026-12-13): the law the origin's functions compile, asked here by seed/api/paidMembership.mjs.
+export {startPaidMembership,managePaidMembership,refreshPaidMembership,takeRailEvent,endPaidMembershipsOf,isRailKey,isRailHookSecret,paidReceiverOf,
+  paidPlanOf,nodePaidPlanOf,paidMembershipId,RAIL_EVENTS} from './paidMembership';

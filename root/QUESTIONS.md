@@ -345,6 +345,46 @@ Across databases it is not, and the ring refused to pretend.
   tree. Is silence right for an ending, or does it deserve a letter?
 - Does a dissolved tree still hold a place in its anchor's count of trees?
 
+## The paid membership (2026-12-13)
+
+- Does a payment ever bring light? Zoltán leaned toward it ("the 756 light covers a night's
+  stay"), chose against it for now (light through the guarding the membership offers), and said
+  "Still not sure." The root says kindling is the only origin of light. If a level should carry
+  a gift of glow, who gives it, from what light already kindled, and how is it kept from
+  reading as a price?
+- Who is paid? One account receives everything in step one, and the community's part is paid
+  out by hand. Is the split the care economy's 15/3/3, another, or each community's own? When
+  is a share a transfer the code makes, and when a line in a ledger a human settles?
+- A list promises; who keeps the promise? Level two's gift night and level three's tree are
+  words until step two. Until then, is the default list honest enough, or should a level say
+  only what the code already does?
+- A founder is named where? A public list of those at level three waits for a word: the level
+  is private today.
+- When a being leaves a community, the paid year stands and the renewal is stopped. Should the
+  year end with the leaving, and is anything paid back?
+- A member moves to another node. The standing stays behind with the account it rests on.
+  Should the far node honour a year paid here?
+- Tax. Nothing is calculated; the account holder answers for it. Is that enough once a second
+  country's members pay?
+- The rail's own announcement of a renewal carries the ending of a membership no longer
+  offered. Should the node also end it at once when the keepers switch it off?
+- A being leaves the node. Their subscriptions end, the node forgets the rail's ids, and the
+  rail keeps its own customer: the name, the mail address and the card as the being gave them
+  there. Should the node ask the rail to delete that customer too, and what must the account
+  holder keep by law?
+- A community is deleted while beings hold levels in it. They have no page here from which to
+  reach the rail's, and only the renewal's announcement ends what they pay. Should a community
+  with standing levels be undeletable, or should its deletion end them?
+- An ending the node never hears (the rail gave up telling, the endpoint was down) is found
+  only when the member next opens the community's page. Is a sweep owed, and on whose clock?
+- Two subscriptions for one standing: the second is named in the operator's log and left.
+  Should the node end and refund it by itself, or is a refund always a human's act?
+- "A yearly membership supports this community", says the card; the whole payment goes to the
+  node's receiver and the community's part is paid by hand. The receiver is named under every
+  price. Is the first sentence still honest before step two shows the shares?
+- The trees a level offers are trees the open guardian door offers anyone. Is the offer a
+  benefit, or an invitation said at a good moment?
+
 ## For whoever comes next
 
 Add yours. Date them. Answering is optional; asking honestly is not.

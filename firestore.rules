@@ -623,11 +623,16 @@ service cloud.firestore {
     // config/dataAuthority is also world-readable: the backend publicly names the portable LID
     // of the node that governs it. It is SERVER-WRITABLE ONLY; no client, including staff, may
     // crown a community by rewriting the custody declaration.
+    // config/membership (ring 2026-12-13, domain/paidMembership): the node's plan for the paid
+    // membership — whether it is offered at all, the three amounts, the three lists. World-readable
+    // like the limits (a visitor reads what a level asks before signing in), staff-written. Its
+    // SHAPE is the law's to judge (nodePaidPlanOf falls to the birth values on anything unsound),
+    // and no amount here is ever charged without the server reading it through that law.
     match /config/{configId} {
-      allow read: if configId in ['superadmin', 'limits', 'dataAuthority'] || isStaff();
-      // limits: staff. staffHands (the switches of the staff hands, domain/staffHands): the
-      // SUPERADMIN alone — a hand's switch must not be a hand staff can flip for themselves.
-      allow write: if (configId == 'limits' && isStaff()) || (configId == 'staffHands' && isSuperAdmin());
+      allow read: if configId in ['superadmin', 'limits', 'dataAuthority', 'membership'] || isStaff();
+      // limits, membership: staff. staffHands (the switches of the staff hands, domain/staffHands):
+      // the SUPERADMIN alone — a hand's switch must not be a hand staff can flip for themselves.
+      allow write: if (configId in ['limits', 'membership'] && isStaff()) || (configId == 'staffHands' && isSuperAdmin());
     }
 
     // THE LID INDEX — beings/{lid} -> { kind, collection, docId }: a true name written down
@@ -1620,6 +1625,31 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // THE PAID MEMBERSHIP (ring 2026-12-13; domain/paidMembership, functions/paidMembership). All
+    // three SERVER-WRITTEN only: a standing is what the rail itself said when the node asked it,
+    // never a client's word and never the browser's return from the payment page.
+    //   memberships/{communityId__uid} — the standing and its level. Read by the member, by the
+    //     community's keepers (anchor or keeper link: the money's stewards, not the door's), by staff.
+    //     `get` resolves authority BY PATH, so a being with no standing reads "nothing" rather than
+    //     a refusal; `list` holds a query to the member's own or to one kept community.
+    //   membershipPayments/{invoiceId} — one record per paid invoice: the community's ledger, read
+    //     by its keepers and by staff. (The member reads their own invoices on the rail's own page.)
+    //   membershipRail/{…} — the rail's own ids (customer, subscription, payment page). No client.
+    match /memberships/{membershipId} {
+      allow get: if isSignedIn() && (
+        membershipId.split('__')[1] == request.auth.uid || keepsCommunity(membershipId.split('__')[0]) || isStaff());
+      allow list: if isSignedIn() && (
+        resource.data.uid == request.auth.uid || keepsCommunity(resource.data.communityId) || isStaff());
+      allow write: if false;
+    }
+    match /membershipPayments/{invoiceId} {
+      allow read: if isSignedIn() && (keepsCommunity(resource.data.communityId) || isStaff());
+      allow write: if false;
+    }
+    match /membershipRail/{noteId} {
+      allow read, write: if false;
+    }
+
     match /alignments/{id} {
       allow read: if true;
       // THE BIRTH IS SIGNED: an alignment is proposed in the proposer's own name.
@@ -1710,6 +1740,12 @@ service cloud.firestore {
         (
           (resource.data.anchorUid == request.auth.uid || hasKeeperLink(communityId) || staffHand('community_edit'))
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['lid', 'loveCount', 'anchorUid', 'bornOn', 'domainVerification', 'formedAt', 'formedBy', 'keeperUids', 'newsletterLastSentAt', 'newsletterLastSubject', 'newsletterLastSent', 'domainAliases'])
+          // THE PAID PLAN (`membership`, ring 2026-12-13) is its keepers' ALONE: the staff hand that
+          // edits a community does not reach it. The node's keeper switches paid membership on for
+          // the node (config/membership); whether THIS community offers it, and at what amounts, is
+          // said by those who keep it. Opt-in twice, and the second word is never staff's.
+          && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['membership'])
+            || resource.data.anchorUid == request.auth.uid || hasKeeperLink(communityId))
         )
         // LOVE: exactly one own-slot transition and exactly +/- one, atomically proved.
         || validLoveCountChange('communities', communityId)

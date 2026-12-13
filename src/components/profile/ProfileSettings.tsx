@@ -9,6 +9,8 @@ import { SectionTitle } from '../ui/SectionTitle';
 import { Modal } from '../ui/Modal';
 import { SigningKeyModal } from '../modals/SigningKeyModal';
 import { speak } from '../../utils/translations';
+import { charter } from '../../config/charter';
+import { paidReceiverOf } from '../../domain/paidMembership';
 import { useSession } from '../../contexts/SessionContext';
 import { pushState, enablePush, disablePush, type PushState } from '@backend/push';
 
@@ -169,7 +171,8 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
         window.location.reload();
         return;
       }
-      notify(e.message, 'error');
+      // A refusal may be a key the node speaks by name (a paid membership that could not be ended at the rail).
+      notify(speak(e.message || 'err_generic'), 'error');
       setIsDeleting(false);
       setShowDeleteConfirm(false);
     }
@@ -268,6 +271,8 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
           <div className="space-y-6">
             <div className="bg-red-50 border border-red-100 p-4 rounded-xl text-red-800 text-sm dark:bg-red-950/40 dark:border-red-900 dark:text-red-200">
               <p className="font-bold mb-1">{t('delete_confirm_desc')}</p>
+              {/* Said wherever this node takes payments: leaving ends what is paid for, at once. */}
+              {paidReceiverOf(charter) && <p dir="auto" className="mt-1 text-xs">{t('paid_leaving_note')}</p>}
             </div>
 
             {/* The last spend — shown only when there is light to pass on. */}

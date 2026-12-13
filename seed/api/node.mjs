@@ -15,6 +15,7 @@ import {prepareOfferingBirth,prepareOfferingAcceptance} from './offerings.mjs';
 import {prepareAlignmentAcceptance} from './alignments.mjs';
 import {prepareBlock} from './blocks.mjs';
 import * as organs from './organs.mjs';
+import {createPaidOrgan} from './paidMembership.mjs';
 import * as pictures from './pictures.mjs';
 import * as grounding from './grounding.mjs';
 import * as dissolution from './dissolution.mjs';
@@ -62,6 +63,7 @@ export function createNode(config) {
     alignments:alignmentsRepository(withSession),signing:signingRepository(withSession),mail:mailRepository(withSession),
     pictures:picturesRepository(withSession),repairs:repairsRepository(withSession),grounding:groundingRepository(withSession),dissolution:dissolutionRepository(withSession),
   };
+  const barePaid=createPaidOrgan({withSession});
   return {
     withSession,
     /** @param {{lid:string}} request @param {string|null} [uid] */
@@ -359,7 +361,14 @@ export function createNode(config) {
     // THE GROUND (ring 2026-11-17): the origin's askGround / acceptGround / releaseGround, and the knock let go.
     groundCommand:(uid,command,nodeDomain)=>grounding.groundCommand({repository:db.grounding,uid,command,nodeDomain}),
     dissolutionCommand:(uid,command,nodeDomain)=>dissolution.dissolutionCommand({repository:db.dissolution,uid,command,nodeDomain}),
-    accountCommand:(uid,command)=>organs.accountCommand(withSession,uid,command),
+    // THE ACCOUNT'S DEPARTURE passes through the paid membership first (ring 2026-12-13): what the being pays for is ended
+    // at the rail before anything of theirs is removed. A node that grew no rail still asks (and refuses by name when there is something to end).
+    accountCommand:(uid,command,organ)=>(organ??barePaid).leaving(uid,command.action==='delete_mine'?uid:command.uid,command.action==='delete_mine'?(command.heirUid??null):null,
+      ()=>organs.accountCommand(withSession,uid,command)),
+    // THE PAID MEMBERSHIP (ring 2026-12-13): the organ is the installation's (seed/api/paidMembership.mjs, configured in main); without one the
+    // readings still answer and every hand that would reach the rail refuses by name (paid_membership_rail).
+    paidCommand:(uid,command,organ,asked)=>(organ??barePaid).command(uid,command,asked),
+    paidWebhook:(organ,rawBody,signature)=>(organ??barePaid).webhook(rawBody,signature),
     domainCommand:(uid,command,context)=>organs.domainCommand(withSession,uid,command,context),
     close,
   };

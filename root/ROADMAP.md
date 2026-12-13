@@ -362,6 +362,14 @@ canopy, in this order, no new canopy until the first two stand:
   the council's analysis of the money story precedes the build: money is the
   world-facing PARALLEL of the light economy, not the economy itself (see the
   ring "The ray: light is the economy").
+  FIRST RAIL ALIVE (ring 2026-12-13, "A membership is paid on its own rail"): a
+  yearly paid membership in three levels, per community with the node's default,
+  on both soils (`domain/paidMembership`). It buys no access and no light: no
+  function asks for a level, and the payment kindles nothing. It does not yet
+  write `supports`, settle stays, pay a carer or show a flow. STILL OWED before
+  it is used: a walk against a sandbox of the real account (so far both soils are
+  proven against a stand-in rail on the machine). STEP TWO, not built: the
+  money's shares made visible, level two's gift night, level three's planting.
 
 ## Later (seasons away)
 
@@ -418,6 +426,11 @@ canopy, in this order, no new canopy until the first two stand:
   promises or payment balances until the care economy's rail ships whole.
   Holder-private light and suggested appreciation are not money and are never
   displayed beside currency. (Members before launch keep today's functions free.)
+  ONE EXCEPTION since the ring of 2026-12-13: the paid membership shows its yearly
+  amounts in euros — on the level cards of a community that offers it, in its
+  keepers' settings and sum of payments, and in the node keeper's plan — and
+  nowhere else. No light is named on a card that carries an amount. The rest of
+  this entry stands.
 - **Growth mechanics.** No feeds optimised for attention, no counters that
   gamify. The cap is a feature (one personal tree per UN country, 132 guarded);
   division is the growth.

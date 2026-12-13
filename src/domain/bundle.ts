@@ -69,6 +69,7 @@ export const TRAVEL_PLAN: readonly TravelRule[] = [
   { path: 'config', mode: 'verbatim', localUidFields: ['uid'] }, // limits, superadmin (uid is LOCAL), newsletter
   { path: 'config/dataAuthority', mode: 'excluded', reason: 'custody is re-SWORN through the create-once ceremony, never copied — the head carries the nodeLid claim' },
   { path: 'config/emulatorSeed', mode: 'excluded', reason: 'dev-only seed marker' },
+  { path: 'config/membership', mode: 'excluded', reason: "the paid membership is offered by THIS node's keeper through THIS node's payment account; a far node's keeper switches it on for their own, at their own amounts" },
   { path: 'beings', mode: 'witness', reason: 'the lid index is rebuilt from the six kind collections on the far side and compared against this witness — the map is never imported as the territory' },
   { path: 'initiates', mode: 'witness', reason: 'git (initiations/) is the source of truth; the mirror is re-synced, and this witness only proves the two agreed at export' },
 
@@ -109,6 +110,11 @@ export const TRAVEL_PLAN: readonly TravelRule[] = [
   { path: 'spends', mode: 'verbatim', localUidFields: ['spentBy'], deterministicIds: 'decisionId — one spend per decision lives in the id' },
   { path: 'stays', mode: 'verbatim', localUidFields: ['uid', 'hostUid'] },
   { path: 'supports', mode: 'verbatim' }, // rules-declared, no shipped writer — no field names to claim yet
+  // THE PAID MEMBERSHIP (ring 2026-12-13): all three stay. A standing is the word of the payment
+  // account this node's charter names; a far node holds another account, or none.
+  { path: 'memberships', mode: 'excluded', reason: "a standing rests on a subscription at this node's payment account, which the far node cannot read or end; members take a level again there, and what they pay here is ended here" },
+  { path: 'membershipPayments', mode: 'excluded', reason: "this node's ledger of what its payment account received — the account holder's books, not a being's identity" },
+  { path: 'membershipRail', mode: 'excluded', reason: "the payment rail's own ids (customer, subscription, payment page) under this node's account; meaningless and unusable anywhere else" },
 
   // Doors & invitations (auto-ids that ARE unguessable keys — preserved verbatim)
   { path: 'networkInvites', mode: 'verbatim', localUidFields: ['invitedByUserId', 'acceptedByUserId'], deterministicIds: 'auto-id used as the invitation token' },

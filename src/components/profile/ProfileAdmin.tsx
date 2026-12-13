@@ -10,6 +10,7 @@ import { DEFAULT_NODE_LIMITS } from '../../domain/limits';
 import { STAFF_HANDS, staffHandOn, type StaffHandSwitches } from '../../domain/staffHands';
 import { listenStaffHands, setStaffHand } from '@backend/staffHands';
 import { SectionTitle } from '../ui/SectionTitle';
+import { NodePaidPlan } from './NodePaidPlan';
 import { speak, spokenLine, say } from '../../utils/translations';
 import { SettingRow } from '../ui/SettingRow';
 import { Switch } from '../ui/Switch';
@@ -295,6 +296,8 @@ export const ProfileAdmin: React.FC<ProfileAdminProps> = ({
           />
         </div>
       )}
+      {/* The node's plan for the paid membership (config/membership): the switch, the amounts and lists communities fall back to. */}
+      {(isAdmin || isSuperAdmin) && <div className="mb-4"><NodePaidPlan /></div>}
       {!superAdminExists && (
         <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-5 flex items-center justify-between gap-4 dark:border-amber-900 dark:bg-amber-950/40">
           <div>

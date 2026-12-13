@@ -10,6 +10,7 @@ import { roleLabelKey } from '../domain/treeCircle';
 import type { TreeKeepingInvite } from '../domain/treeCircle';
 import { findBeingByLid } from '@backend/beings';
 import { lidFromPath, beingPath } from '../domain/beingLink';
+import { paidReturnQuery } from '../domain/paidMembership';
 import { inviteIdFromPath } from '../domain/communityDoor';
 import { asksSignIn, withoutSignInAsk } from '../domain/ssoDoor';
 import { notify } from '../services/toastBus';
@@ -117,7 +118,9 @@ export function useDoorArrivals(params: {
     doorResolvedRef.current = true;
     // The address is KEPT (only normalized) — /b/<lid> is a real, refreshable door now:
     // the hosting rewrite serves the shell for it, and this effect re-opens the being.
-    window.history.replaceState(window.history.state, '', beingPath(lid));
+    // One word of the query is carried across: the way back from the payment rail's page
+    // (domain/paidMembership), which the community's page reads once it is drawn.
+    window.history.replaceState(window.history.state, '', beingPath(lid) + paidReturnQuery(window.location.search));
     findBeingByLid(lid, !!lightseed, { uid: lightseed?.uid, isStaff }).then(found => {
       // Nothing the reader may see. Signed out, the honest word is "not public — sign in, it may
       // open for you"; signed in, the being is kept by a circle the reader is not in. (The toast
