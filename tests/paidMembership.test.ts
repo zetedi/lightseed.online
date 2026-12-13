@@ -116,11 +116,11 @@ const standing = (over: Partial<PaidMembership> = {}, subscriptionId = 'sub_1', 
 });
 
 describe('the plan: the node sets it, a community may write its own', () => {
-  it('is born at one, two and three euros, with nothing switched on', () => {
+  it('is born at one, three and seven euros, with nothing switched on', () => {
     const plan = nodePaidPlanOf(undefined);
     expect(plan.enabled).toBe(false);
-    expect(PAID_LEVELS.map(l => plan.levels[l].amountCents)).toEqual([100, 200, 300]);
-    expect(PAID_DEFAULT_CENTS).toEqual({ 1: 100, 2: 200, 3: 300 });
+    expect(PAID_LEVELS.map(l => plan.levels[l].amountCents)).toEqual([100, 300, 700]);
+    expect(PAID_DEFAULT_CENTS).toEqual({ 1: 100, 2: 300, 3: 700 });
   });
 
   it('stands only where the node AND the community said so', () => {
@@ -138,7 +138,7 @@ describe('the plan: the node sets it, a community may write its own', () => {
     const plan = paidPlanOf(node, own);
     expect(plan.levels[1]).toEqual({ amountCents: 700, offers: 'a seat\na song' });
     expect(plan.levels[2]).toEqual({ amountCents: 900, offers: 'own list' }); // 20 cents is under the rail's floor: the node's stands
-    expect(plan.levels[3]).toEqual({ amountCents: 300, offers: '' });           // a string is not an amount
+    expect(plan.levels[3]).toEqual({ amountCents: 700, offers: '' });           // a string is not an amount
   });
 
   it('holds an amount between the floor and the ceiling, whole cents only', () => {
@@ -534,7 +534,7 @@ describe('what the rail tells this node', () => {
   it('a completed checkout this node opened becomes a standing, and its first invoice a payment', async () => {
     const { rail, store, state } = await opened();
     expect(await takeRailEvent(rail, store, completed, clock())).toBe('checkout_written');
-    expect(state.standings.get('c1__u1')).toMatchObject({ subscriptionId: 'sub_1', membership: { level: 2, status: 'active', amountCents: 200, renews: true, periodEndMs: YEAR_END * 1000, uid: 'u1', communityId: 'c1' } });
+    expect(state.standings.get('c1__u1')).toMatchObject({ subscriptionId: 'sub_1', membership: { level: 2, status: 'active', amountCents: PAID_DEFAULT_CENTS[2], renews: true, periodEndMs: YEAR_END * 1000, uid: 'u1', communityId: 'c1' } }); // the amount its page asked
     expect(state.payments.get('in_1')).toMatchObject({ membershipId: 'c1__u1', amountCents: 200, level: 2 });
     expect(state.customers).toEqual(['cus_1']);
   });

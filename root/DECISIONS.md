@@ -7979,7 +7979,8 @@ One law, `domain/paidMembership`, compiled into both soils:
   switch, three amounts, three lists; a community's keepers set the community's own
   `membership` field, the same shape. A level is offered only where BOTH switches are on; each
   amount and each list is the community's where it wrote a sound one, the node's otherwise;
-  the birth values are 1, 2 and 3 euros. An amount is whole cents between €0.50 and €10,000;
+  the birth values are 1, 3 and 7 euros (first 1, 2 and 3; the same evening Zoltán: "Set the
+  default membership fee to 1, 3 and 7 pls."). An amount is whole cents between €0.50 and €10,000;
 - who may take a level (`paidStartRefusal`): one the community admitted (the member link, a
   keeper link, the anchor), one of the three levels, no standing already held;
 - the payment page (`startPaidMembership`, `paidCheckoutParams`): a yearly subscription at the

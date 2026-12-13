@@ -197,13 +197,13 @@ describe('the paid membership on the origin: the real hands, the stand-in rail',
     expect(standIn.sessions.get(left)!.status).toBe('expired');
     const sessionId = sessionIdOf(url);
     const page = standIn.sessions.get(sessionId)!;
-    expect(page.params.line_items[0].price_data.unit_amount).toBe('300');                       // the node's default for level 3
+    expect(page.params.line_items[0].price_data.unit_amount).toBe('700');                       // the node's default for level 3
     expect(page.success_url).toBe(`http://localhost:5173/b/${HOUSE_LID}?membership=paid`);      // the emulator's own door, admitted under the emulator alone
     const paid = standIn.pay(sessionId);
     expect(await ask(chen, 'refreshPaidMembership', { communityId: HOUSE })).toEqual({ said: 'nothing_open' }); // another being's return settles nothing of hers
     expect(await standingOf(ana, ana.uid)).toBeNull();
     expect(await ask(ana, 'refreshPaidMembership', { communityId: HOUSE })).toEqual({ said: 'checkout_written' });
-    expect(await standingOf(ana, ana.uid)).toMatchObject({ level: 3, status: 'active', amountCents: 300, renews: true });
+    expect(await standingOf(ana, ana.uid)).toMatchObject({ level: 3, status: 'active', amountCents: 700, renews: true });
     expect((await ledger()).map(p => p.id)).toContain(paid.invoiceId);
     expect((await railNotes()).find(n => n.id === `standing__${HOUSE}__${ana.uid}`)).toMatchObject({ subscriptionId: paid.subscriptionId, openSessionId: null });
   });
