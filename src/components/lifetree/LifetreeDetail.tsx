@@ -38,6 +38,11 @@ import { TREE_NAME_MAX, normalizeTreeName, treeNameProblem } from '../../domain/
 import { OfferingsTo } from '../offerings/OfferingsTo';
 import { TreeVisions } from './TreeVisions';
 import { DETAIL_PAGE } from '../ui/DetailPage';
+import { HolonMark } from '../ui/Holon';
+import { TreeDissolution, DissolveDialog, DissolveMineDialog, useTreesToDissolveInto } from './TreeDissolution';
+import { useTreeDissolution, freshDissolutionPatch } from '../../hooks/useDissolution';
+import { dissolvedAtMsOf, readDissolvingIntent } from '../../domain/dissolution';
+import { treeEndingsOf, treeBareFactsOf, dissolveFactsOf } from '../../domain/views/dissolution';
 interface LifetreeDetailProps {
     tree: Lifetree;
     onClose: () => void;
@@ -51,6 +56,8 @@ interface LifetreeDetailProps {
     // The ground (ring 2026-11-17): grow a vision from this tree, and open one that stands here.
     onGrowVision?: () => void;
     onViewVision?: (vision: Vision) => void;
+    // Open another tree from this one's page (the tree it dissolves into, the trees it carries).
+    onViewTree?: (tree: Lifetree) => void;
     onReachTree?: (tree: Lifetree) => void;
     onViewPulse: (pulse: Pulse) => void;
     onAlertGuardians?: () => void;
@@ -75,7 +82,7 @@ const ActionBtn = ({ onClick, disabled, title, color, icon, label }: { onClick?:
     </button>
 );
 
-export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpdate, onDelete, onCreatePulse, onGrowVision, onViewVision, onReachTree, onViewPulse, onAlertGuardians, isDefaultTree, onSetDefault, targetUserProfile, initialSection, carrying, onCarry, host }: LifetreeDetailProps) => {
+export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpdate, onDelete, onCreatePulse, onGrowVision, onViewVision, onViewTree, onReachTree, onViewPulse, onAlertGuardians, isDefaultTree, onSetDefault, targetUserProfile, initialSection, carrying, onCarry, host }: LifetreeDetailProps) => {
    const { t } = useLanguage();
    // Session-derived values from context (were prop-drilled from App).
    const { lightseed, activeTree, isAdmin, isSuperAdmin, isInitiate, nameAs } = useSession();
@@ -91,15 +98,29 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
    // LightHouses rooted IN this tree (lightHouse __rooted__ tree): holding even one makes
    // this a MOTHER TREE. Read-only here — rooting is done from the lightHouse's page.
    const [holdingLightHouses, setHoldingLightHouses] = useState<LightHouse[]>([]);
+   // How many Light Houses are rooted here, by the links alone — null until read. (A house this
+   // reader may not see still counts: a tree that holds one is not bare, domain/dissolution.)
+   const [rootedCount, setRootedCount] = useState<{ treeId: string; n: number } | null>(null);
    useEffect(() => {
        let alive = true;
        graphStore.linksTo(tree.id, 'rooted')
-           .then(links => Promise.all(links.map(l => getLightHouseById(l.from).catch(() => null))))
+           .then(links => {
+               if (alive) setRootedCount({ treeId: tree.id, n: links.length });
+               return Promise.all(links.map(l => getLightHouseById(l.from).catch(() => null)));
+           })
            .then(list => { if (alive) setHoldingLightHouses((list || []).filter(Boolean) as LightHouse[]); })
            .catch(() => {});
        return () => { alive = false; };
    }, [tree.id]);
    const isMotherTree = holdingLightHouses.length > 0;
+   // THE DISSOLUTION (domain/dissolution, 2026-12-13): what the tree's record and the LIN say of
+   // it now. The page's own copy of the tree may be older than the tree (opened from a list read
+   // before a keeper sealed it), so the end is asked of the fresh reading as soon as it lands.
+   const { reading: dissolution, reload: reloadDissolution } = useTreeDissolution(tree);
+   const treeNow = dissolution?.tree ?? tree;
+   // THE END: a dissolved tree keeps its face and its story; every hand that would write on it
+   // or on its chain is closed (the server refuses each; the face does not offer them).
+   const lives = dissolvedAtMsOf(treeNow.dissolvedAt) === null;
    const isNature = tree.isNature;
    // Guardianship is a lightweight public follow with no powers — caring vests in the invited
    // roles (keeper/steward), tracked as `isCarer` (see the circle effect below). The guardian
@@ -107,22 +128,22 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
    const [guardianNonce, setGuardianNonce] = useState(0);
    const [isCarer, setIsCarer] = useState(false);
    const [isGuardian, setIsGuardian] = useState(false);
-   const canDelete = isKeeper || isAdmin || isSuperAdmin;
-   // The amber dot: this viewer may delete ONLY through staff privilege, not ownership.
-   const deleteIsStaffOnly = !isAnchor && (isAdmin || isSuperAdmin);
    // Caring powers vest in the keepers, invited stewards, or staff — not lightweight
-   // guardians (mirrors isTreeCarer in firestore.rules).
-   const canEdit = isAnchor || isCarer || isAdmin || isSuperAdmin;
+   // guardians (mirrors isTreeCarer in firestore.rules). A dissolved tree's face is changed by
+   // staff's lent hand alone.
+   const canEdit = lives ? (isAnchor || isCarer || isAdmin || isSuperAdmin) : (isAdmin || isSuperAdmin);
    const hasValidationBadge = isExplicitlyValidatedTree(tree);
-   const showValidateAction = canToggleValidation({ tree, myActiveTree, isAdmin, isSuperAdmin, isInitiate });
+   const showValidateAction = lives && canToggleValidation({ tree, myActiveTree, isAdmin, isSuperAdmin, isInitiate });
    // Owner privacy flag is mirrored onto the (world-readable) tree, so we read it here.
    const targetProfile = targetUserProfile ?? { onlyValidatedCanReach: tree.onlyValidatedCanReach };
    const canReach = canReachTree({ targetTree: tree, targetUserProfile: targetProfile, myActiveTree, currentUserId, isAdmin, isSuperAdmin });
    const [isEditing, setIsEditing] = useState(false);
+   const [dissolveOpen, setDissolveOpen] = useState(false);
+   const [dissolveMineOpen, setDissolveMineOpen] = useState(false);
    // Deleting asks through the one Dialog (the same confirm every destructive act uses).
    const handleRequestDelete = async () => {
        if (!(await showConfirm('tree_delete_confirm', { title: 'delete_lifetree_title', confirmText: 'delete', danger: true }))) return;
-       onDelete?.();
+       onDelete?.();   // the page closes only once the server has said yes (app/BeingDetail)
    };
    // The NAME is edited in place, the same way a person's is (ui/EditableName wearing
    // domain/treeName; ring 2026-09-13) — saved on its own, no edit mode needed. The hero still
@@ -171,13 +192,13 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
    }, [tree.id, tree.latestHash, tree.blockHeight]);
    useEffect(() => {
        // eslint-disable-next-line react-hooks/set-state-in-effect -- clears the door for a non-owner before the async head fetch below
-       if (!isAnchor || !currentUserId || !liveHead.latestHash) { setHeadBlock(null); return; }
+       if (!isAnchor || !lives || !currentUserId || !liveHead.latestHash) { setHeadBlock(null); return; }
        let alive = true;
        getMyHeadBlock(tree.id, liveHead.latestHash, currentUserId)
            .then(p => { if (alive) setHeadBlock(p); })
            .catch(() => { if (alive) setHeadBlock(null); });
        return () => { alive = false; };
-   }, [tree.id, liveHead.latestHash, isAnchor, currentUserId]);
+   }, [tree.id, liveHead.latestHash, isAnchor, lives, currentUserId]);
    // The staff hand may pass the social guards (co-held, not-author) — worn with the amber
    // dot, never silently — while the structural guards (below-head, witnessed) bind everyone.
    const headRefusal0 = headBlock ? unmintRefusal(
@@ -259,11 +280,13 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
 
    // Tree Circle — shared care of this Lifetree. When someone accepts an invite a
    // community circle forms around the tree (see acceptTreeInvite Cloud Function).
-   const canInviteToCircle = isKeeper || isSuperAdmin;
+   const canInviteToCircle = lives && (isKeeper || isSuperAdmin);
    // The Tree Circle is now a prism over the LIN: fetch the tree's incoming links through the
    // Store port: the circle is a prism over this tree's incoming links. Re-reads when a
    // guardian joins/leaves (guardianNonce) so the circle stays in step with the toggle.
    const [circle, setCircle] = useState<ReturnType<typeof treeCircle>>({ groups: [], size: 0 });
+   // Which tree the circle above was read for — until it is this one, the circle is not yet known.
+   const [circleOf, setCircleOf] = useState<string | null>(null);
    useEffect(() => {
        let alive = true;
        // (linksToTree: a secret tree's keeper seats are read from the secret circle's own ledger.)
@@ -271,6 +294,7 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
            .then(links => {
                if (!alive) return;
                setCircle(treeCircle(tree.anchorUid, links));
+               setCircleOf(tree.id);
                // A carer holds an invited keeper/steward role link (guardian/observer don't care).
                setIsCarer(!!currentUserId && links.some(l => l.from === currentUserId && (l.rel === 'keeper' || l.rel === 'steward')));
                setIsKeeperLink(!!currentUserId && links.some(l => l.from === currentUserId && l.rel === 'keeper'));
@@ -305,11 +329,35 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
 
    // Watering powers vest in the circle (owner / keeper / steward / staff — rules allow
    // the same set); the schedule editor is gated exactly like editing.
-   const canWater = !!currentUserId && (isCarer || isAnchor || isAdmin || isSuperAdmin);
+   const canWater = lives && !!currentUserId && (isCarer || isAnchor || isAdmin || isSuperAdmin);
    const canManageSchedule = canEdit;
+   // The export only reads: a dissolved tree's circle may still carry its story out.
+   const canExport = !!currentUserId && (isCarer || isAnchor || isAdmin || isSuperAdmin);
    // Witnessing is the circle's act — keeper, keeper, steward or guardian (never one's own
    // care; the server judges standing + tenure). Staff privilege alone is not a standing.
-   const canWitness = !!currentUserId && (isAnchor || isCarer || isGuardian);
+   const canWitness = lives && !!currentUserId && (isAnchor || isCarer || isGuardian);
+
+   // Which of the two endings this reader's menu offers. The keepers are the law's — the anchor
+   // and every keeper link — and are unknown (null) until the circle has been read.
+   // The trees this reader keeps that could dissolve into this one (the menu's door; none = no door).
+   const mineToDissolveHere = useTreesToDissolveInto(treeNow);
+   const circleRead = circleOf === tree.id;
+   const allKeeperUids = useMemo(() => (circleRead ? [tree.anchorUid, ...keeperUids].filter(Boolean) : null), [circleRead, tree.anchorUid, keeperUids]);
+   const circleMembers = useMemo(() => (circleRead ? circle.groups.filter(g => g.role !== 'keeper').flatMap(g => g.members) : null), [circleRead, circle]);
+   const holdsLightHouse = rootedCount?.treeId === tree.id ? rootedCount.n > 0 : null;
+   const standingIntent = dissolution ? dissolution.intent : readDissolvingIntent(tree.dissolving);
+   const endingFacts = {
+       uid: currentUserId || null, keeps: isKeeper, tree: dissolveFactsOf(treeNow), standing: standingIntent !== null,
+       bare: treeBareFactsOf({
+           blockHeight: liveHead.blockHeight, keeperUids: allKeeperUids, circleMembers,
+           grounds: dissolution ? dissolution.grounds : null, communityId: tree.communityId, holdsLightHouse,
+       }),
+       known: circleRead && !!dissolution && holdsLightHouse !== null,
+   };
+   const endings = treeEndingsOf({ ...endingFacts, staff: isAdmin || isSuperAdmin });
+   const canDelete = endings.remove;
+   // The amber dot: this viewer may delete ONLY through staff privilege — as a keeper the law would refuse.
+   const deleteIsStaffOnly = endings.remove && !treeEndingsOf({ ...endingFacts, staff: false }).remove;
 
    // The root card of the chain — drawn from the tree itself (normal trees have no genesis
    // pulse), pre-formatted for the entity-generic ChainTree renderer.
@@ -355,11 +403,11 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
        ...(canReach
            ? [{ key: 'reach', label: t('reach'), icon: <Icons.Reach />, onClick: () => onReachTree?.(tree) }]
            : [{ key: 'reach', label: t('reach'), icon: <Icons.Eye />, title: t('only_if_validated'), disabled: true, onClick: () => {} }]),
-       ...(isSuperAdmin && (isAnchor || isCarer) && onCarry && !isEditing
+       ...(lives && isSuperAdmin && (isAnchor || isCarer) && onCarry && !isEditing
            ? [{ key: 'carry', label: carrying ? t('carrying_label') : t('carry_a_pulse'), icon: <Icons.Intelligence />, title: carrying ? t('carry_stop_title') : t('carry_start_title'), active: !!carrying, onClick: () => onCarry(carrying ? null : tree) }]
            : []),
        // Off the main flow: a carer grows a vision from this tree (the form, then one yes).
-       ...((isAnchor || isCarer) && !isEditing && onGrowVision && !isSecretTree(tree) && tree.visibility !== 'private'
+       ...(lives && (isAnchor || isCarer) && !isEditing && onGrowVision && !isSecretTree(tree) && tree.visibility !== 'private'
            ? [{ key: 'grow_vision', label: t('ground_grow_here'), icon: <Icons.Sprout />, onClick: onGrowVision }] : []),
        ...(canEdit ? [{ key: 'edit', label: t('edit'), icon: <Icons.Pencil />, onClick: () => { setIsEditing(true); setSection('details'); } }] : []),
        // THE UNMINT DOOR (domain/unmint, ring 2026-08-15) lives here now (Zoltán, 2026-09-27):
@@ -373,7 +421,13 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
        }] : []),
        // STEP DOWN AS KEEPER (ring 2026-09-29): the server's hand — a link holder leaves, the
        // anchor hands the anchor on; a tree is never keeperless (tree_last_keeper refuses).
-       ...(isKeeper && !isEditing ? [{ key: 'step_down_keeper', label: t('step_down_keeper'), icon: <Icons.Users />, onClick: handleStepDownKeeper }] : []),
+       ...(lives && isKeeper && !isEditing ? [{ key: 'step_down_keeper', label: t('step_down_keeper'), icon: <Icons.Users />, onClick: handleStepDownKeeper }] : []),
+       // THE TWO ENDINGS (domain/dissolution): a tree with a story DISSOLVES — by every keeper's
+       // yes, into a tree or the wind; delete remains for a tree that was only an act (and, for
+       // now, a secret tree), and for staff's mend. The law chooses which is offered.
+       ...(endings.dissolve && !isEditing ? [{ key: 'dissolve', label: t('dissolve_tree'), icon: <Icons.Wind />, title: t('dissolve_tree_title'), onClick: () => setDissolveOpen(true) }] : []),
+       // A keeper of ANOTHER tree asks to dissolve theirs into this one, from this tree's page.
+       ...(mineToDissolveHere.some(m => !m.refusal) && !isEditing ? [{ key: 'dissolve_mine_here', label: t('dissolve_mine_here'), icon: <Icons.Wind />, onClick: () => setDissolveMineOpen(true) }] : []),
        ...(canDelete ? [{ key: 'delete', label: t('delete'), icon: <Icons.Trash />, title: t('delete_tree_title'), danger: true, staffDot: deleteIsStaffOnly, onClick: handleRequestDelete }] : []),
    ];
 
@@ -416,7 +470,7 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
                    // The export ceremony (domain/export): the tree and its chain leave as JSON,
                    // seals verbatim, images included — gathered with this hand's own sight. It
                    // stands inside the card, at the foot of the data it carries out.
-                   footer={canWater ? (
+                   footer={canExport ? (
                        <button onClick={async () => {
                            if (exporting) return;
                            setExporting(true);
@@ -480,7 +534,9 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
            key: 'care', label: t('care'), icon: <Icons.Droplet />, render: () => (
                // Carers care; GUARDIANS see the same card read-only (the schedule, the rhythm,
                // the pending witnesses) with a door to ask for stewardship. Outsiders see neither.
-               (isAnchor || isCarer || isAdmin || isSuperAdmin || isGuardian)
+               !lives
+                   ? <p className="rounded-2xl border border-slate-100 bg-white p-6 text-center text-sm text-slate-400 dark:bg-slate-900 dark:border-slate-800">{t('dissolved_closed_note')}</p>
+                   : (isAnchor || isCarer || isAdmin || isSuperAdmin || isGuardian)
                    ? <>
                    <OfferingsTo kind="tree" id={tree.id} onView={onViewPulse} />
                    <TreeCare
@@ -505,7 +561,7 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
            key: 'circle', label: t('circle'), icon: <Icons.Venn />, render: () => (
                <>
                <TreeCircle
-                   tree={tree}
+                   tree={treeNow}
                    currentUserId={currentUserId}
                    currentUserName={nameAs(tree.name)}
                    circle={circle}
@@ -524,7 +580,7 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
                <TreeGardens tree={tree} canManage={canEdit} host={host} />
                {/* The visions grounded in this tree, and the two ways a vision comes to stand here
                    (domain/grounding): the circle is its people, the gardens its places, these its dreams. */}
-               <TreeVisions tree={tree} currentUserId={currentUserId} caresForTree={isAnchor || isCarer} onViewVision={onViewVision} onGrowVision={onGrowVision} />
+               <TreeVisions tree={treeNow} currentUserId={currentUserId} caresForTree={isAnchor || isCarer} onViewVision={onViewVision} onGrowVision={onGrowVision} />
                {/* The longitudinal walk (ring 2026-08-25) — SUPERADMIN-ONLY for now (it is
                    for later); loads lazily, only when opened. */}
                {isSuperAdmin && <div className="mt-4 mb-6"><TreeConnections tree={tree} /></div>}
@@ -542,6 +598,10 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
             sections={sections}
             activeSection={section}
             onSectionChange={(k) => setSection(k as TreeSection)}
+            // The dissolution's faces stand above every section: an open one, the end, and what
+            // this tree receives or carries (lifetree/TreeDissolution; nothing when none applies).
+            banner={<TreeDissolution tree={tree} reading={dissolution} reload={reloadDissolution} keeperUids={allKeeperUids}
+                onViewTree={onViewTree} onChanged={(patch) => onUpdate?.(patch)} />}
             hero={{
                 // Profile hero — a wide banner of the latest growth image with a circular avatar.
                 imageUrl: heroImg,
@@ -554,7 +614,7 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
                     // to overlap up onto it (layoutProps below).
                     padding: 'pt-6 pb-16 px-4',
                     // Danger Banner — click to message this tree's guardians.
-                    banner: localStatus === 'DANGER' && (
+                    banner: lives && localStatus === 'DANGER' && (
                         <button
                             type="button"
                             onClick={() => onAlertGuardians?.()}
@@ -638,9 +698,11 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
                                         canMint={canEdit}
                                         onMint={(href) => mintBeingQr('lifetrees', tree.id, href)}
                                         className="h-7 w-7 bg-white/15 text-white hover:bg-white/25 dark:bg-slate-900/15" />
+                                    {/* The four drives of this being (domain/holon) — one mark, opened by a touch. */}
+                                    <HolonMark kind="tree" name={tree.name} className="h-7 w-7 bg-white/15 text-white hover:bg-white/25 dark:bg-slate-900/15" />
                                     {/* Favourite — just a star, beside the QR. Press to make this
                                         your default tree; filled once it is. */}
-                                    {isAnchor && onSetDefault && (
+                                    {isAnchor && lives && onSetDefault && (
                                         <button
                                             onClick={() => { if (!isDefaultTree) onSetDefault(); }}
                                             disabled={isDefaultTree}
@@ -651,6 +713,7 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
                                             <Icons.Star filled={isDefaultTree} size={17} />
                                         </button>
                                     )}
+                                    {!lives && <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-black text-slate-800 [&>svg]:h-3 [&>svg]:w-3"><Icons.Wind /> {t('dissolved_chip')}</span>}
                                     {isNature && <span className="inline-flex items-center gap-1 rounded-full border border-white/70 bg-sky-500 px-2 py-0.5 text-[10px] font-bold"><Icons.Shield /> {t('badge_nature')}</span>}
                                     {isMotherTree && <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-amber-950" title={t('holds_names').replace('{names}', holdingLightHouses.map(x => x.name).join(', '))}><Icons.Sun /> {t('badge_mother_tree')}</span>}
                                     {tree.visibility && tree.visibility !== 'public' && <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide dark:bg-slate-900/15">{tree.visibility}</span>}
@@ -682,7 +745,13 @@ export const LifetreeDetail = ({ tree, onClose, onPlayGrowth, onValidate, onUpda
                 mainClassName: 'min-w-0 space-y-6',
             }}
         />
-
+        {dissolveMineOpen && (
+            <DissolveMineDialog into={treeNow} onClose={() => setDissolveMineOpen(false)} onOpened={reloadDissolution} />
+        )}
+        {dissolveOpen && (
+            <DissolveDialog tree={tree} onClose={() => setDissolveOpen(false)}
+                onOpened={async () => { onUpdate?.(await freshDissolutionPatch(tree.id)); reloadDissolution(); }} />
+        )}
         </>
     )
 };

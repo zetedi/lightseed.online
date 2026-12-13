@@ -49,7 +49,8 @@ import { originIdentities } from '../../src/domain/originBundle';
 import { signingPreimage } from '../../src/domain/signing';
 import { linkRouteOf } from '../../src/domain/seedLinkRoute';
 import { step } from './path';
-import { DISSOLVE_WINDOW_MS, DISSOLVED_INTO, DISSOLVE_REQUEST } from '../../src/domain/dissolution';
+import { DISSOLVE_WINDOW_MS, DISSOLVED_INTO, DISSOLVE_REQUEST, readDissolvingIntent, dissolvedAtMsOf } from '../../src/domain/dissolution';
+import { dissolutionFaceOf } from '../../src/domain/views/dissolution';
 
 type Json = Record<string, any>;
 type Answer = { status: number; body: Json };
@@ -621,6 +622,19 @@ describe('the Grove on the independent node — the living path, walked in paral
     expect(yes.readyAtMs).toBe(yes.dissolving.acceptedAtMs + DISSOLVE_WINDOW_MS);
     await refused(act('ana', 'accept', leaf), 409, 'dissolve_already_accepted');
     await refused(act('chen', 'seal', leaf), 409, 'dissolve_window_open');
+    // WHAT A FACE READS OF IT (domain/views/dissolution), signed out, by the routes the shell uses: the
+    // intent on the tree's record and the knock at the receiving tree — and the law's answer over them.
+    const seen = await treeOf(null, leaf);
+    expect(readDissolvingIntent(seen.dissolving)).toEqual(yes.dissolving);
+    const endsAt = async (to: string, rel: string) => ((await done(get(null, `/v1/links?to=${to}&rel=${rel}`))).links as Json[]).map(l => l.from);
+    expect(await endsAt(root, DISSOLVE_REQUEST)).toEqual([leaf]);
+    const faceFor = (uid: string | null) => dissolutionFaceOf({ uid, nowMs: Date.now(), intent: readDissolvingIntent(seen.dissolving)!,
+      tree: { id: leaf, treeType: seen.treeType, visibility: seen.visibility, dissolvedAtMs: dissolvedAtMsOf(seen.dissolvedAt) }, keeperUids: ['chen'],
+      into: { id: root, treeType: 'LIFETREE', visibility: 'public', dissolvedAtMs: null }, intoKeeperUids: ['ana'] });
+    expect(faceFor('chen')).toMatchObject({ heirSaidYes: true, waiting: [], readyAtMs: yes.readyAtMs, mayConsent: false, maySeal: false, sealWaitsFor: 'dissolve_window_open', mayWithdraw: true });
+    expect(faceFor('ana')).toMatchObject({ mayAccept: false, mayWithdraw: true, maySeal: false });
+    expect(faceFor('bakr')).toMatchObject({ mayConsent: false, mayAccept: false, mayWithdraw: false, maySeal: false });
+    expect(faceFor(null)).toMatchObject({ mayConsent: false, mayAccept: false, mayWithdraw: false, maySeal: false });
     // Withdrawn by the receiving tree's keeper, it is gone whole; asked and answered again, it stands again.
     expect(await done(act('ana', 'withdraw', leaf))).toEqual({ withdrawn: true });
     expect((await row('lifetrees', leaf))?.dissolving).toBeUndefined();
@@ -666,6 +680,14 @@ describe('the Grove on the independent node — the living path, walked in paral
       dissolvedPulseIds: { dissolved: last.id, carrier: carrier.id } });
     // The LIN shows the dissolution to the world.
     expect(await linked(leaf, DISSOLVED_INTO, root)).toBe(true);
+    // …and what a face reads of the end, signed out: the tree's own record, the sealed link at the
+    // receiving tree, and no knock left behind.
+    const gone = await treeOf(null, leaf);
+    expect(dissolvedAtMsOf(gone.dissolvedAt)).toBe(Date.parse(ended.dissolvedAt));
+    expect(gone.dissolvedAs).toBe('given');
+    expect(gone.dissolving).toBeUndefined();
+    expect(await endsAt(root, DISSOLVED_INTO)).toEqual([leaf]);
+    expect(await endsAt(root, DISSOLVE_REQUEST)).toEqual([]);
 
     // AFTER THE SEAL: nothing is added, nothing taken back, by the keeper or by staff (Ana).
     for (const hand of ['chen', 'ana'] as const) {

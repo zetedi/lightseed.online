@@ -1969,7 +1969,15 @@ tree circle and no Light House. A knock waiting at it (`ground_request`, `dissol
 does not count, and is removed with the tree; an intent on another tree that named it stays
 there and answers `dissolve_into_gone` until its keeper withdraws it.
 
-Not built: any screen for these acts; a secret tree or a bed dissolving; anything that tidies
+The screens (2026-12-13). The shell's faces are one code for both soils and add nothing to this
+node: no migration, no route. They read a tree through `GET /v1/trees?id=` (the document carries
+`dissolving`, `dissolvedAt` and `dissolvedAs`) and the knock and the sealed link through
+`GET /v1/links?to=…&rel=dissolve_request|dissolved_into` and `?from=…&rel=dissolved_into`, signed
+in or signed out, and they act through `POST /v1/dissolution/command` alone. The living walk
+(`npm run test:living:node`, step `dissolve`) reads exactly these, signed out, while an intent
+stands and after the seal. The only-tree warning is the shell's: this command does not ask for it.
+
+Not built: mail or push telling a keeper that a yes is asked; a secret tree or a bed dissolving; anything that tidies
 what leaned on the dissolved tree (its keeper and guardian links, its grounds, its tree circle
 and its Light House stay as they stood). The account's departure (`delete_mine`, 054) asks none
 of this: it removes the trees the being anchors, dissolved ones included, and every pulse they

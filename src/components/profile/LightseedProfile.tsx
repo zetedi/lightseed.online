@@ -30,6 +30,7 @@ import { ProfileReaches } from './ProfileReaches';
 import { ProfileInvites } from './ProfileInvites';
 import { ProfileSettings } from './ProfileSettings';
 import { ProfileAppearance } from './ProfileAppearance';
+import { HolonMark } from '../ui/Holon';
 import { ProfileAdmin } from './ProfileAdmin';
 
 interface LightseedProfileProps {
@@ -67,7 +68,7 @@ interface LightseedProfileProps {
 export const LightseedProfile = ({ onViewTree, onDeleteTree, defaultTreeId, onSetDefaultTree, onViewVision, onViewPulse, onViewAlignment, onPlant, onCreateVision, onEmitPulse, onClaimSuperAdmin, onGrantAdmin, onRevokeAdmin, onOpenNewsletterAdmin, reachPartner, reachAudience, reachOpenSignal, onConsumeReach, onReachTree, onOpenTreeById, onOpenCareById, nodeTheme, placeDomain, placeName }: LightseedProfileProps) => {
     const { t } = useLanguage();
     // Session state comes from context now (was prop-drilled from App).
-    const { lightseed, myTrees, guardedTrees, tendedTrees, secretTrees, isAdmin, isSuperAdmin, superAdminExists } = useSession();
+    const { lightseed, myTrees, guardedTrees, tendedTrees, secretTrees, dissolvedTrees, isAdmin, isSuperAdmin, superAdminExists } = useSession();
     const [activeTab, setActiveTab] = useState<'trees' | 'light' | 'pulses' | 'events' | 'visions' | 'stays' | 'history' | 'reaches' | 'invites' | 'appearance' | 'intelligence' | 'settings' | 'admin'>('trees');
     // A door elsewhere may ask the profile to open on a tab (hooks/useProfileTab) — taken once.
     const requestedTab = useRequestedProfileTab();
@@ -149,7 +150,8 @@ export const LightseedProfile = ({ onViewTree, onDeleteTree, defaultTreeId, onSe
     // Guarded = every tree in the guarded list that isn't already shown as a personal
     // avatar. Owned NATURE trees belong here (their planter is their first guardian) —
     // filtering by ownership made them vanish from both sections.
-    const myTreeIds = new Set((myTrees as Lifetree[]).map((t: Lifetree) => t.id));
+    // (A dissolved tree this being anchors has its own section: it is not listed again as guarded.)
+    const myTreeIds = new Set([...(myTrees as Lifetree[]), ...(dissolvedTrees as Lifetree[])].map((t: Lifetree) => t.id));
     const guardedOnly = (guardedTrees as Lifetree[]).filter((tree: Lifetree) => !myTreeIds.has(tree.id));
 
     // The join date is the FIRST ROOT, not the login record: the earlier of the account's
@@ -187,6 +189,7 @@ export const LightseedProfile = ({ onViewTree, onDeleteTree, defaultTreeId, onSe
                     myTrees={myTrees}
                     tendedTrees={tendedTrees}
                     secretTrees={secretTrees}
+                    dissolvedTrees={dissolvedTrees}
                     guardedOnly={guardedOnly}
                     originalTree={originalTree}
                     defaultTreeId={defaultTreeId}
@@ -402,6 +405,8 @@ export const LightseedProfile = ({ onViewTree, onDeleteTree, defaultTreeId, onSe
                 chips: (
                     <>
                         <p className="text-slate-400 text-xs font-mono truncate max-w-full">{lightseed.email}</p>
+                        {/* The four drives of this being (domain/holon) — one mark, opened by a touch. */}
+                        <HolonMark kind="person" name={lightseed.displayName || undefined} className="h-7 w-7 border border-white/15 bg-white/10 text-slate-200 hover:bg-white/25 hover:text-white dark:bg-slate-900/10" />
                         {isSuperAdmin && (
                             <span className="bg-amber-400/20 border border-amber-400/50 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">{t('superadmin_chip')}</span>
                         )}

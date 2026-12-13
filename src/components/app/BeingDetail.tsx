@@ -41,7 +41,7 @@ export const BeingDetail: React.FC<{
   carryingTree: Lifetree | null;
   setCarryingTree: (tree: Lifetree | null) => void;
   handleTreeUpdate: (treeId: string, updates: Partial<Lifetree>) => void;
-  handleDeleteTreeConfirmed: (treeId: string) => Promise<void>;
+  handleDeleteTreeConfirmed: (treeId: string) => Promise<boolean>;
   handleDeleteVision: (visionId: string) => Promise<void>;
   openReach: (tree: Lifetree | null, audience?: ReachAudience) => void;
   loadContent: (reset?: boolean) => void;
@@ -68,6 +68,9 @@ export const BeingDetail: React.FC<{
         />
       ) : (
         <LifetreeDetail
+          // One page per tree: opening another tree from this one (the tree it dissolved into,
+          // a tree it carries) starts a fresh page, so no seat read for the first shows on the second.
+          key={selectedTree.id}
           tree={selectedTree}
           host={host}
           onClose={() => { setSelectedTree(null); bumpMapRefresh(); }}
@@ -84,7 +87,10 @@ export const BeingDetail: React.FC<{
             loadContent(true);
           })}
           onUpdate={(updates: Partial<Lifetree>) => handleTreeUpdate(selectedTree.id, updates)}
-          onDelete={() => { handleDeleteTreeConfirmed(selectedTree.id); setSelectedTree(null); }}
+          // The server judges a delete (a tree with a story dissolves instead): the page closes
+          // only on its yes, so a refusal is read on the tree it speaks of.
+          onDelete={async () => { if (await handleDeleteTreeConfirmed(selectedTree.id)) setSelectedTree(null); }}
+          onViewTree={setSelectedTree}
           onCreatePulse={() => doors.openPulseModal(selectedTree)}
           onGrowVision={() => doors.openVisionFromTree(selectedTree)}
           onViewVision={(vision: Vision) => { setSelectedTree(null); setSelectedVision(vision); }}

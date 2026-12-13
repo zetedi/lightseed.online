@@ -358,13 +358,16 @@ const AppContent = () => {
         }
     }
 
-    const handleDeleteTreeConfirmed = async (treeId: string) => {
+    // True when the tree is gone; false when the server refused (the refusal is shown).
+    const handleDeleteTreeConfirmed = async (treeId: string): Promise<boolean> => {
         try {
             await deleteLifetree(treeId);
             await refreshTrees();
             loadContent(true);
+            return true;
         } catch (e: unknown) {
             showAlert(messageOf(e) || 'err_tree_delete');
+            return false;
         }
     }
 

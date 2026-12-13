@@ -1,3 +1,5 @@
+import { dissolvedAtMsOf } from './dissolution';
+
 // THE SECRET TREE (ring 2026-10-02). A tree kind beside the lifetree, the guarded tree and the bed:
 // a being with a chain and a circle but no place in the world's economy. The lifetree is a
 // citizenship — counted against the 193, validated by guardians, kindling light when its care is
@@ -50,17 +52,22 @@ export const rootsABeing = (t: { treeType?: string | null } | null | undefined):
 // on the Light Path; `nature` is what it stands for; `secret` is kept apart, so a secret tree is
 // never the active tree and never stamps its name or id on anything the world reads. (The session
 // split on `isNature` alone before, so a secret tree was worn like a lifetree.)
-export const anchoredTreeLists = <T extends { treeType?: string | null; isNature?: boolean | null }>(
+// `dissolved` (domain/dissolution, 2026-12-13) is what the being anchored and that has ended: a
+// dissolved tree keeps its face and its story, and it is WORN NO MORE — it is never the active
+// tree, since every law that asks for a living tree refuses it. A secret tree does not dissolve,
+// so one that somehow carried the mark stays in `secret`, where nothing reads it.
+export const anchoredTreeLists = <T extends { treeType?: string | null; isNature?: boolean | null; dissolvedAt?: unknown }>(
   owned: readonly T[],
-): { personal: T[]; nature: T[]; secret: T[] } => {
+): { personal: T[]; nature: T[]; secret: T[]; dissolved: T[] } => {
   const open = owned.filter(t => !isSecretTree(t));
+  const living = open.filter(t => dissolvedAtMsOf(t.dissolvedAt) === null);
   return {
-    personal: open.filter(t => !t.isNature),
-    nature: open.filter(t => !!t.isNature),
+    personal: living.filter(t => !t.isNature),
+    nature: living.filter(t => !!t.isNature),
     secret: owned.filter(t => isSecretTree(t)),
+    dissolved: open.filter(t => dissolvedAtMsOf(t.dissolvedAt) !== null),
   };
 };
-
 // THE SECRET CIRCLE (ring 2026-10-02). Every relation is a LIN link, and the `links` ledger is
 // world-readable — so a secret tree's keeper seats, written there, told anyone who asked that the
 // tree exists and who keeps it. A secret tree's seats live instead in `secretLinks`: the same

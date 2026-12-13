@@ -47,6 +47,12 @@ describe('wateringSignOf — the droplet a tree wears in a list', () => {
     expect(wateringSignOf(tree({ mode: 'none', intervalDays: 3, lastWateredAt: now - 30 * DAY }), now)).toBe('none');
     expect(wateringSignOf(tree({ mode: 'scheduled', intervalDays: 0 }), now)).toBe('none');
   });
+  it('a dissolved tree wears none, however long it has gone unwatered', () => {
+    const dry = { watering: { mode: 'scheduled', intervalDays: 3, lastWateredAt: now - 30 * DAY } };
+    expect(wateringSignOf(dry as never, now)).toBe('thirsty');
+    expect(wateringSignOf({ ...dry, dissolvedAt: now - DAY } as never, now)).toBe('none');
+    expect(wateringSignOf({ ...dry, dissolvedAt: null } as never, now)).toBe('thirsty');
+  });
   it('is quiet while the next watering is still ahead', () => {
     expect(wateringSignOf(tree({ mode: 'scheduled', intervalDays: 3, lastWateredAt: now - DAY }), now)).toBe('quiet');
   });

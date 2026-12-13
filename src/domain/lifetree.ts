@@ -19,8 +19,12 @@ export interface Lifetree extends Being {
   plantedLongitude?: number;
   plantedAltitudeM?: number;
   // THE END (domain/dissolution; the server's alone to write). Read it through dissolvedAtMsOf:
-  // the origin stores a stamp, the node an ISO text.
+  // the origin stores a stamp, the node an ISO text. `dissolvedAs` is the keepers' word for why
+  // (a DissolveReason), written with the end. `dissolving` is the intent while it stands — read
+  // it through readDissolvingIntent, never by its fields.
   dissolvedAt?: unknown;
+  dissolvedAs?: string;
+  dissolving?: unknown;
   id: string;
   anchorUid: string; // THE ANCHOR (ring 2026-09-30): the keeper seat that is never empty — load-bearing (rules + queries); a keeper like the others on every face
   name: string;

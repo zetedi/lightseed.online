@@ -6,6 +6,7 @@ import { showAlert, showConfirm } from '../ui/Dialog';
 import { notify } from '../ui/Toast';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { groundRefusal } from '../../domain/grounding';
+import { dissolvedAtMsOf } from '../../domain/dissolution';
 import { useTreeGrounds, groundActs, type GroundOf } from '../../hooks/useGrounds';
 
 // THE TREE'S SIDE OF THE GROUND (domain/grounding, ring 2026-11-17). On a tree's page: the
@@ -33,7 +34,7 @@ export const TreeVisions = ({ tree, currentUserId, caresForTree, onViewVision, o
     // Whether this tree may ground anything at all (its kind, its life, its visibility) — asked
     // of the law with the most modest vision, so only the tree's own reasons answer.
     const treeRefusal = groundRefusal(
-        { treeType: tree.treeType, visibility: tree.visibility, dissolvedAtMs: (tree as { dissolvedAt?: unknown }).dissolvedAt ? 1 : null },
+        { treeType: tree.treeType, visibility: tree.visibility, dissolvedAtMs: dissolvedAtMsOf(tree.dissolvedAt) },
         { visibility: 'node' },
     );
 
@@ -83,7 +84,8 @@ export const TreeVisions = ({ tree, currentUserId, caresForTree, onViewVision, o
             {asks.length > 0 && <p className="pt-2 text-[11px] font-bold uppercase tracking-widest text-slate-400">{t('ground_asks')}</p>}
             {asks.map(g => row(g, (
                 <>
-                    {caresForTree && (
+                    {/* A tree that may ground nothing (dissolved, its kind, its visibility) accepts nothing: the ask can only be declined. */}
+                    {caresForTree && !treeRefusal && (
                         <button type="button" disabled={!!busy} className={solid} onClick={() => act(`a:${g.id}`, () => groundActs.accept(g.id, tree.id), 'ground_done')}>{t('ground_accept')}</button>
                     )}
                     {(caresForTree || (currentUserId && g.being?.authorId === currentUserId)) && (

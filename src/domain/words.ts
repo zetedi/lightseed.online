@@ -89,6 +89,13 @@ export const DOMAIN_KEYS = [
   'dissolve_not_open', 'dissolve_already_consented', 'dissolve_accept_keeper_only', 'dissolve_already_accepted',
   'dissolve_withdraw_not_yours', 'dissolve_waiting_keepers', 'dissolve_waiting_heir', 'dissolve_window_open',
   'tree_delete_not_yours', 'tree_delete_dissolved', 'tree_delete_has_story',
+  // the holon — the four drives of a being, and how each lives in each kind (domain/holon)
+  'holon_agency', 'holon_agency_meaning', 'holon_communion', 'holon_communion_meaning',
+  'holon_transcendence', 'holon_transcendence_meaning', 'holon_dissolution', 'holon_dissolution_meaning',
+  'holon_tree_agency', 'holon_tree_communion', 'holon_tree_transcendence', 'holon_tree_dissolution',
+  'holon_vision_agency', 'holon_vision_communion', 'holon_vision_transcendence',
+  'holon_community_agency', 'holon_community_communion', 'holon_community_transcendence',
+  'holon_person_agency', 'holon_person_communion', 'holon_person_transcendence', 'holon_person_dissolution',
   // doors — a keeper claims a door by proof; a face door is granted (domain/doors)
   'door_not_hostname', 'door_is_node', 'door_is_domain', 'door_already', 'door_taken', 'hand_door_grant',
 ] as const;

@@ -19,6 +19,7 @@ import { roleLabelKey, roleDescKey, type TreeRelationRole, type InvitableRole, t
 import { translations, spokenLine, speak } from '../../utils/translations';
 import { WitnessWaterings } from './WitnessWaterings';
 import type { Lifetree, Pulse } from '../../types';
+import { dissolvedAtMsOf } from '../../domain/dissolution';
 
 import { Picture } from '../ui/Picture';
 import { EmptyState } from '../ui/EmptyState';
@@ -33,7 +34,7 @@ import { Caption } from '../ui/Field';
 type TreeCircleView = ReturnType<typeof treeCircle>;
 
 interface TreeCircleProps {
-    tree: Pick<Lifetree, 'id' | 'name' | 'anchorUid'> & Partial<Pick<Lifetree, 'visibility' | 'treeType'>>;
+    tree: Pick<Lifetree, 'id' | 'name' | 'anchorUid'> & Partial<Pick<Lifetree, 'visibility' | 'treeType' | 'dissolvedAt'>>;
     currentUserId?: string;
     currentUserName?: string | null;
     circle: TreeCircleView;
@@ -483,7 +484,8 @@ export const TreeCircle: React.FC<TreeCircleProps> = ({
                 {/* Guarding is a self-serve door only on a tree the world may see (rules: openToGuarding):
                     a private or secret tree's guardians come through invitations. One already
                     guarding may always lay it down. */}
-                {currentUserId && !isGuardian && (tree.visibility === 'private' || tree.treeType === 'SECRET') ? null : currentUserId ? (
+                {/* A dissolved tree takes no new guardian (domain/dissolution); one already guarding may still lay it down. */}
+                {!isGuardian && (tree.visibility === 'private' || tree.treeType === 'SECRET' || dissolvedAtMsOf(tree.dissolvedAt) !== null) ? null : currentUserId ? (
                     <button
                         onClick={handleToggleGuardian}
                         disabled={isBusy}

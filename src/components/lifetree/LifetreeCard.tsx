@@ -11,6 +11,7 @@ import { isWateringOverdue } from '../../domain/watering';
 import { tabTone } from '../../utils/tabTheme';
 import { ImageCropModal } from '../ui/ImageCropModal';
 
+import { dissolvedAtMsOf } from '../../domain/dissolution';
 import { Picture } from '../ui/Picture';
 interface LifetreeCardProps {
     tree: Lifetree;
@@ -41,7 +42,9 @@ export const LifetreeCard = ({ tree, myActiveTree, isAdmin, isSuperAdmin, isInit
     // Thirsty: any tree on a watering schedule that's past its due-date.
     const needsWater = isWateringOverdue(tree);
     const hasValidationBadge = isExplicitlyValidatedTree(tree);
-    const showValidateAction = canToggleValidation({ tree, myActiveTree, isAdmin, isSuperAdmin, isInitiate });
+    // A dissolved tree takes no hand that writes on it (domain/dissolution): no validation, no snap.
+    const lives = dissolvedAtMsOf(tree.dissolvedAt) === null;
+    const showValidateAction = lives && canToggleValidation({ tree, myActiveTree, isAdmin, isSuperAdmin, isInitiate });
     // The owner's privacy flag is mirrored onto the (world-readable) tree, so we can read it here.
     const targetProfile = targetUserProfile ?? { onlyValidatedCanReach: tree.onlyValidatedCanReach };
     const canReach = canReachTree({ targetTree: tree, targetUserProfile: targetProfile, myActiveTree, currentUserId, isAdmin, isSuperAdmin });
@@ -71,6 +74,13 @@ export const LifetreeCard = ({ tree, myActiveTree, isAdmin, isSuperAdmin, isInit
             className={`bg-white rounded-lg overflow-hidden shadow-sm border border-slate-200 hover:shadow-xl hover:-translate-y-1 active:shadow-xl active:-translate-y-1 transition-all duration-300 group relative cursor-pointer dark:bg-slate-900 dark:border-slate-700 ${tree.isNature ? 'ring-1 ring-sky-100' : (hasValidationBadge ? 'ring-1 ring-emerald-100' : '')}`}
         >
              <div className="absolute top-2 right-2 z-20 flex flex-col items-end gap-1">
+                {/* A dissolved tree stays in the forest with its story, and says that it has ended (domain/dissolution). */}
+                {dissolvedAtMsOf(tree.dissolvedAt) !== null && (
+                    <span className="flex items-center rounded-full bg-slate-800/85 px-2 py-0.5 text-[10px] font-bold text-slate-100 shadow-sm [&>svg]:h-3 [&>svg]:w-3">
+                        <Icons.Wind />
+                        <span className="ml-1 text-[9px]">{t('dissolved_chip')}</span>
+                    </span>
+                )}
                 {tree.isNature ? (
                     <span className="bg-sky-100 text-sky-800 text-[10px] px-2 py-0.5 rounded-full font-bold flex items-center shadow-sm dark:bg-sky-950/40 dark:text-sky-200">
                         <Icons.Shield />
@@ -86,7 +96,7 @@ export const LifetreeCard = ({ tree, myActiveTree, isAdmin, isSuperAdmin, isInit
             </div>
 
             {/* Quick Snap - For Owner OR Guardian */}
-             {(myActiveTree && myActiveTree.id === tree.id) || isGuardian ? (
+             {lives && ((myActiveTree && myActiveTree.id === tree.id) || isGuardian) ? (
                  <div className="absolute top-2 left-2 z-20">
                      <button 
                         onClick={triggerUpload} 

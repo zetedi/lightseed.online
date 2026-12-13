@@ -40,6 +40,7 @@ import { useCommunityEditing } from '../../hooks/useCommunityEditing';
 import { useCommunityGarden } from '../../hooks/useCommunityGarden';
 import { useCommunityLightHouses } from '../../hooks/useCommunityLightHouses';
 import { useCircleForming } from '../../hooks/useCircleForming';
+import { HolonMark } from '../ui/Holon';
 import { NewsletterAdmin } from './NewsletterAdmin';
 interface CommunityProfileProps {
   community: Community;
@@ -433,6 +434,8 @@ export const CommunityProfile: React.FC<CommunityProfileProps> = ({
             <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-0.5 text-xs text-slate-300 dark:bg-slate-900/10">
               {t('since_date').replace('{date}', community.createdAt?.toDate ? community.createdAt.toDate().toLocaleDateString() : '—')}
             </span>
+            {/* The four drives of this being (domain/holon) — one mark, opened by a touch. */}
+            <HolonMark kind="community" name={community.name} className="h-7 w-7 border border-white/15 bg-white/10 text-slate-200 hover:bg-white/25 hover:text-white dark:bg-slate-900/10" />
             {/* A circle wears its own mark; a community with an address wears the address. */}
             {isTreeCircle(community) ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-violet-400/40 bg-violet-400/10 px-2.5 py-0.5 text-xs font-bold text-violet-300 [&>svg]:h-3.5 [&>svg]:w-3.5">

@@ -14,6 +14,20 @@ import { isExplicitlyValidatedTree, daysUntilLapse } from '../../utils/validatio
 
 import { Picture } from '../ui/Picture';
 import { EmptyState } from '../ui/EmptyState';
+import { dissolvedAtMsOf, chainHeightOf, readDissolvingIntent } from '../../domain/dissolution';
+import { DissolutionAsks } from '../lifetree/TreeDissolution';
+// THE END'S MARK IN A LIST (domain/dissolution): a dissolved tree says so, and one whose keepers
+// have opened a dissolution says that. A living tree with no open intent wears nothing.
+const DissolveChip: React.FC<{ tree: Lifetree }> = ({ tree }) => {
+  const { t } = useLanguage();
+  const dissolved = dissolvedAtMsOf(tree.dissolvedAt) !== null;
+  if (!dissolved && readDissolvingIntent(tree.dissolving) === null) return null;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[10px] font-bold text-slate-600 [&>svg]:h-3 [&>svg]:w-3 dark:bg-slate-800 dark:text-slate-300">
+      <Icons.Wind /> {t(dissolved ? 'dissolved_chip' : 'dissolving_chip')}
+    </span>
+  );
+};
 // THE DROPLET (2026-11-17): every tree on a watering schedule carries one in these lists, and it
 // always opens that tree's Care. Thirsty, it is the solid theme button it has been; while the next
 // watering is still ahead it is a quiet outline that says in how many days. No schedule, no droplet.
@@ -48,6 +62,9 @@ interface ProfileTreesProps {
   // The SECRET trees this being anchors (domain/secretTree): kept apart from myTrees — never the
   // default tree (no star), never validated (no badge), no part of the seven.
   secretTrees?: Lifetree[];
+  // The trees this being anchored that have DISSOLVED (domain/dissolution): kept apart from
+  // myTrees, each with its story — no star, no care, no delete.
+  dissolvedTrees?: Lifetree[];
   guardedOnly: Lifetree[];
   // Mahameru — shown to everyone, last: The Original Tree.
   originalTree?: Lifetree | null;
@@ -69,6 +86,7 @@ export const ProfileTrees: React.FC<ProfileTreesProps> = ({
   myTrees,
   tendedTrees,
   secretTrees = [],
+  dissolvedTrees = [],
   guardedOnly,
   originalTree,
   defaultTreeId,
@@ -114,6 +132,9 @@ export const ProfileTrees: React.FC<ProfileTreesProps> = ({
 
   return (
     <div className="space-y-8">
+      {/* The yeses asked of this being (domain/dissolution): a tree they keep is dissolving, or
+          another tree asks to dissolve into one of theirs. */}
+      <DissolutionAsks onViewTree={onViewTree} />
       {/* Planted — trees you own and steward */}
       <div>
         <SectionTitle title={t('planted_trees')} sub={t('planted_trees_sub')} />
@@ -206,7 +227,7 @@ export const ProfileTrees: React.FC<ProfileTreesProps> = ({
                       {tree.name}
                       {defaultTreeId === tree.id && <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-700 dark:bg-amber-950/40 dark:text-amber-300"><Icons.Star filled size={10} /> {t('default_chip')}</span>}
                     </h3>
-                    <p className="text-xs text-slate-500">{t('chain_block_height')}: {tree.blockHeight}</p>
+                    <p className="flex items-center gap-2 text-xs text-slate-500">{t('chain_block_height')}: {tree.blockHeight} <DissolveChip tree={tree} /></p>
                     {isExplicitlyValidatedTree(tree) ? (
                       <div className="mt-1 flex items-center gap-2">
                         <ValidationBadge compact lapsed={lapsedValidated(tree)} />
@@ -236,6 +257,9 @@ export const ProfileTrees: React.FC<ProfileTreesProps> = ({
                       <Icons.Star filled={defaultTreeId === tree.id} />
                     </button>
                   )}
+                  {/* Delete is for a tree that was only an act (domain/dissolution): one with a
+                      block beyond its birth dissolves, from its own page. The server judges the rest. */}
+                  {chainHeightOf(tree.blockHeight) === 0 && (
                   <button
                     onClick={(e) => { e.stopPropagation(); onDeleteTree(tree.id); }}
                     className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-full transition-colors opacity-0 group-hover:opacity-100"
@@ -243,6 +267,7 @@ export const ProfileTrees: React.FC<ProfileTreesProps> = ({
                   >
                     <Icons.Trash />
                   </button>
+                  )}
                 </div>
               </div>
             ))
@@ -297,6 +322,7 @@ export const ProfileTrees: React.FC<ProfileTreesProps> = ({
                     <p className="text-xs text-slate-500">{t('chain_block_height')}: {tree.blockHeight}</p>
                     <div className="mt-1 flex items-center gap-2">
                       <span className="inline-flex items-center gap-1 text-[10px] bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-full font-bold [&>svg]:h-3.5 [&>svg]:w-3.5 dark:bg-emerald-950/40 dark:text-emerald-300"><Icons.Venn /> {t(roleLabelKey(role))}</span>
+                      <DissolveChip tree={tree} />
                       <WaterDroplet tree={tree} onOpenCare={() => onViewTree(tree, 'care')} />
                     </div>
                   </div>
@@ -326,6 +352,7 @@ export const ProfileTrees: React.FC<ProfileTreesProps> = ({
                     <p className="text-xs text-slate-500">{t('chain_block_height')}: {tree.blockHeight}</p>
                     <div className="mt-1 flex items-center gap-2">
                       <span className="inline-flex items-center gap-1 text-[10px] bg-sky-100 text-sky-700 px-2 py-0.5 rounded-full font-bold dark:bg-sky-950/40 dark:text-sky-300"><Icons.Shield /> {t('role_guardian')}</span>
+                      <DissolveChip tree={tree} />
                       <WaterDroplet tree={tree} onOpenCare={() => onViewTree(tree, 'care')} />
                     </div>
                   </div>
@@ -338,6 +365,26 @@ export const ProfileTrees: React.FC<ProfileTreesProps> = ({
           </div>
         )}
       </div>
+
+      {/* Dissolved — the trees this being anchored that have ended (domain/dissolution). Their
+          faces and stories stay; nothing is worn, cared or deleted here. */}
+      {dissolvedTrees.length > 0 && (
+        <div>
+          <SectionTitle title={t('dissolved_trees')} sub={t('dissolved_trees_sub')} />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {dissolvedTrees.map((tree: Lifetree) => (
+              <div key={tree.id} onClick={() => onViewTree(tree)} className="flex cursor-pointer items-center space-x-4 rounded-lg border border-slate-200 bg-slate-50 p-4 transition-all hover:shadow-md dark:border-slate-800 dark:bg-slate-900/60">
+                <Picture size={480} src={tree.latestGrowthUrl || tree.imageUrl || '/seed.webp'} className="h-16 w-16 rounded bg-slate-100 object-cover opacity-80 dark:bg-slate-800" />
+                <div>
+                  <h3 className="font-bold text-slate-700 dark:text-slate-200">{tree.name}</h3>
+                  <p className="text-xs text-slate-500">{new Date(dissolvedAtMsOf(tree.dissolvedAt) ?? 0).toLocaleDateString(undefined, { dateStyle: 'long' })}</p>
+                  <div className="mt-1"><DissolveChip tree={tree} /></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* The Original Tree — Mahameru, for everyone, last. */}
       {originalTree && (

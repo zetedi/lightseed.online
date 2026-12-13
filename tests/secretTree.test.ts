@@ -101,6 +101,24 @@ describe('never worn: the session keeps a secret tree apart (the mend of 2026-10
     // A being who anchors ONLY a secret tree wears nothing: no active tree, no rooted standing.
     expect(anchoredTreeLists([{ treeType: 'SECRET' }]).personal).toEqual([]);
   });
+  it('a dissolved tree is worn no more — never personal, never nature, so never the active tree', () => {
+    const withEnds = [
+      ...owned,
+      { id: 'gone', treeType: 'LIFETREE', isNature: false, dissolvedAt: '2026-12-01T00:00:00.000Z' },   // the node's stamp
+      { id: 'goneNature', treeType: 'GUARDED', isNature: true, dissolvedAt: { seconds: 1_800_000_000 } }, // the origin's
+      { id: 'unreadable', treeType: 'LIFETREE', dissolvedAt: 'not a moment' },                           // present and unreadable: dissolved
+      { id: 'living', treeType: 'LIFETREE', dissolvedAt: null },
+    ];
+    const { personal, nature, secret, dissolved } = anchoredTreeLists(withEnds);
+    expect(personal.map(t => t.id)).toEqual(['a', 'legacy', 'living']);
+    expect(nature.map(t => t.id)).toEqual(['n']);
+    expect(dissolved.map(t => t.id)).toEqual(['gone', 'goneNature', 'unreadable']);
+    expect(personal.length + nature.length + secret.length + dissolved.length).toBe(withEnds.length);
+    // A being whose only tree has dissolved wears nothing.
+    expect(anchoredTreeLists([{ treeType: 'LIFETREE', dissolvedAt: 1 }]).personal).toEqual([]);
+    // A secret tree does not dissolve: one that carried the mark stays secret, read by no list of the dissolved.
+    expect(anchoredTreeLists([{ treeType: 'SECRET', dissolvedAt: 1 }])).toEqual({ personal: [], nature: [], secret: [{ treeType: 'SECRET', dissolvedAt: 1 }], dissolved: [] });
+  });
 });
 
 describe('the secret circle: a secret tree\'s seats live where only its circle reads (ring 2026-10-02)', () => {

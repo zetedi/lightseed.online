@@ -974,7 +974,7 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   = emulator suite. Deploy: `npm run build && firebase deploy --only
   hosting[,firestore:rules,functions]`. The firebase CLI is Homebrew-owned.
 
-- **A tree dissolves** (2026-12-11, THE LAW AND THE HANDS ON BOTH SOILS; no face yet): the fourth
+- **A tree dissolves** (2026-12-11, THE LAW AND THE HANDS ON BOTH SOILS; the faces since 2026-12-13): the fourth
   drive of a being as a holon. Law in `domain/dissolution.ts` (`tests/dissolution.test.ts`): a
   tree ends by the yes of every keeper, into another tree whose keeper says yes or into the wind;
   the yeses are held on the tree's own record (`dissolving`), the knock and the sealed relation
@@ -1001,13 +1001,45 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   goes with the tree — a bed or a secret tree as before, staff's mend of a living tree, never a
   dissolved one). Proven by
   `tests/rules`, `tests/seed/dissolution.postgres-test.ts` and the step `dissolve` of the living
-  walk on both soils. NOT YET: ANY FACE (no screen opens, answers or seals one, while a keeper's
-  delete of a storied tree is already refused — the two must reach people together); a tree
+  walk on both soils. THE FACES (2026-12-13, one shell code for both soils: every reading goes
+  through the graph port and the ordinary tree read, every act through the five hands):
+  `components/lifetree/TreeDissolution.tsx` — the dialog (where, why, what happens next, what does
+  not cross), the ONLY-TREE MODAL (a keeper whose only living lifetree it is confirms that their
+  standing ends, before the opening yes and before a consenting yes), the open card (each
+  keeper's yes, who is waited for, the receiving tree's yes, when the seal opens, and the yes /
+  stop / seal the law allows this reader), the end (when, why, into what), and the receiving
+  tree's card (the trees asking and the trees it carries; a keeper of another tree dissolves
+  theirs into this one from this tree's menu). `hooks/useDissolution.ts` reads; `domain/views/dissolution.ts`
+  (`dissolutionFaceOf`, `knockFaceOf`, `treeEndingsOf`, `treesToDissolveInto`,
+  `tests/dissolutionView.test.ts`) asks the law which hands to offer, so a tree's menu shows
+  Dissolve for a storied tree and Delete only where `treeDeleteRefusal` allows it (neither until
+  the facts of bareness are read), and the page closes after a delete only on the server's yes.
+  A dissolved tree leaves the session's worn lists (`anchoredTreeLists` → `dissolvedTrees`; it
+  is never the active tree), wears a mark on its card and its page, shows no thirst
+  (`domain/watering`), and its page and card offer no hand that writes on the tree or its chain,
+  staff's edit apart (love, share, export, laying a guarding down and releasing a ground stay,
+  as the servers allow); the page asks the end of a fresh read, and each tree opens as its own
+  page (`key` in `app/BeingDetail`). The profile's trees tab says when a yes is asked of the reader. The living
+  walk reads, on both soils, what a face reads (the intent on the tree, the knock, the sealed
+  link, the end) and asks `dissolutionFaceOf` over it. NOT YET: mail, push or reach telling a
+  keeper that a yes is asked; the open guardian door asking whether the tree lives (neither
+  `openToGuarding` in the rules nor `seed.link_command` does: the face withholds it, a direct
+  write is not refused); a search for the receiving tree inside the dialog; a tree
   that outlives its keeper's departure (THE ACCOUNT PURGE ASKS NO LAW: it removes the trees a
   being anchors, dissolved ones included, and every block they authored — a sealer's departure
   takes both dissolution blocks, the carrying one off the receiving chain too); a keeper seated in the very instant of a seal; any tidying of what leaned on the
   dissolved tree (its links, grounds, circle and Light House stay as they stood); a secret tree
   or a bed dissolving; union upward (two trees into a new third).
+- **The holon mark** (2026-12-13): a being's face wears one mark for the four drives — a circle
+  quartered in four (`components/ui/Holon.tsx`, `Icons.Holon`) — on a tree, a vision, a community
+  and a person's own profile. It opens the four quarters: what each drive is, and how it lives in
+  that kind of being. `domain/holon.ts` holds which sentence stands in which quarter for which
+  kind; a quarter no hand in the code lives yet is `null` and the face says "not lived here yet"
+  (dissolution is claimed only for the tree and for the person's last spend of light). Told as
+  story, never as a score: nothing is counted. GUARANTEED (`tests/holon.test.ts`): four drives in
+  order, every kind answers all four, every key exists in every complete tongue. NOT GUARANTEED:
+  that each sentence stays true as the code changes (held by review); a bed, a secret tree, a
+  Light House and the node wear no mark yet.
 - **A vision and its ground** (ring 2026-11-17): a vision is a top-level being (`visions`,
   `authorId` frozen to every hand but staff's, its own chain). Its tie to matter is the LIN:
   `visionId__grounded_in__treeId`, law in `domain/grounding.ts`, every step the server's

@@ -26,7 +26,8 @@ import {
   adminDbA, adminDbB, type Persona,
 } from './world';
 import { step } from './path';
-import { DISSOLVE_WINDOW_MS, DISSOLVED_INTO, DISSOLVE_REQUEST } from '../../src/domain/dissolution';
+import { DISSOLVE_WINDOW_MS, DISSOLVED_INTO, DISSOLVE_REQUEST, readDissolvingIntent, dissolvedAtMsOf } from '../../src/domain/dissolution';
+import { dissolutionFaceOf } from '../../src/domain/views/dissolution';
 
 // THE GROVE and THE CROSSING (ring 2026-08-15). The Grove: three beings walk the living
 // path through the REAL rules, REAL callables and REAL triggers — nothing mocked, nothing
@@ -563,6 +564,19 @@ describe('the Grove — the living path, walked in parallel', () => {
     expect(yes.readyAtMs).toBe(yes.dissolving.acceptedAtMs + DISSOLVE_WINDOW_MS);
     await expect(ask(ana, 'acceptDissolution', { treeId: leaf })).rejects.toThrow(/dissolve_already_accepted/);
     await expect(ask(chen, 'sealDissolution', { treeId: leaf })).rejects.toThrow(/dissolve_window_open/);
+    // WHAT A FACE READS OF IT (domain/views/dissolution), as a stranger (Bakr), by the reads the shell
+    // uses: the intent on the tree's record and the knock at the receiving tree — and the law's answer over them.
+    const seen = (await getDoc(doc(bakr.db, 'lifetrees', leaf))).data() as any;
+    expect(readDissolvingIntent(seen.dissolving)).toEqual(yes.dissolving);
+    const endsAt = async (to: string, rel: string) => (await getDocs(query(collection(bakr.db, 'links'), where('to', '==', to), where('rel', '==', rel)))).docs.map(d => d.data().from as string);
+    expect(await endsAt(root, DISSOLVE_REQUEST)).toEqual([leaf]);
+    const faceFor = (uid: string | null) => dissolutionFaceOf({ uid, nowMs: Date.now(), intent: readDissolvingIntent(seen.dissolving)!,
+      tree: { id: leaf, treeType: seen.treeType, visibility: seen.visibility, dissolvedAtMs: dissolvedAtMsOf(seen.dissolvedAt) }, keeperUids: [chen.uid],
+      into: { id: root, treeType: 'LIFETREE', visibility: 'public', dissolvedAtMs: null }, intoKeeperUids: [ana.uid] });
+    expect(faceFor(chen.uid)).toMatchObject({ heirSaidYes: true, waiting: [], readyAtMs: yes.readyAtMs, mayConsent: false, maySeal: false, sealWaitsFor: 'dissolve_window_open', mayWithdraw: true });
+    expect(faceFor(ana.uid)).toMatchObject({ mayAccept: false, mayWithdraw: true, maySeal: false });
+    expect(faceFor(bakr.uid)).toMatchObject({ mayConsent: false, mayAccept: false, mayWithdraw: false, maySeal: false });
+    expect(faceFor(null)).toMatchObject({ mayConsent: false, mayAccept: false, mayWithdraw: false, maySeal: false });
     // Withdrawn by the receiving tree's keeper, it is gone whole; asked and answered again, it stands again.
     expect(await ask(ana, 'withdrawDissolution', { treeId: leaf })).toEqual({ withdrawn: true });
     expect((await treeDoc(leaf)).dissolving).toBeUndefined();
@@ -607,6 +621,14 @@ describe('the Grove — the living path, walked in parallel', () => {
     expect((await adminDbA().doc(`links/${linkId(leaf, DISSOLVED_INTO, root)}`).get()).data()).toMatchObject({
       rel: DISSOLVED_INTO, from: leaf, to: root, reason: 'given', sealedBy: chen.uid, acceptedBy: ana.uid,
       dissolvedPulseIds: { dissolved: last.id, carrier: carrier.id } });
+    // …and what a face reads of the end, as a stranger: the tree's own record, the sealed link at the
+    // receiving tree, and no knock left behind.
+    const gone = (await getDoc(doc(bakr.db, 'lifetrees', leaf))).data() as any;
+    expect(dissolvedAtMsOf(gone.dissolvedAt)).toBe(ended.dissolvedAt.toMillis());
+    expect(gone.dissolvedAs).toBe('given');
+    expect(gone.dissolving).toBeUndefined();
+    expect(await endsAt(root, DISSOLVED_INTO)).toEqual([leaf]);
+    expect(await endsAt(root, DISSOLVE_REQUEST)).toEqual([]);
 
     // AFTER THE SEAL: nothing is added, nothing taken back, by the keeper or by staff (Ana).
     for (const hand of [chen, ana]) {

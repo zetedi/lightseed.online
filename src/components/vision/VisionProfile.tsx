@@ -34,6 +34,7 @@ import { picturesOf } from '../../domain/pictures';
 import { tabTone } from '../../utils/tabTheme';
 import { OfferingsTo } from '../offerings/OfferingsTo';
 import { HeroBack, DETAIL_PAGE_GROUNDED } from '../ui/DetailPage';
+import { HolonMark } from '../ui/Holon';
 import { SECTION_BREAK } from '../ui/SettingRow';
 // The vision's genesis is a sealed block, not a pulse (like a bed) — so the chain view draws its
 // root from the vision itself; any pulse whose previousHash is the sentinel is treated as a root.
@@ -276,6 +277,8 @@ export const VisionProfile = ({ vision, onClose, currentUserId, onDelete, myTree
                                 canMint={isAuthor}
                                 onMint={(href) => mintBeingQr('visions', vision.id, href)}
                                 className="h-8 w-8 border border-white/15 bg-white/10 text-slate-200 hover:bg-white/25 hover:text-white dark:bg-slate-900/10" />
+                            {/* The four drives of this being (domain/holon) — one mark, opened by a touch. */}
+                            <HolonMark kind="vision" name={vision.title} className="h-8 w-8 border border-white/15 bg-white/10 text-slate-200 hover:bg-white/25 hover:text-white dark:bg-slate-900/10" />
                             <LoveButton collection="visions" id={vision.id} initialCount={vision.loveCount || 0} className="rounded-full bg-white/15 px-2 py-1 text-white hover:bg-white/25 dark:bg-slate-900/15" />
                             {rootTree && !isRoot && (
                                 <button

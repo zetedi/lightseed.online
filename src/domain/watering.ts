@@ -1,5 +1,6 @@
 import type { Stamp } from './time';
 import type { Lifetree } from './lifetree';
+import { dissolvedAtMsOf } from './dissolution';
 
 // --- Watering: scheduled caring of a (usually guarded) tree ---------------------------
 // Watering is the most literal form of caring. A *confirmed* watering is a growth pulse
@@ -52,7 +53,7 @@ export const DAY_MS = 24 * 60 * 60 * 1000;
 const toMs = (t: any): number =>
   t?.toMillis ? t.toMillis() : (t instanceof Date ? t.getTime() : (typeof t === 'number' ? t : 0));
 
-type TreeLike = Pick<Lifetree, 'watering' | 'createdAt'> | null | undefined;
+type TreeLike = (Pick<Lifetree, 'watering' | 'createdAt'> & Pick<Partial<Lifetree>, 'dissolvedAt'>) | null | undefined;
 
 export const wateringOf = (tree: TreeLike): WateringSchedule | undefined =>
   (tree as any)?.watering as WateringSchedule | undefined;
@@ -68,8 +69,10 @@ export const treeStage = (tree: TreeLike): TreeStage => {
 };
 
 // A tree is on a watering schedule (vs. self-sustaining / no schedule) when it has a mode
-// of 'scheduled' and a positive interval.
+// of 'scheduled' and a positive interval. A dissolved tree is on none (domain/dissolution): it
+// is never thirsty, on any face.
 export const isOnWateringSchedule = (tree: TreeLike): boolean => {
+  if (dissolvedAtMsOf(tree?.dissolvedAt) !== null) return false;
   const w = wateringOf(tree);
   return !!w && w.mode === 'scheduled' && !!w.intervalDays && w.intervalDays > 0;
 };
