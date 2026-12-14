@@ -103,7 +103,13 @@ const OnlyTreeModal = ({ treeName, busy, onBack, onYes }: { treeName: string; bu
     const { t } = useLanguage();
     const [understood, setUnderstood] = useState(false);
     return (
-        <Modal title={t('dissolve_only_tree_title')} onClose={onBack}>
+        <Modal title={t('dissolve_only_tree_title')} onClose={onBack}
+            footer={
+                <ModalActions>
+                    <button type="button" className={modalButton('secondary')} onClick={onBack}>{t('back')}</button>
+                    <button type="button" className={modalButton('primary', { hue: 'slate' })} disabled={!understood || busy} onClick={onYes}>{t('dissolve_only_tree_confirm')}</button>
+                </ModalActions>
+            }>
             <div className="space-y-4">
                 <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/40">
                     <span className="mt-0.5 text-amber-500"><Icons.Tree /></span>
@@ -113,10 +119,6 @@ const OnlyTreeModal = ({ treeName, busy, onBack, onYes }: { treeName: string; bu
                     <input type="checkbox" checked={understood} onChange={e => setUnderstood(e.target.checked)} className="mt-1 h-4 w-4 shrink-0" />
                     <span>{t('dissolve_only_tree_ack')}</span>
                 </label>
-                <ModalActions>
-                    <button type="button" className={modalButton('secondary')} onClick={onBack}>{t('back')}</button>
-                    <button type="button" className={modalButton('primary', { hue: 'slate' })} disabled={!understood || busy} onClick={onYes}>{t('dissolve_only_tree_confirm')}</button>
-                </ModalActions>
             </div>
         </Modal>
     );
@@ -175,7 +177,16 @@ export const DissolveDialog = ({ tree, fixedInto, onClose, onOpened }: {
     const dot = (picked: boolean) => <span className={`mt-1 h-3 w-3 shrink-0 rounded-full border ${picked ? 'border-slate-800 bg-slate-800 dark:border-slate-100 dark:bg-slate-100' : 'border-slate-300 dark:border-slate-600'}`} />;
 
     return (
-        <Modal title={t('dissolve_title')} onClose={onClose} wide>
+        <Modal title={t('dissolve_title')} onClose={onClose} wide
+            footer={
+                <div className="space-y-2">
+                    {!incomplete && refusal && <p className="text-sm font-medium text-red-600 dark:text-red-400">{t(refusal)}</p>}
+                    <ModalActions>
+                        <button type="button" className={modalButton('secondary')} onClick={onClose}>{t('cancel')}</button>
+                        <button type="button" className={modalButton('primary', { hue: 'slate' })} disabled={busy || incomplete || !!refusal} onClick={press}>{t('dissolve_open_action')}</button>
+                    </ModalActions>
+                </div>
+            }>
             <div className="space-y-5 text-slate-700 dark:text-slate-200">
                 <div>
                     <p dir="auto" className="text-lg font-light tracking-wide text-slate-900 dark:text-slate-50">{tree.name}</p>
@@ -236,11 +247,6 @@ export const DissolveDialog = ({ tree, fixedInto, onClose, onOpened }: {
                     <p className="mt-3 text-slate-500 dark:text-slate-400">{t('dissolve_not_crossing')}</p>
                 </div>
 
-                {!incomplete && refusal && <p className="text-sm font-medium text-red-600 dark:text-red-400">{t(refusal)}</p>}
-                <ModalActions>
-                    <button type="button" className={modalButton('secondary')} onClick={onClose}>{t('cancel')}</button>
-                    <button type="button" className={modalButton('primary', { hue: 'slate' })} disabled={busy || incomplete || !!refusal} onClick={press}>{t('dissolve_open_action')}</button>
-                </ModalActions>
             </div>
         </Modal>
     );
@@ -264,7 +270,12 @@ export const DissolveMineDialog = ({ into, onClose, onOpened }: { into: Lifetree
     const [picked, setPicked] = useState<Lifetree | null>(null);
     if (picked) return <DissolveDialog tree={picked} fixedInto={into} onClose={onClose} onOpened={() => { onOpened(); refreshTrees(); }} />;
     return (
-        <Modal title={t('dissolve_mine_here')} onClose={onClose}>
+        <Modal title={t('dissolve_mine_here')} onClose={onClose}
+            footer={
+                <ModalActions>
+                    <button type="button" className={modalButton('secondary')} onClick={onClose}>{t('cancel')}</button>
+                </ModalActions>
+            }>
             <div className="space-y-3">
                 <p dir="auto" className="text-lg font-light tracking-wide text-slate-900 dark:text-slate-50">{into.name}</p>
                 <div className="space-y-1">
@@ -277,9 +288,6 @@ export const DissolveMineDialog = ({ into, onClose, onOpened }: { into: Lifetree
                         </button>
                     ))}
                 </div>
-                <ModalActions>
-                    <button type="button" className={modalButton('secondary')} onClick={onClose}>{t('cancel')}</button>
-                </ModalActions>
             </div>
         </Modal>
     );

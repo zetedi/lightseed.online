@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Modal, modalButton } from '../ui/Modal';
+import { useEffect, useId, useState } from 'react';
+import { Modal, modalButton, submitForm } from '../ui/Modal';
+import { usePending } from '../../hooks/usePending';
 import { Icons } from '../ui/Icons';
 import { showAlert } from '../ui/Dialog';
 import { ImageStrip } from '../ui/ImageStrip';
@@ -70,6 +71,11 @@ export const OfferModal = ({ onClose, onCreated, offering, onSaved, to, host }: 
     const needsGarden = listing && visibility === 'community' && gardenIds.length === 0;
 
     const HEART = tabTone('offerings');
+    // The form's id (its submit sits in the modal's pinned row), and what it held when it opened.
+    // The gardens are left out: a standing offering's are read after the form opens, so they
+    // would read as a change no hand made.
+    const formId = useId();
+    const pending = usePending({ fromTreeId, kind, title, description, appreciation, url, images, bedId, visibility });
 
     useEffect(() => {
         if (kind === 'bed' && lightseed) getMyBeds(lightseed.uid).then(setBeds).catch(() => {});
@@ -174,8 +180,22 @@ export const OfferModal = ({ onClose, onCreated, offering, onSaved, to, host }: 
     const field = 'w-full rounded-xl border border-slate-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 dark:border-slate-700 dark:bg-slate-900';
 
     return (
-        <Modal title={editing ? t('offer_retell') : to ? `${t('offer_to')} ${to.name || ''}`.trim() : t('offer_make')} onClose={onClose} wide>
-            <form onSubmit={submit} className="flex flex-col gap-4">
+        <Modal title={editing ? t('offer_retell') : to ? `${t('offer_to')} ${to.name || ''}`.trim() : t('offer_make')} onClose={onClose} wide
+            pending={pending}
+            onSave={problem || needsGarden || saving || uploading ? undefined : () => submitForm(formId)}
+            saveLabel={editing ? 'offer_save' : 'offer_post'}
+            footer={
+                <div className="flex flex-col gap-2">
+                    {problem && <p className="text-xs font-medium text-rose-600 dark:text-rose-300">{speak(problem)}</p>}
+                    <button type="submit" form={formId} disabled={!!problem || needsGarden || saving || uploading}
+                        className={modalButton('primary', { extra: 'hover:brightness-110' })}
+                        style={{ backgroundColor: HEART, boxShadow: '0 10px 15px -3px rgba(41,132,66,0.25)' }}>
+                        {saving ? t('saving') : editing ? t('offer_save') : t('offer_post')}
+                    </button>
+                    <p className="text-center text-[11px] text-slate-400">{to ? t('offer_care_note') : say('offer_trust_note', { coin: coin.name })}</p>
+                </div>
+            }>
+            <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
                 {/* What is offered: a service, a bed — or code, a pull request offered to a being. */}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {(['service', 'bed', 'product', 'code'] as OfferingKind[]).map(k => (
@@ -260,14 +280,6 @@ export const OfferModal = ({ onClose, onCreated, offering, onSaved, to, host }: 
 
                 {/* The offering's pictures, arranged by hand — the first is its face (ui/ImageStrip). */}
                 <ImageStrip images={images} onChange={setImages} onAdd={pickImage} uploading={uploading} cover />
-
-                {problem && <p className="text-xs font-medium text-rose-600 dark:text-rose-300">{speak(problem)}</p>}
-                <button type="submit" disabled={!!problem || needsGarden || saving || uploading}
-                    className={modalButton('primary', { extra: 'hover:brightness-110' })}
-                    style={{ backgroundColor: HEART, boxShadow: '0 10px 15px -3px rgba(41,132,66,0.25)' }}>
-                    {saving ? t('saving') : editing ? t('offer_save') : t('offer_post')}
-                </button>
-                <p className="text-center text-[11px] text-slate-400">{to ? t('offer_care_note') : say('offer_trust_note', { coin: coin.name })}</p>
             </form>
         </Modal>
     );

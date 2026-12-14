@@ -2081,6 +2081,11 @@ const zh = {
   paid_node_no_receiver: "宪章未指明收款方，此节点无法收取任何款项。",
   err_paid: "无法打开付款页面。请重试。",
   err_paid_save: "无法保存会员设置。请重试。",
+  unsaved_title: "未保存的更改",
+  unsaved_note: "此表单中有尚未保存的更改。",
+  unsaved_note_lost: "此表单中的更改在关闭后将会丢失。",
+  discard: "放弃",
+  keep_editing: "继续编辑",
 } satisfies Partial<Dictionary>;
 
 export default zh;

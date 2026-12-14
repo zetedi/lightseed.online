@@ -62,7 +62,16 @@ export const LocateTreeModal: React.FC<LocateTreeModalProps> = ({ plantedPlace, 
     const sourceLabel = found ? t(found.source === 'me' ? 'locate_found_me' : found.source === 'planting' ? 'locate_planting_photo' : 'locate_found_picture') : '';
 
     return (
-        <Modal onClose={onClose} title={t('locate_tree')}>
+        <Modal onClose={onClose} title={t('locate_tree')}
+            footer={
+                <ModalActions>
+                    <button type="button" className={modalButton('secondary')} onClick={onClose}>{t('cancel')}</button>
+                    <button type="button" className={modalButton('primary')} disabled={!found}
+                        onClick={() => { if (found) { onUse({ latitude: found.latitude, longitude: found.longitude }); onClose(); } }}>
+                        {t('locate_use')}
+                    </button>
+                </ModalActions>
+            }>
             <div className="space-y-3 p-4">
                 <button type="button" className={hand} onClick={locateMe} disabled={busy !== null}>
                     <span className={handIcon}>{busy === 'me' ? spinner : <Icons.Loc />}</span>
@@ -102,13 +111,6 @@ export const LocateTreeModal: React.FC<LocateTreeModalProps> = ({ plantedPlace, 
                         <p className="text-xs text-slate-400">{t('locate_adjust_hint')}</p>
                     </div>
                 )}
-                <ModalActions>
-                    <button type="button" className={modalButton('secondary')} onClick={onClose}>{t('cancel')}</button>
-                    <button type="button" className={modalButton('primary')} disabled={!found}
-                        onClick={() => { if (found) { onUse({ latitude: found.latitude, longitude: found.longitude }); onClose(); } }}>
-                        {t('locate_use')}
-                    </button>
-                </ModalActions>
             </div>
         </Modal>
     );

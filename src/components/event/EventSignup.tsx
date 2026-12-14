@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { useSession } from '../../contexts/SessionContext';
 import { Modal, modalButton } from '../ui/Modal';
@@ -46,13 +47,16 @@ const dayLabel = (dateStr: string, language: string, options: Intl.DateTimeForma
 
 // The nights and the bed. Mounted only while the bed is being added, so the beds are read
 // only then.
-const BedAskPanel = ({ event, stayWindow: w, nowMs, busy, confirmLabel, onConfirm }: {
+const BedAskPanel = ({ event, stayWindow: w, nowMs, busy, confirmLabel, onConfirm, actionSlot }: {
   event: Pulse;
   stayWindow: StayWindow;
   nowMs: number;
   busy: boolean;
   confirmLabel: string;
   onConfirm: (ask: BedAsk) => void;
+  // The modal's pinned row (ui/Modal footer): the ask is seated there, in sight, while the
+  // nights and the bed it carries stay this panel's own.
+  actionSlot: HTMLElement | null;
 }) => {
   const { t, language } = useLanguage();
   const today = todayStr(nowMs);
@@ -178,11 +182,14 @@ const BedAskPanel = ({ event, stayWindow: w, nowMs, busy, confirmLabel, onConfir
         placeholder={t('stay_word_keeper_ph')}
         className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-50" />
 
-      <button type="button" disabled={busy || !!problem || !chosen}
-        onClick={() => { if (chosen && pick.from && pick.to) onConfirm({ offered: chosen, fromDate: pick.from, toDate: pick.to, note }); }}
-        className={modalButton('primary', { hue: 'sky' })}>
-        {busy ? '…' : problem ? speak(problem) : !chosen ? t('event_signup_choose_bed') : confirmLabel}
-      </button>
+      {actionSlot && createPortal(
+        <button type="button" disabled={busy || !!problem || !chosen}
+          onClick={() => { if (chosen && pick.from && pick.to) onConfirm({ offered: chosen, fromDate: pick.from, toDate: pick.to, note }); }}
+          className={modalButton('primary', { hue: 'sky' })}>
+          {busy ? '…' : problem ? speak(problem) : !chosen ? t('event_signup_choose_bed') : confirmLabel}
+        </button>,
+        actionSlot,
+      )}
     </div>
   );
 };
@@ -203,6 +210,9 @@ export const EventSignup = ({ event, tree, joined = false, onClose, onDone }: {
   const nightsAhead = hasNightsAhead(w, todayStr(nowMs));
   const [addBed, setAddBed] = useState(joined);
   const [busy, setBusy] = useState(false);
+  // The pinned row's seat for the bed panel's ask (a callback ref: set when the row is drawn).
+  const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
+  const asking = !!w && nightsAhead && addBed;
 
   const confirm = async (ask?: BedAsk) => {
     if (busy || !uid) return;
@@ -222,7 +232,12 @@ export const EventSignup = ({ event, tree, joined = false, onClose, onDone }: {
 
   const img = tree.latestGrowthUrl || tree.imageUrl || '';
   return (
-    <Modal title={t(joined ? 'event_signup_bed_title' : 'event_signup_title')} onClose={onClose}>
+    <Modal title={t(joined ? 'event_signup_bed_title' : 'event_signup_title')} onClose={onClose}
+      footer={asking ? <div ref={setActionSlot} /> : joined ? undefined : (
+        <button type="button" disabled={busy} onClick={() => confirm()} className={modalButton('primary', { hue: 'sky' })}>
+          {busy ? '…' : t('event_signup_join')}
+        </button>
+      )}>
       <div className="space-y-4">
         <div>
           <p dir="auto" className="mb-2 truncate text-sm font-semibold text-slate-700 dark:text-slate-200">{event.title}</p>
@@ -244,18 +259,14 @@ export const EventSignup = ({ event, tree, joined = false, onClose, onDone }: {
           />
         )}
 
-        {w && nightsAhead && addBed ? (
-          <BedAskPanel event={event} stayWindow={w} nowMs={nowMs} busy={busy} onConfirm={confirm}
+        {asking && w ? (
+          <BedAskPanel event={event} stayWindow={w} nowMs={nowMs} busy={busy} onConfirm={confirm} actionSlot={actionSlot}
             confirmLabel={t(joined ? 'event_signup_ask_bed' : 'event_signup_join_with_bed')} />
         ) : joined ? (
           <p className="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-center text-xs text-slate-500 dark:border-slate-700">
             {t(!w ? 'event_stay_undated' : 'event_signup_nights_past')}
           </p>
-        ) : (
-          <button type="button" disabled={busy} onClick={() => confirm()} className={modalButton('primary', { hue: 'sky' })}>
-            {busy ? '…' : t('event_signup_join')}
-          </button>
-        )}
+        ) : null}
       </div>
     </Modal>
   );

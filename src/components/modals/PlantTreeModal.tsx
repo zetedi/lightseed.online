@@ -1,11 +1,12 @@
 
-import React, { useState, useEffect, FormEvent } from 'react';
+import React, { useId, useState, useEffect, FormEvent } from 'react';
 import { showAlert } from "../ui/Dialog";
 import { notify } from '../ui/Toast';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { speak } from '../../utils/translations';
 import { Icons } from '../ui/Icons';
 import { Modal, modalButton } from '../ui/Modal';
+import { usePending } from '../../hooks/usePending';
 import { ImagePicker } from '../ui/ImagePicker';
 import { AutocompleteInput } from '../ui/AutocompleteInput';
 import { LocationPicker } from '../ui/LocationPicker';
@@ -62,6 +63,10 @@ export const PlantTreeModal: React.FC<PlantTreeModalProps> = ({
   const [imagineError, setImagineError] = useState<string | null>(null);
   const [isSeedingBio, setIsSeedingBio] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() => typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches);
+  // The planting's form (its submit sits in the modal's pinned row), and what the hand has given
+  // the tree so far — the type chosen on the first step is a way in, not a change.
+  const formId = useId();
+  const pending = usePending({ treeName, treeSeed, treeBio, treeImageUrl, treeDomain, plantLocation });
 
   useEffect(() => {
     const mq = window.matchMedia('(min-width: 640px)');
@@ -194,10 +199,31 @@ export const PlantTreeModal: React.FC<PlantTreeModalProps> = ({
     }
   };
 
+  // THE PINNED ROW (ui/Modal footer): each step's back · next, and the planting on the last, in
+  // sight however short the screen. The first step's cards are themselves the way forward.
+  const backTo: Record<number, number> = { 2: 1, 3: 2, 4: treeType === 'GUARDED' ? 2 : 3, 5: 4 };
+  const nextTo: Record<number, number> = { 2: treeType === 'GUARDED' ? 4 : 3, 3: 4, 4: 5 };
+  const footer = plantStep > 1 ? (
+    <div className="flex gap-2">
+      <button type="button" onClick={() => setPlantStep(backTo[plantStep])} className={modalButton(treeType !== 'GUARDED' ? 'secondary-dark' : 'secondary', { extra: 'flex-1 uppercase tracking-widest' })}>{t('back')}</button>
+      {plantStep === 5 ? (
+        <button type="submit" form={formId} disabled={uploading || isSubmitting} className={modalButton('primary', { extra: 'flex-[2] uppercase tracking-widest' })}>
+          {isSubmitting ? t('planting') : t('plant_lifetree')}
+        </button>
+      ) : (
+        <button type="button" onClick={() => setPlantStep(nextTo[plantStep])} className={modalButton('primary', { extra: 'flex-[2] uppercase tracking-widest' })}><span>{t('next')}</span><span className="sm:hidden animate-bounce"><Icons.ChevronRight className="rotate-90" /></span><span className="hidden sm:inline"><Icons.ChevronRight /></span></button>
+      )}
+    </div>
+  ) : undefined;
+
   return (
     <Modal
       title={treeType === 'GUARDED' ? t('guard_tree') : treeType === 'SECRET' ? t('plant_secret_tree') : t('plant_lifetree')}
       onClose={onClose}
+      footer={footer}
+      // The unsaved-changes question never plants: a genesis is pressed on its own button, so
+      // the question offers only Discard and Keep editing.
+      pending={pending}
       backgroundImage={(plantStep === 1 || treeType !== 'GUARDED') ? lifetreeImage : undefined}
       fullScreenOnMobile
       innerGlow
@@ -254,10 +280,6 @@ export const PlantTreeModal: React.FC<PlantTreeModalProps> = ({
                 autoFocus
               />
             </div>
-            <div className="flex gap-2 mt-auto pb-4">
-              <button onClick={() => setPlantStep(1)} className={modalButton(treeType !== 'GUARDED' ? 'secondary-dark' : 'secondary', { extra: 'flex-1 uppercase tracking-widest' })}>{t('back')}</button>
-              <button onClick={() => setPlantStep(treeType === 'GUARDED' ? 4 : 3)} className={modalButton('primary', { extra: 'flex-[2] uppercase tracking-widest' })}><span>{t('next')}</span><span className="sm:hidden animate-bounce"><Icons.ChevronRight className="rotate-90" /></span><span className="hidden sm:inline"><Icons.ChevronRight /></span></button>
-            </div>
           </div>
         )}
 
@@ -293,10 +315,6 @@ export const PlantTreeModal: React.FC<PlantTreeModalProps> = ({
                 required 
               />
             </div>
-            <div className="flex gap-2 mt-auto pb-4">
-              <button onClick={() => setPlantStep(2)} className={modalButton(treeType !== 'GUARDED' ? 'secondary-dark' : 'secondary', { extra: 'flex-1 uppercase tracking-widest' })}>{t('back')}</button>
-              <button onClick={() => setPlantStep(4)} className={modalButton('primary', { extra: 'flex-[2] uppercase tracking-widest' })}><span>{t('next')}</span><span className="sm:hidden animate-bounce"><Icons.ChevronRight className="rotate-90" /></span><span className="hidden sm:inline"><Icons.ChevronRight /></span></button>
-            </div>
           </div>
         )}
 
@@ -325,15 +343,11 @@ export const PlantTreeModal: React.FC<PlantTreeModalProps> = ({
               </button>}
               {imagineError && <p className={`rounded-lg px-3 py-2 text-xs ${treeType !== 'GUARDED' ? 'bg-red-500/20 text-red-100' : 'bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-300'}`}>{speak(imagineError)}</p>}
             </div>
-            <div className="flex gap-2 mt-auto pb-4">
-              <button onClick={() => setPlantStep(treeType === 'GUARDED' ? 2 : 3)} className={modalButton(treeType !== 'GUARDED' ? 'secondary-dark' : 'secondary', { extra: 'flex-1 uppercase tracking-widest' })}>{t('back')}</button>
-              <button onClick={() => setPlantStep(5)} className={modalButton('primary', { extra: 'flex-[2] uppercase tracking-widest' })}><span>{t('next')}</span><span className="sm:hidden animate-bounce"><Icons.ChevronRight className="rotate-90" /></span><span className="hidden sm:inline"><Icons.ChevronRight /></span></button>
-            </div>
           </div>
         )}
 
         {plantStep === 5 && (
-          <form onSubmit={handleSubmit} className={`flex-1 flex flex-col gap-6 ${stepAnim}`}>
+          <form id={formId} onSubmit={handleSubmit} className={`flex-1 flex flex-col gap-6 ${stepAnim}`}>
             <div className={`text-center ${treeType !== 'GUARDED' ? 'text-white' : 'text-slate-800 dark:text-slate-100'}`}>
               <h2 className="text-xl font-bold mb-2">{t('plant_step_ground')}</h2>
               <p className="text-sm opacity-70">{t('plant_step_ground_sub')}</p>
@@ -385,12 +399,6 @@ export const PlantTreeModal: React.FC<PlantTreeModalProps> = ({
                 value={treeDomain}
                 onChange={setTreeDomain}
               />
-            </div>
-            <div className="flex gap-2 mt-auto pb-4">
-              <button type="button" onClick={() => setPlantStep(4)} className={modalButton(treeType !== 'GUARDED' ? 'secondary-dark' : 'secondary', { extra: 'flex-1 uppercase tracking-widest' })}>{t('back')}</button>
-              <button type="submit" disabled={uploading || isSubmitting} className={modalButton('primary', { extra: 'flex-[2] uppercase tracking-widest' })}>
-                {isSubmitting ? t('planting') : t('plant_lifetree')}
-              </button>
             </div>
           </form>
         )}

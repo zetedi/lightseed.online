@@ -8201,3 +8201,64 @@ admitted, a member with no level, with a level renewing, ending, unpaid and ende
 ways back, a year run out, each refusal and a failed page, the keepers' form and list, the
 node keeper's form, in English, Arabic and Chinese, at a phone's width. NOT walked: the real
 rail, and the shell from the rail's page to the thanks.
+
+### 2026-12-14 — A form keeps its door in sight
+
+Zoltán had turned on the beds of "From Mud to Lotus" and saw no beds: the switch was never
+saved. "The save changes is hidden on my mac, need to scroll. confusing. Shall we change the
+saving mechanism to control level?" Aspen answered no to the saving and yes to the sight, and
+he: "Yes, pinning sounds good. And ask to save if there are pending changes."
+
+Why not each control saving itself: an event's fields are judged together (the span, the
+doors, the beds with the dates), and a chained being seals once per save; a form that wrote
+every keystroke would publish half-made gatherings. The form stays whole; its door stays in
+sight.
+
+The mend. `ui/Modal` carries a `footer`: the decisive row, held in the frame beneath the
+scrolling body. A form's submit seated there names its form (`form={formId}`); given as a
+function, the footer receives the frame's own closing, so its Cancel asks as × does. And a
+form may say it is `pending` (`hooks/usePending`: it holds what it did not hold when it opened,
+judged by `domain/autosave` `sameValue`); closing it then asks (`services/dialogBus`
+`askToSave`): the form's own act (its button's words: "Create event", "Save changes"),
+Discard, Keep editing.
+
+Guaranteed now:
+- every modal with a decisive act keeps it pinned: both event forms' save, the vision, the
+  offering, the growth walkthrough (back · next, and the mint on its last page; the alignment's
+  send), each step of the planting, the bed, the new community, the invitation, the signup to a
+  gathering (its join, or the bed's ask, seated in the row from the bed panel), the locating of
+  a tree, the three dissolution dialogs, the sign-out, the newsletter's send, the account's
+  deletion, the subscription;
+- the inline event form of every events section keeps its save at the screen's foot while the
+  form is in view;
+- the authoring forms (the event in both places, the vision, the offering, the growth, the
+  planting, the bed, the new community, the invitation) ask before closing with pending
+  changes, from ×, Escape, the pinned Cancel and the inline form's own toggle. The saving
+  answer submits as the form's own button would, offered only while that button could be
+  pressed (`requestSubmit()` does not ask whether it is disabled), and the form closes only
+  when the save stands; the question's backdrop and its quiet button keep the form open; a
+  form that cannot save yet (no title, a picture still uploading, a refused offering) says
+  what will be lost and offers only Discard and Keep editing;
+- the question never seals a chain: a growth and a planting are asked about the same way, but
+  offered only Discard and Keep editing. The mint and the planting are pressed on their own
+  buttons;
+- an untouched form closes at once, without a question;
+- the inline event form put away is emptied: a new event opened after an edit no longer
+  inherits the edit's values (it did).
+
+Not guaranteed:
+- leaving the page (a link, a reload, the tab closed) does not ask; only the form's own
+  closings do;
+- what the form reads by itself after opening is not counted as a change: the offering's
+  gardens, and a vision growth's own picture, chosen with the vision;
+- the content-only modals and the ones with their own ways (sign-in, keys, care, the legal
+  pages, the players) keep their layout;
+- no test renders the shell (the suite runs without a page): the question's words and its
+  answers are tested (`tests/dialogBus.test.ts`), the shell was walked.
+
+Verified on 2026-12-14: `npm run check` (1,899 tests); the event form (an edit) in a harness
+over no soil, at a laptop height (1280×640) and a phone's (390×700): the save in sight while
+the form scrolls, an untouched form closed at once, a changed one asked; Save submitted and
+closed, Keep editing kept the words, Discard closed. NOT walked: the other forms, the inline
+event form's pinned save, and the two-way question of a growth or a planting (their words are
+held by `tests/dialogBus.test.ts`, the wiring by the types).

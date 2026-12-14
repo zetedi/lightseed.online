@@ -606,9 +606,8 @@ export const Navigation = ({
             )}
 
             {showLogoutConfirm && (
-                <Modal title={t('sign_out')} onClose={() => setShowLogoutConfirm(false)}>
-                    <div className="space-y-5">
-                        <p className="text-sm text-slate-600 dark:text-slate-300">{t('signout_confirm')}</p>
+                <Modal title={t('sign_out')} onClose={() => setShowLogoutConfirm(false)}
+                    footer={
                         <div className="flex gap-3">
                             <button type="button" onClick={() => setShowLogoutConfirm(false)} className={modalButton('secondary', { extra: 'flex-1' })}>{t('cancel')}</button>
                             <button onClick={() => { setShowLogoutConfirm(false); setIsMenuOpen(false); onLogout(); }} className={modalButton('danger', { extra: 'flex-1' })}>
@@ -616,7 +615,8 @@ export const Navigation = ({
                                 <span>{t('sign_out')}</span>
                             </button>
                         </div>
-                    </div>
+                    }>
+                    <p className="text-sm text-slate-600 dark:text-slate-300">{t('signout_confirm')}</p>
                 </Modal>
             )}
         </nav>

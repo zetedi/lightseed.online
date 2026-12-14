@@ -789,7 +789,9 @@ services/   store.ts selects the graph adapter; graph.ts assembles tree circles;
 hooks/      session (useLifeseed → SessionContext), feeds, facts, visible-lightHouses
 components/ the faces, one folder per being and nothing loose beside them (ring 2026-11-19):
             ui/        the kit: shapes with no being in them (Modal, Switch, SettingRow,
-                       EmptyState, Field with the form skin, DetailPage, Loading, Picture, Icons …)
+                       EmptyState, Field with the form skin, DetailPage, Loading, Picture, Icons …);
+                       the Modal pins its decisive row beneath the scrolling body and asks
+                       before a form with pending changes closes (ring 2026-12-14)
             sections/  the shared Being anatomy (BeingProfile + the 8 organs)
             app/       the conductor's own limbs (navigation, dashboard, main content,
                        overlays, being detail, footer)

@@ -2118,6 +2118,12 @@ const en = {
   paid_node_no_receiver: "The charter names no receiver, so no payment can be taken on this node.",
   err_paid: "Could not reach the payment page. Try again.",
   err_paid_save: "Could not save the membership settings. Try again.",
+  // A form closed with changes not yet saved (ui/Modal pending, ring 2026-12-14).
+  unsaved_title: "Unsaved changes",
+  unsaved_note: "This form holds changes that are not saved yet.",
+  unsaved_note_lost: "This form holds changes that will be lost if you close it.",
+  discard: "Discard",
+  keep_editing: "Keep editing",
 };
 
 export type Dictionary = typeof en;

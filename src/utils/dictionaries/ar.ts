@@ -2083,6 +2083,11 @@ const ar = {
   paid_node_no_receiver: "الميثاق لا يسمّي مستلِمًا، فلا يمكن استلام أي دفعة على هذه العقدة.",
   err_paid: "تعذّر الوصول إلى صفحة الدفع. حاول من جديد.",
   err_paid_save: "تعذّر حفظ إعدادات العضوية. حاول من جديد.",
+  unsaved_title: "تغييرات غير محفوظة",
+  unsaved_note: "في هذا النموذج تغييرات لم تُحفظ بعد.",
+  unsaved_note_lost: "في هذا النموذج تغييرات ستضيع إذا أغلقته.",
+  discard: "تجاهل",
+  keep_editing: "متابعة التحرير",
 } satisfies Partial<Dictionary>;
 
 export default ar;

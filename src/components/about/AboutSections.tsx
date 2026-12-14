@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useId, useState, useEffect } from 'react';
 import { notify } from '../ui/Toast';
 import { WhitePaperSection } from './WhitePaper';
 import { showAlert } from "../ui/Dialog";
@@ -364,6 +364,7 @@ export const GenesisSection = () => {
 export const MembershipPathSection = () => {
     const { t } = useLanguage();
     const [showSubModal, setShowSubModal] = useState(false);
+    const subFormId = useId(); // the subscription's form (its button sits in the modal's pinned row)
     const [email, setEmail] = useState("");
     const [submitting, setSubmitting] = useState(false);
 
@@ -426,8 +427,13 @@ export const MembershipPathSection = () => {
             </div>
 
             {showSubModal && (
-                <Modal title={t('stay_connected')} onClose={() => setShowSubModal(false)}>
-                    <form onSubmit={handleSubscribe} className="space-y-6 p-6">
+                <Modal title={t('stay_connected')} onClose={() => setShowSubModal(false)}
+                    footer={
+                        <button type="submit" form={subFormId} disabled={submitting} className="w-full bg-purple-600 text-white py-4 rounded-xl font-bold text-lg shadow-xl hover:bg-purple-700 transition-all">
+                            {submitting ? '...' : t('subscribe')}
+                        </button>
+                    }>
+                    <form id={subFormId} onSubmit={handleSubscribe} className="space-y-6 p-6">
                         <p className="text-slate-500 font-serif italic text-center">{t('transmission_note')}</p>
                         <input
                             type="email"
@@ -437,9 +443,6 @@ export const MembershipPathSection = () => {
                             className="w-full border-b-2 border-slate-200 p-4 text-center text-lg focus:border-purple-500 outline-none transition-colors dark:border-slate-700"
                             required
                         />
-                        <button type="submit" disabled={submitting} className="w-full bg-purple-600 text-white py-4 rounded-xl font-bold text-lg shadow-xl hover:bg-purple-700 transition-all">
-                            {submitting ? '...' : t('subscribe')}
-                        </button>
                     </form>
                 </Modal>
             )}

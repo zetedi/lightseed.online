@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect, useRef, FormEvent } from 'react';
+import React, { useId, useState, useEffect, useRef, FormEvent } from 'react';
 import { showAlert } from "../ui/Dialog";
 import { webLinksOf, type WebLink } from '../../domain/webLink';
 import { WebLinksEditor, type WebLinkRow } from '../ui/WebLinksEditor';
@@ -8,6 +8,7 @@ import { useSession } from '../../contexts/SessionContext';
 import { speak } from '../../utils/translations';
 import { Icons } from '../ui/Icons';
 import { Modal, modalButton } from '../ui/Modal';
+import { usePending } from '../../hooks/usePending';
 import { ImageStrip } from '../ui/ImageStrip';
 import { picturesToStore } from '../../domain/pictures';
 import { Picture } from '../ui/Picture';
@@ -104,6 +105,11 @@ export const EmitPulseModal: React.FC<EmitPulseModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
+  // The alignment form's id (its send sits in the modal's pinned row), and what the hand has
+  // written: the words, the doors, the category, and a tree growth's photographs (a vision's own
+  // picture, chosen with it, is no change the hand made).
+  const alignFormId = useId();
+  const pending = usePending({ pulseTitle, pulseBody, linkRows, growthCategory, photos: growthKind === 'tree' ? pulseImages : [] });
 
   // The walkthrough is a horizontal scroll-snap track. A focused target (tree or vision) skips the
   // "what's growing?" choice, so its pages are [subject, details]; otherwise [choice, subject, details].
@@ -243,19 +249,60 @@ export const EmitPulseModal: React.FC<EmitPulseModalProps> = ({
     : true;
   const isLast = step === pageKeys.length - 1;
 
+  // THE PINNED ROW (ui/Modal footer): the walkthrough's back · dots · next, and the mint on its
+  // last page; the alignment's send names its form.
+  const footer = matchCandidate ? (
+    <button type="submit" form={alignFormId} disabled={isSubmitting} className={modalButton('primary', { extra: 'uppercase tracking-wider' })}>
+      {isSubmitting ? t('minting') : t('send_request')}
+    </button>
+  ) : (
+    <div className="flex flex-col gap-3">
+      {isLast && (
+        <button
+          type="button"
+          onClick={() => handleMint()}
+          disabled={uploading || isSubmitting || (growthKind === 'tree' && !pulseImageUrl && !treeImage) || (growthKind === 'vision' && !selectedVision)}
+          className={modalButton('primary', { extra: 'uppercase tracking-wider' })}
+        >
+          <Icons.Stamp />
+          <span>{isSubmitting ? t('minting') : t('mint')}</span>
+        </button>
+      )}
+      <div className="flex items-center justify-between gap-3">
+        <button type="button" onClick={() => goToStep(step - 1)} disabled={step === 0}
+          className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 transition-colors hover:text-slate-800 disabled:opacity-30">
+          <Icons.ArrowLeft /> <span>{t('back')}</span>
+        </button>
+        <div className="flex items-center gap-1.5">
+          {pageKeys.map((_, n) => (
+            <span key={n} className={`h-1.5 rounded-full transition-all ${n === step ? 'w-5 bg-emerald-600' : 'w-1.5 bg-slate-200 dark:bg-slate-800'}`} />
+          ))}
+        </div>
+        {isLast ? (
+          <span className="w-12" />
+        ) : (
+          <button type="button" onClick={() => goToStep(step + 1)} disabled={!canAdvance}
+            className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 transition-colors hover:text-emerald-900 disabled:opacity-30 dark:text-emerald-300">
+            <span>{t('next')}</span> <Icons.ArrowRight size={16} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
   const uploadImage = (file: File) => handleImageUpload(file, `users/${lightseed?.uid}/pulses/${Date.now()}`).then(url => setPulseImages(prev => [...prev, url]));
 
   return (
-    <Modal title={matchCandidate ? t('propose_alignment') : (targetTree ? t('grow_name').replace('{name}', (targetTree as Lifetree).name) : (targetVision ? t('grow_name').replace('{name}', targetVision.title) : t('emit_pulse')))} onClose={onClose}>
+    <Modal title={matchCandidate ? t('propose_alignment') : (targetTree ? t('grow_name').replace('{name}', (targetTree as Lifetree).name) : (targetVision ? t('grow_name').replace('{name}', targetVision.title) : t('emit_pulse')))} onClose={onClose}
+      // The unsaved-changes question never mints: a seal is pressed on its own button, so the
+      // question offers only Discard and Keep editing.
+      footer={footer} pending={pending}>
       {matchCandidate ? (
-        <form onSubmit={handleAlignment} className="flex flex-col gap-4">
+        <form id={alignFormId} onSubmit={handleAlignment} className="flex flex-col gap-4">
           <div className="bg-sky-50 p-4 rounded text-sky-800 dark:bg-sky-950/40 dark:text-sky-200">
             {t('alignment_with')} <strong>{matchCandidate.title}</strong>.
             <br /><span className="text-xs">{t('alignment_request_desc')}</span>
           </div>
-          <button type="submit" disabled={isSubmitting} className={modalButton('primary', { extra: 'uppercase tracking-wider' })}>
-            {isSubmitting ? t('minting') : t('send_request')}
-          </button>
         </form>
       ) : (
         <div>
@@ -378,41 +425,12 @@ export const EmitPulseModal: React.FC<EmitPulseModalProps> = ({
                       onChange={e => setPulseBody(e.target.value)}
                     />
                     <WebLinksEditor rows={linkRows} onChange={setLinkRows} fieldClassName="h-10 w-full rounded border p-2 text-sm" />
-                    <button
-                      type="button"
-                      onClick={() => handleMint()}
-                      disabled={uploading || isSubmitting || (growthKind === 'tree' && !pulseImageUrl && !treeImage) || (growthKind === 'vision' && !selectedVision)}
-                      className={modalButton('primary', { extra: 'uppercase tracking-wider' })}
-                    >
-                      <Icons.Stamp />
-                      <span>{isSubmitting ? t('minting') : t('mint')}</span>
-                    </button>
                   </div>
                 </Page>
               );
             })}
           </div>
 
-          {/* Walkthrough nav: back · progress dots · next (or mint on the last page). */}
-          <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-            <button type="button" onClick={() => goToStep(step - 1)} disabled={step === 0}
-              className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 transition-colors hover:text-slate-800 disabled:opacity-30">
-              <Icons.ArrowLeft /> <span>{t('back')}</span>
-            </button>
-            <div className="flex items-center gap-1.5">
-              {pageKeys.map((_, n) => (
-                <span key={n} className={`h-1.5 rounded-full transition-all ${n === step ? 'w-5 bg-emerald-600' : 'w-1.5 bg-slate-200 dark:bg-slate-800'}`} />
-              ))}
-            </div>
-            {isLast ? (
-              <span className="w-12" />
-            ) : (
-              <button type="button" onClick={() => goToStep(step + 1)} disabled={!canAdvance}
-                className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 transition-colors hover:text-emerald-900 disabled:opacity-30 dark:text-emerald-300">
-                <span>{t('next')}</span> <Icons.ArrowRight size={16} />
-              </button>
-            )}
-          </div>
         </div>
       )}
     </Modal>

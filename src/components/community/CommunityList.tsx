@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useId, useState, useEffect } from 'react';
 import { visionOf } from '../../domain/papers';
 import { showAlert } from "../ui/Dialog";
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -17,7 +17,7 @@ import { notify } from '../ui/Toast';
 import { communityThemePresets } from '../../utils/theme';
 import { sanitizeRichText } from '../../utils/sanitize';
 import { Loading } from '../ui/Loading';
-import { Modal, ModalActions, modalButton } from '../ui/Modal';
+import { Modal, ModalActions, modalButton, submitForm } from '../ui/Modal';
 import { SectionHeader } from '../ui/SectionHeader';
 import { ListBox } from '../ui/ListBox';
 import { tabTone, CTA_GLOW } from '../../utils/tabTheme';
@@ -159,6 +159,10 @@ export const CommunityList: React.FC<CommunityListProps> = ({ onSelect, myTrees,
   const [newName, setNewName] = useState('');
   const [newDomain, setNewDomain] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+  // The new community's form: its id (its create sits in the modal's pinned row); it opens
+  // empty, so any word in it is a pending change, and letting it go empties it.
+  const createFormId = useId();
+  const closeCreate = () => { setShowCreate(false); setNewName(''); setNewDomain(''); };
   const [search, setSearch] = useState('');
   const [density, setDensity] = useListDensity('communities');
   // Where the viewer already stands: keeper / member / requested — read from the LIN once.
@@ -416,8 +420,19 @@ export const CommunityList: React.FC<CommunityListProps> = ({ onSelect, myTrees,
       </SectionHeader>
 
       {showCreate && (
-        <Modal title={t('register_community')} onClose={() => setShowCreate(false)}>
-          <form onSubmit={handleCreate} className="space-y-4">
+        <Modal title={t('register_community')} onClose={closeCreate}
+          pending={() => !!(newName.trim() || newDomain.trim())}
+          onSave={isCreating ? undefined : () => submitForm(createFormId)}
+          saveLabel="create_community"
+          footer={close => (
+            <ModalActions>
+              <button type="button" onClick={close} className={modalButton('secondary', { extra: 'flex-1' })}>{t('cancel')}</button>
+              <button type="submit" form={createFormId} disabled={isCreating} className={modalButton('primary', { extra: 'flex-1' })}>
+                {isCreating ? t('creating') : t('create_community')}
+              </button>
+            </ModalActions>
+          )}>
+          <form id={createFormId} onSubmit={handleCreate} className="space-y-4">
             <div>
               <label className="ml-1 text-xs font-bold uppercase text-slate-400">{t('name')}</label>
               <input
@@ -440,12 +455,6 @@ export const CommunityList: React.FC<CommunityListProps> = ({ onSelect, myTrees,
                 placeholder="example.com"
               />
             </div>
-            <ModalActions className="pt-2">
-              <button type="button" onClick={() => setShowCreate(false)} className={modalButton('secondary', { extra: 'flex-1' })}>{t('cancel')}</button>
-              <button type="submit" disabled={isCreating} className={modalButton('primary', { extra: 'flex-1' })}>
-                {isCreating ? t('creating') : t('create_community')}
-              </button>
-            </ModalActions>
           </form>
         </Modal>
       )}

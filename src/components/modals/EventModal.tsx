@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Modal, modalButton } from '../ui/Modal';
+import React, { useId, useState } from 'react';
+import { Modal, modalButton, submitForm } from '../ui/Modal';
 import { ImageStrip } from '../ui/ImageStrip';
 import { showAlert } from '../ui/Dialog';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -16,6 +16,7 @@ import { FieldLabel, TEXT_INPUT_SOFT, TEXT_AREA_SOFT } from '../ui/Field';
 import { SettingRow } from '../ui/SettingRow';
 import { Switch } from '../ui/Switch';
 import { Icons } from '../ui/Icons';
+import { usePending } from '../../hooks/usePending';
 
 /**
  * Plant a standalone event — anyone can, no community required. A community can later form
@@ -62,6 +63,9 @@ export const EventModal = ({
   const [imageUrls, setImageUrls] = useState<string[]>(event?.imageUrls?.length ? event.imageUrls : (event?.imageUrl ? [event.imageUrl] : (seed?.imageUrls || [])));
   const [linkRows, setLinkRows] = useState(rowsOf(event?.webLinks ?? seed?.webLinks));
   const [saving, setSaving] = useState(false);
+  // The form's id (its submit sits in the modal's pinned row), and what it held when it opened.
+  const formId = useId();
+  const pending = usePending({ title, date, endDate, location, maxParticipants, offersBeds, body, visibility, imageUrls, linkRows });
 
   // Filed under the being who plants it. The old `events/{uid}/…` fell to storage.rules'
   // catch-all, which grants writes to STAFF ONLY — so every other being's event image failed
@@ -118,8 +122,16 @@ export const EventModal = ({
   };
 
   return (
-    <Modal title={isEdit ? t('edit_event') : t('create_event')} onClose={onClose}>
-      <form onSubmit={submit} className="space-y-3">
+    <Modal title={isEdit ? t('edit_event') : t('create_event')} onClose={onClose}
+      pending={pending}
+      onSave={saving || uploading || !title.trim() ? undefined : () => submitForm(formId)}
+      saveLabel={isEdit ? 'save_changes' : 'create_event'}
+      footer={
+        <button type="submit" form={formId} disabled={saving || uploading || !title.trim()} className={modalButton('primary', { hue: 'sky' })}>
+          {saving ? t('creating') : (isEdit ? t('save_changes') : t('create_event'))}
+        </button>
+      }>
+      <form id={formId} onSubmit={submit} className="space-y-3">
         <input dir="auto" value={title} onChange={e => setTitle(e.target.value)} required placeholder={t('event_title_ph')} className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:bg-slate-900 dark:border-slate-700" />
         {/* The span: from, and (for a retreat) until — the end is optional, and must follow the beginning. */}
         <div className="grid gap-3 sm:grid-cols-2">
@@ -159,9 +171,6 @@ export const EventModal = ({
         </label>
         {/* The pictures, in the order they are kept — the first is the event's face (ui/ImageStrip). */}
         <ImageStrip images={imageUrls} onChange={setImageUrls} onAdd={addImage} uploading={uploading} cover />
-        <button type="submit" disabled={saving || uploading || !title.trim()} className={modalButton('primary', { hue: 'sky' })}>
-          {saving ? t('creating') : (isEdit ? t('save_changes') : t('create_event'))}
-        </button>
       </form>
     </Modal>
   );

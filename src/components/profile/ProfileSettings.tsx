@@ -267,7 +267,27 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
 
       {/* Delete Confirm Modal */}
       {showDeleteConfirm && (
-        <Modal title={t('delete_confirm_title')} onClose={() => setShowDeleteConfirm(false)}>
+        <Modal title={t('delete_confirm_title')} onClose={() => setShowDeleteConfirm(false)}
+          // The exit stays easy (GDPR is a promise, not a maze): the red act keeps the room and a
+          // clear margin on phones; Cancel is present but modest, never half the sheet.
+          footer={
+            <div className="flex items-stretch gap-3">
+              <button
+                onClick={() => setShowDeleteConfirm(false)}
+                className="shrink-0 bg-slate-100 hover:bg-slate-200 text-slate-600 px-5 py-3 rounded-xl text-sm font-bold transition-colors dark:bg-slate-800 dark:text-slate-300"
+              >
+                {t('cancel')}
+              </button>
+              <button
+                onClick={handleDeleteAccount}
+                disabled={isDeleting}
+                className="flex-1 min-w-0 bg-red-600 hover:bg-red-700 text-white px-4 py-3 rounded-xl text-sm font-bold shadow-lg shadow-red-200 transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                {isDeleting ? <div className="w-4 h-4 shrink-0 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <span className="shrink-0 [&>svg]:h-4 [&>svg]:w-4"><Icons.Trash /></span>}
+                <span className="truncate">{t('delete_account')}</span>
+              </button>
+            </div>
+          }>
           <div className="space-y-6">
             <div className="bg-red-50 border border-red-100 p-4 rounded-xl text-red-800 text-sm dark:bg-red-950/40 dark:border-red-900 dark:text-red-200">
               <p className="font-bold mb-1">{t('delete_confirm_desc')}</p>
@@ -317,24 +337,6 @@ export const ProfileSettings: React.FC<ProfileSettingsProps> = ({
               </div>
             )}
 
-            {/* The exit stays easy (GDPR is a promise, not a maze): the red act keeps the room
-                and a clear margin on phones; Cancel is present but modest, never half the sheet. */}
-            <div className="flex items-stretch gap-3 pt-1">
-              <button
-                onClick={() => setShowDeleteConfirm(false)}
-                className="shrink-0 bg-slate-100 hover:bg-slate-200 text-slate-600 px-5 py-3 rounded-xl text-sm font-bold transition-colors dark:bg-slate-800 dark:text-slate-300"
-              >
-                {t('cancel')}
-              </button>
-              <button
-                onClick={handleDeleteAccount}
-                disabled={isDeleting}
-                className="flex-1 min-w-0 bg-red-600 hover:bg-red-700 text-white px-4 py-3 rounded-xl text-sm font-bold shadow-lg shadow-red-200 transition-all active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50"
-              >
-                {isDeleting ? <div className="w-4 h-4 shrink-0 border-2 border-white border-t-transparent rounded-full animate-spin"></div> : <span className="shrink-0 [&>svg]:h-4 [&>svg]:w-4"><Icons.Trash /></span>}
-                <span className="truncate">{t('delete_account')}</span>
-              </button>
-            </div>
           </div>
         </Modal>
       )}

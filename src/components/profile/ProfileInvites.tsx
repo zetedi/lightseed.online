@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useId, useState, useEffect, useCallback } from 'react';
 import type { InvitePageCursor } from '@backend';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Icons } from '../ui/Icons';
 import { createNetworkInvite, getSentInvites, getInviteRequests, approveInviteRequest, declineInviteRequest, triggerSystemEmail } from '@backend';
 import { SectionTitle } from '../ui/SectionTitle';
 import { ProfileInviteBanners } from './ProfileInviteBanners';
-import { Modal } from '../ui/Modal';
+import { Modal, submitForm } from '../ui/Modal';
 import { speak } from '../../utils/translations';
 import { EmptyState } from '../ui/EmptyState';
 
@@ -43,6 +43,10 @@ export const ProfileInvites: React.FC<ProfileInvitesProps> = ({ uid, isSuperAdmi
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteMessage, setInviteMessage] = useState('');
   const [sendingInvite, setSendingInvite] = useState(false);
+  // The invitation's form: its id (its send sits in the modal's pinned row); it opens empty, so
+  // any word in it is a pending change, and letting it go empties it.
+  const inviteFormId = useId();
+  const closeInvite = () => { setShowInviteModal(false); setInviteEmail(''); setInviteMessage(''); };
 
   const [sentInvites, setSentInvites] = useState<SentInvite[]>([]);
   const [sentCursor, setSentCursor] = useState<InvitePageCursor | null>(null);
@@ -209,8 +213,21 @@ export const ProfileInvites: React.FC<ProfileInvitesProps> = ({ uid, isSuperAdmi
 
       {/* Invite Modal */}
       {showInviteModal && (
-        <Modal title={t('send_invite')} onClose={() => setShowInviteModal(false)}>
-          <form onSubmit={handleSendInvite} className="space-y-4">
+        <Modal title={t('send_invite')} onClose={closeInvite}
+          pending={() => !!(inviteEmail.trim() || inviteMessage.trim())}
+          onSave={sendingInvite ? undefined : () => submitForm(inviteFormId)}
+          saveLabel="send_invite"
+          footer={
+            <button
+              disabled={sendingInvite}
+              type="submit"
+              form={inviteFormId}
+              className="w-full btn-theme text-white font-bold py-2 rounded-lg transition-colors shadow-lg active:scale-95 disabled:opacity-50"
+            >
+              {sendingInvite ? t('loading') : t('send_invite')}
+            </button>
+          }>
+          <form id={inviteFormId} onSubmit={handleSendInvite} className="space-y-4">
             <p className="text-xs text-slate-500 mb-4">{t('invites_remaining')}: {invitesRemaining}</p>
             <input
               required
@@ -226,13 +243,6 @@ export const ProfileInvites: React.FC<ProfileInvitesProps> = ({ uid, isSuperAdmi
               value={inviteMessage}
               onChange={e => setInviteMessage(e.target.value)}
             />
-            <button
-              disabled={sendingInvite}
-              type="submit"
-              className="w-full btn-theme text-white font-bold py-2 rounded-lg transition-colors shadow-lg active:scale-95 disabled:opacity-50"
-            >
-              {sendingInvite ? t('loading') : t('send_invite')}
-            </button>
           </form>
         </Modal>
       )}

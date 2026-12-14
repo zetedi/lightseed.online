@@ -3,6 +3,7 @@ import { notify } from '../ui/Toast';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Icons } from '../ui/Icons';
 import { Modal, modalButton } from '../ui/Modal';
+import { usePending } from '../../hooks/usePending';
 import { ImageStrip } from '../ui/ImageStrip';
 import { picturesToStore } from '../../domain/pictures';
 import { useImageUpload } from '../../hooks/useImageUpload';
@@ -38,6 +39,8 @@ export const PlantBedModal: React.FC<{ lightHouse: LightHouse; onClose: () => vo
   const rooms = roomsOf(useBedKin({ id: '', lightHouseId: lightHouse.id, anchorUid: lightHouse.anchorUid || '' })).rooms;
   const [roomChoice, setRoomChoice] = useState('');
   const [roomName, setRoomName] = useState('');
+  // What the form held when it opened (ui/Modal pending).
+  const pending = usePending({ name, body, images, roomChoice, roomName });
 
   const imagine = async () => {
     if (imagining || uploading) return;
@@ -83,7 +86,19 @@ export const PlantBedModal: React.FC<{ lightHouse: LightHouse; onClose: () => vo
   };
 
   return (
-    <Modal title={`${t('offer_a_bed')} · ${lightHouse.name}`} onClose={onClose}>
+    <Modal title={`${t('offer_a_bed')} · ${lightHouse.name}`} onClose={onClose}
+      pending={pending}
+      onSave={name.trim() && !submitting ? () => void submit() : undefined}
+      saveLabel="offer_a_bed"
+      footer={
+        <div className="flex flex-col gap-2">
+          {err && <ErrorNote>{speak(err)}</ErrorNote>}
+          <button type="button" onClick={submit} disabled={submitting || !name.trim()}
+            className={modalButton('primary')}>
+            {submitting ? t('planting') : t('offer_a_bed')}
+          </button>
+        </div>
+      }>
       <div className="space-y-4">
         <div>
           <label className="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-400">{t('title')}</label>
@@ -129,11 +144,6 @@ export const PlantBedModal: React.FC<{ lightHouse: LightHouse; onClose: () => vo
             uploading={uploading}
             cover />
         </div>
-        {err && <ErrorNote>{speak(err)}</ErrorNote>}
-        <button type="button" onClick={submit} disabled={submitting || !name.trim()}
-          className={modalButton('primary')}>
-          {submitting ? t('planting') : t('offer_a_bed')}
-        </button>
       </div>
     </Modal>
   );

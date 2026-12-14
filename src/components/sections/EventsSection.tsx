@@ -1,5 +1,7 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useId, useState, useEffect, useCallback, useRef } from 'react';
 import { showAlert, showConfirm } from '../ui/Dialog';
+import { askToSave } from '../../services/dialogBus';
+import { sameValue } from '../../domain/autosave';
 import { webLinksOf, type WebLink } from '../../domain/webLink';
 import { spanProblem } from '../../domain/eventSpan';
 import { whenOf } from '../../utils/eventWhen';
@@ -26,6 +28,7 @@ import { Picture } from '../ui/Picture';
 import { FullViewButton } from '../ui/FullView';
 import { FieldLabel, TEXT_INPUT, TEXT_AREA } from '../ui/Field';
 import { SettingRow } from '../ui/SettingRow';
+import { submitForm } from '../ui/Modal';
 import { Switch } from '../ui/Switch';
 // Being-generic events section. Events are conceptually the same for communities, nodes and
 // personal profiles — only where they're rooted (and therefore how they're fetched/created)
@@ -77,6 +80,16 @@ interface EventsSectionProps {
   scopeAnchorUid?: string;
 }
 
+// The inline event form's values — what is compared to tell a pending change.
+type EventFormValues = {
+  eventTitle: string; eventDate: string; eventEndDate: string; eventLocation: string; eventBody: string;
+  eventVisibility: PulseVisibility; eventBeds: boolean; eventImageUrls: string[]; eventLinkRows: WebLinkRow[];
+};
+const EMPTY_EVENT_FORM: EventFormValues = {
+  eventTitle: '', eventDate: '', eventEndDate: '', eventLocation: '', eventBody: '',
+  eventVisibility: 'public', eventBeds: false, eventImageUrls: [], eventLinkRows: [],
+};
+
 // Events section — list, create and edit events for any entity (community, node, personal).
 export const EventsSection: React.FC<EventsSectionProps> = ({
   scope,
@@ -112,6 +125,41 @@ export const EventsSection: React.FC<EventsSectionProps> = ({
   const [isEventSaving, setIsEventSaving] = useState(false);
   const [isUploadingEventImage, setIsUploadingEventImage] = useState(false);
   const [showEventForm, setShowEventForm] = useState(false);
+  // THE FORM AS IT OPENED (ring 2026-12-14): empty for a new event, the event's own values for an
+  // edit. Closing asks only when the form now holds something else (dialogBus askToSave).
+  const formId = useId();
+  const formNow: EventFormValues = { eventTitle, eventDate, eventEndDate, eventLocation, eventBody, eventVisibility, eventBeds, eventImageUrls, eventLinkRows };
+  const [formOpenedWith, setFormOpenedWith] = useState<EventFormValues>(EMPTY_EVENT_FORM);
+  const formPending = showEventForm && !sameValue(formOpenedWith, formNow);
+  // Fill the form — and remember it as the form's opening, so only a later hand reads as pending.
+  const fillEventForm = (f: EventFormValues) => {
+    setEventTitle(f.eventTitle);
+    setEventDate(f.eventDate);
+    setEventEndDate(f.eventEndDate);
+    setEventLocation(f.eventLocation);
+    setEventBody(f.eventBody);
+    setEventVisibility(f.eventVisibility);
+    setEventBeds(f.eventBeds);
+    setEventImageUrls(f.eventImageUrls);
+    setEventLinkRows(f.eventLinkRows);
+    setFormOpenedWith(f);
+  };
+  // Put the form away, emptied: a create opened later never inherits an edit's values.
+  const closeEventForm = () => {
+    fillEventForm(EMPTY_EVENT_FORM);
+    setEditingEventId(null);
+    setShowEventForm(false);
+  };
+  // The header's toggle: opens an empty form, or closes the open one — asking first when it holds
+  // pending changes ("Save" submits the form, which closes it when the save stands).
+  const toggleEventForm = async () => {
+    if (!showEventForm) { fillEventForm(EMPTY_EVENT_FORM); setShowEventForm(true); return; }
+    if (!formPending) { closeEventForm(); return; }
+    const canSave = !!eventTitle.trim() && !isEventSaving && !isUploadingEventImage;
+    const answer = await askToSave(canSave, editingEventId ? 'save_changes' : 'create_event');
+    if (answer === 'save') submitForm(formId);
+    else if (answer === 'discard') closeEventForm();
+  };
 
   // Visibility choices follow the pulse scope. A personal profile has no dedicated pulse
   // scope (yet) — personal events live on the node ledger, so they get node-level audiences.
@@ -184,17 +232,7 @@ export const EventsSection: React.FC<EventsSectionProps> = ({
           authorPhoto: currentUserPhoto || undefined,
         });
       }
-      setEventTitle('');
-      setEventDate('');
-      setEventEndDate('');
-      setEventLocation('');
-      setEventBody('');
-      setEventVisibility('public');
-      setEventBeds(false);
-      setEventImageUrls([]);
-      setEventLinkRows([]);
-      setEditingEventId(null);
-      setShowEventForm(false);
+      closeEventForm();
       refreshEvents();
       // A NEW event tells every other events view (the dashboard banner, other tabs) to
       // re-fetch. An EDIT already announced itself from updateEvent, patch and all — a second,
@@ -228,15 +266,17 @@ export const EventsSection: React.FC<EventsSectionProps> = ({
   // Begin editing an existing event: prefill the form and reveal it.
   const startEditEvent = (ev: Pulse) => {
     setEditingEventId(ev.id);
-    setEventTitle(ev.title || '');
-    setEventBody(ev.content || ev.body || '');
-    setEventDate(ev.eventDate || '');
-    setEventEndDate(ev.eventEndDate || '');
-    setEventLocation(ev.eventLocation || '');
-    setEventVisibility((ev.visibility as PulseVisibility) || 'public');
-    setEventBeds(ev.eventBeds === true);
-    setEventImageUrls(ev.imageUrls?.length ? ev.imageUrls : (ev.imageUrl ? [ev.imageUrl] : []));
-    setEventLinkRows(rowsOf(ev.webLinks));
+    fillEventForm({
+      eventTitle: ev.title || '',
+      eventBody: ev.content || ev.body || '',
+      eventDate: ev.eventDate || '',
+      eventEndDate: ev.eventEndDate || '',
+      eventLocation: ev.eventLocation || '',
+      eventVisibility: (ev.visibility as PulseVisibility) || 'public',
+      eventBeds: ev.eventBeds === true,
+      eventImageUrls: ev.imageUrls?.length ? ev.imageUrls : (ev.imageUrl ? [ev.imageUrl] : []),
+      eventLinkRows: rowsOf(ev.webLinks),
+    });
     setShowEventForm(true);
   };
 
@@ -245,14 +285,14 @@ export const EventsSection: React.FC<EventsSectionProps> = ({
       <div className="mb-4 flex items-center justify-between gap-3">
         <SectionTitle title={t('events')} sub={t('events_sub')} />
         {canEdit && (
-          <button onClick={() => { const next = !showEventForm; setShowEventForm(next); if (!next) setEditingEventId(null); }} className="inline-flex shrink-0 items-center gap-1.5 rounded-full btn-theme px-4 py-2 text-xs font-bold text-white shadow-md transition-colors">
+          <button onClick={() => void toggleEventForm()} className="inline-flex shrink-0 items-center gap-1.5 rounded-full btn-theme px-4 py-2 text-xs font-bold text-white shadow-md transition-colors">
             {showEventForm ? <Icons.Close /> : <Icons.Plus />}<span>{editingEventId ? t('edit_event') : t('create_event')}</span>
           </button>
         )}
       </div>
 
       {canEdit && showEventForm && (
-        <form onSubmit={handleCreateEvent} className="mb-8 space-y-3 rounded-2xl border border-slate-100 bg-slate-50/50 p-5 dark:bg-slate-900/50 dark:border-slate-800">
+        <form id={formId} onSubmit={handleCreateEvent} className="mb-8 space-y-3 rounded-2xl border border-slate-100 bg-slate-50/50 p-5 dark:bg-slate-900/50 dark:border-slate-800">
           <input dir="auto" value={eventTitle} onChange={e => setEventTitle(e.target.value)} className="h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:bg-slate-900 dark:border-slate-700" placeholder={t('event_title_ph')} required />
           {/* The span (domain/eventSpan): from, and for a retreat until — optional, after the beginning. */}
           <div className="grid gap-3 sm:grid-cols-2">
@@ -283,9 +323,13 @@ export const EventsSection: React.FC<EventsSectionProps> = ({
           </label>
           {/* The pictures, in the order they are kept — the first is the event's face (ui/ImageStrip). */}
           <ImageStrip images={eventImageUrls} onChange={setEventImageUrls} onAdd={handleAddEventImage} uploading={isUploadingEventImage} cover alt={i => `${t('events')} ${i + 1}`} />
-          <button type="submit" disabled={isEventSaving || isUploadingEventImage || !eventTitle.trim()} className="w-full rounded-2xl btn-theme py-3 text-sm font-bold text-white shadow-lg shadow-sky-600/20 transition-all disabled:opacity-50">
-            {isEventSaving ? t('creating') : (editingEventId ? t('save_changes') : t('create_event'))}
-          </button>
+          {/* THE PINNED ROW (ring 2026-12-14): the save stays at the screen's foot while the form
+              is in view, however long the form grows. */}
+          <div className="sticky bottom-0 z-10 -mx-5 -mb-5 rounded-b-2xl border-t border-slate-100 bg-slate-50/95 px-5 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
+            <button type="submit" disabled={isEventSaving || isUploadingEventImage || !eventTitle.trim()} className="w-full rounded-2xl btn-theme py-3 text-sm font-bold text-white shadow-lg shadow-sky-600/20 transition-all disabled:opacity-50">
+              {isEventSaving ? t('creating') : (editingEventId ? t('save_changes') : t('create_event'))}
+            </button>
+          </div>
         </form>
       )}
 

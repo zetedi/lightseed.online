@@ -1,10 +1,11 @@
 
-import React, { useState, FormEvent } from 'react';
+import React, { useId, useState, FormEvent } from 'react';
 import { showAlert } from "../ui/Dialog";
 import { normalizeWebLink, webLinkProblem } from '../../domain/webLink';
 import { useLanguage } from '../../contexts/LanguageContext';
 import { Icons } from '../ui/Icons';
-import { Modal, modalButton } from '../ui/Modal';
+import { Modal, modalButton, submitForm } from '../ui/Modal';
+import { usePending } from '../../hooks/usePending';
 import { ImageStrip } from '../ui/ImageStrip';
 import { picturesToStore } from '../../domain/pictures';
 import { AutocompleteInput } from '../ui/AutocompleteInput';
@@ -51,6 +52,9 @@ export const CreateVisionModal: React.FC<CreateVisionModalProps> = ({
   const [localUploading, setLocalUploading] = useState(false);
   // Inline (a showAlert here appears BEHIND the modal, so the reason was invisible).
   const [genError, setGenError] = useState<string | null>(null);
+  // The form's id (its submit sits in the modal's pinned row), and what it held when it opened.
+  const formId = useId();
+  const pending = usePending({ visionTitle, visionBody, visionLink, visionImages, visibility, visionDomain });
 
   const handleGenerateImage = async () => {
     setGenError(null);
@@ -107,8 +111,21 @@ export const CreateVisionModal: React.FC<CreateVisionModalProps> = ({
   }
 
   return (
-    <Modal title={t('create_vision')} onClose={onClose}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <Modal title={t('create_vision')} onClose={onClose}
+      pending={pending}
+      onSave={uploading || localUploading || isSubmitting ? undefined : () => submitForm(formId)}
+      saveLabel="create_vision"
+      footer={
+        <button
+            type="submit"
+            form={formId}
+            disabled={uploading || localUploading || isSubmitting}
+            className={modalButton('primary', { hue: 'amber' })}
+        >
+            {isSubmitting ? t('creating') : t('create_vision')}
+        </button>
+      }>
+      <form id={formId} onSubmit={handleSubmit} className="flex flex-col gap-4">
         {/* The vision's pictures, arranged by hand — the first is its face (ui/ImageStrip). */}
         <ImageStrip
             images={visionImages}
@@ -189,14 +206,6 @@ export const CreateVisionModal: React.FC<CreateVisionModalProps> = ({
                 <option value="private">{t('vis_private')}</option>
             </select>
         </label>
-
-        <button
-            type="submit"
-            disabled={uploading || localUploading || isSubmitting} 
-            className={modalButton('primary', { hue: 'amber' })}
-        >
-            {isSubmitting ? t('creating') : t('create_vision')}
-        </button>
       </form>
     </Modal>
   );
