@@ -72,7 +72,7 @@ export const onReachCreated = onDocumentCreated({ document: "pulses/{pulseId}", 
     if (!snap) return;
     const pulse = snap.data() as any;
 
-    if (pulse.type !== 'reach') return;
+    if (!pulse || pulse.type !== 'reach') return; // no data: deleted before the trigger read it
 
     // Recipients = everyone in the thread for a group reach (participantUids), or the single
     // addressed recipient for a 1:1 (recipientUid). Never the author of the message.

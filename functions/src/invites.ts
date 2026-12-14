@@ -33,8 +33,10 @@ const publicNameByPerson = async (uid: string, person: any | null): Promise<stri
 export const onJoinRequestCreated = onDocumentCreated("links/{linkId}", async (event) => {
     const snap = event.data;
     if (!snap) return;
+    // A link deleted before the trigger reads it arrives with no data (seen when a knock is
+    // withdrawn at once): nothing to tell.
     const link = snap.data() as any;
-    if (link.rel !== "join_request") return;
+    if (!link || link.rel !== "join_request") return;
 
     try {
         const [communitySnap, personSnap, stewardSnap] = await Promise.all([

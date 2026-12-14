@@ -47,6 +47,7 @@ export const onLifetreeCreated = onDocumentCreated("lifetrees/{treeId}", async (
     const snap = event.data;
     if (!snap) return;
     const tree = snap.data() as any;
+    if (!tree) return; // deleted before the trigger read it (the onJoinRequestCreated guard)
     const anchorUid = tree.anchorUid as string;
     if (!anchorUid || anchorUid === "GENESIS_SYSTEM") return;
     try {
