@@ -12,32 +12,34 @@ import type { Lifetree, Pulse } from '../types';
 // (components/event/EventSignup) reach the soil through here.
 //
 // The order and the outcomes are the law's (domain/eventStay signUpWith): the range is judged,
-// then the tree is enlisted (the participant link it always was), then the bed is asked (an
+// then the person goes (their own `attends` link, ring 2026-12-14), then the bed is asked (an
 // ordinary stay that names the gathering). Nothing is rolled back. This file lends the two
-// hands. With `joined` the tree already stands there and the bed alone is asked.
+// hands. With `going` the person already goes and the bed alone is asked.
 
 export interface BedAsk { offered: OfferedBed<Lifetree>; fromDate: string; toDate: string; note: string }
 
 export const signUpForEvent = (p: {
   event: Pick<Pulse, 'id' | 'title' | 'visibility' | 'eventDate' | 'eventEndDate'>;
-  tree: Lifetree;
-  joined: boolean;
-  // The guest: the uid the stay is bound to, and the public name the keeper reads.
-  guest: { uid: string; name: string };
+  going: boolean;
+  // The guest: the uid that goes and that the stay is bound to, the public name the keeper reads,
+  // and the tree the guest keeps, if any — shown to the bed's keeper beside the ask, nothing more.
+  guest: { uid: string; name: string; tree?: Lifetree | null };
   nowMs: number;
   ask?: BedAsk;
 }): Promise<SignupOutcome> => {
   const ask = p.ask;
   return signUpWith(
-    { joined: p.joined, window: eventStayWindow(p.event), nowMs: p.nowMs, ask: ask && { fromDate: ask.fromDate, toDate: ask.toDate } },
+    { going: p.going, window: eventStayWindow(p.event), nowMs: p.nowMs, ask: ask && { fromDate: ask.fromDate, toDate: ask.toDate } },
     {
-      enlist: () => graphStore.link(p.tree.id, 'participant', p.event.id),
+      attend: async () => {
+        await graphStore.link(p.guest.uid, 'attends', p.event.id);
+        announce('attending', p.event.id);
+      },
       askBed: async () => {
         if (!ask) return;
         await requestStay(
           ask.offered.bed,
-          // The guest shows the tree that stands at the gathering.
-          { uid: p.guest.uid, name: p.guest.name, tree: { id: p.tree.id, name: p.tree.name, growthUrl: p.tree.latestGrowthUrl || p.tree.imageUrl || '' } },
+          { uid: p.guest.uid, name: p.guest.name, ...(p.guest.tree ? { tree: { id: p.guest.tree.id, name: p.guest.tree.name, growthUrl: p.guest.tree.latestGrowthUrl || p.guest.tree.imageUrl || '' } } : {}) },
           {
             fromDate: ask.fromDate, toDate: ask.toDate, note: ask.note, unit: unitToAsk(ask.offered.unit.kind),
             // The stay names the gathering; its title rides only when the gathering is public

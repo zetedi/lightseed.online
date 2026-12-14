@@ -22,19 +22,19 @@ import {
   bedsFreeForNights, nightIsFull, bedsUnread, eventDayGrid, signupWord, signupEnded,
   type NightPick, type StayWindow,
 } from '../../domain/eventStay';
-import type { Lifetree, Pulse } from '../../types';
+import type { Pulse } from '../../types';
 
 // THE SIGNUP OF A GATHERING THAT OFFERS BEDS (domain/eventStay, ring 2026-12-13). Where the
-// event's switch is on, enlisting a tree opens this modal: the tree that will stand there, and
-// a switch to add a bed — the nights chosen on a calendar that holds only the gathering's
-// days, the bed among those of the gathering's place that are free for all of them
-// (hooks/useGatheringBeds). Joining is the participant link it always was; the bed is an
-// ordinary stay the bed's keeper answers, remembering the gathering it was asked with.
+// event's switch is on and a night is still ahead, going opens this modal: the person who goes
+// (ring 2026-12-14 — a person goes, never a tree), and a switch to add a bed — the nights
+// chosen on a calendar that holds only the gathering's days, the bed among those of the
+// gathering's place that are free for all of them (hooks/useGatheringBeds). Going is the
+// person's own `attends` link; the bed is an ordinary stay the bed's keeper answers,
+// remembering the gathering it was asked with.
 //
 // Two writes, in the law's order (domain/eventStay signUpWith, through hooks/useEventSignup):
-// the tree is enlisted, then the bed is asked. A failed ask leaves the tree enlisted and says
-// so (signupWord). With `joined` the tree already stands there and the modal asks for the bed
-// alone.
+// the person goes, then the bed is asked. A failed ask leaves them going and says so
+// (signupWord). With `going` they already go and the modal asks for the bed alone.
 
 const WEEKDAY_KEYS = ['wd_su', 'wd_mo', 'wd_tu', 'wd_we', 'wd_th', 'wd_fr', 'wd_sa'] as const;
 // A line said inside the bed list's frame, where the list would stand.
@@ -194,21 +194,21 @@ const BedAskPanel = ({ event, stayWindow: w, nowMs, busy, confirmLabel, onConfir
   );
 };
 
-export const EventSignup = ({ event, tree, joined = false, onClose, onDone }: {
+export const EventSignup = ({ event, going = false, onClose }: {
   event: Pulse;
-  tree: Lifetree;            // the tree that stands, or will stand, at the gathering
-  joined?: boolean;          // it already stands there: the bed alone is asked
+  going?: boolean;           // the reader already goes: the bed alone is asked
   onClose: () => void;
-  onDone: () => void;        // a write stood: the lists that show it re-read
 }) => {
   const { t } = useLanguage();
-  const { lightseed, nameAs } = useSession();
+  const { lightseed, publicName, activeTree } = useSession();
   const uid = lightseed?.uid;
+  // The tree the guest keeps, shown to the bed's keeper beside the ask (nothing more).
+  const guestTree = activeTree && activeTree.anchorUid === uid ? activeTree : null;
   // Captured once — a calendar needs a day, not a ticking clock (and render stays pure).
   const [nowMs] = useState(() => Date.now());
   const w = useMemo(() => eventStayWindow(event), [event]);
   const nightsAhead = hasNightsAhead(w, todayStr(nowMs));
-  const [addBed, setAddBed] = useState(joined);
+  const [addBed, setAddBed] = useState(going);
   const [busy, setBusy] = useState(false);
   // The pinned row's seat for the bed panel's ask (a callback ref: set when the row is drawn).
   const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
@@ -218,10 +218,9 @@ export const EventSignup = ({ event, tree, joined = false, onClose, onDone }: {
     if (busy || !uid) return;
     setBusy(true);
     // The guest is named by the public name (domain/publicName). The range is judged at the
-    // moment of the write, not of the modal's opening.
-    const result = await signUpForEvent({ event, tree, joined, guest: { uid, name: nameAs(tree.name) || '' }, nowMs: Date.now(), ask });
-    // The tree was enlisted here: the list that shows it re-reads, whatever became of the bed.
-    if ((result.outcome === 'done' || result.outcome === 'bed_failed') && result.enlisted) onDone();
+    // moment of the write, not of the modal's opening. The lists that show who goes re-read
+    // on the hand's own announcement (hooks/useEventSignup).
+    const result = await signUpForEvent({ event, going, guest: { uid, name: publicName || '', tree: guestTree }, nowMs: Date.now(), ask });
     const word = signupWord(result);
     if (result.outcome === 'done') notify(result.bedAsked ? `🛏️ ${speak(word)}` : speak(word));
     else showAlert(word);
@@ -230,10 +229,9 @@ export const EventSignup = ({ event, tree, joined = false, onClose, onDone }: {
     else setBusy(false);
   };
 
-  const img = tree.latestGrowthUrl || tree.imageUrl || '';
   return (
-    <Modal title={t(joined ? 'event_signup_bed_title' : 'event_signup_title')} onClose={onClose}
-      footer={asking ? <div ref={setActionSlot} /> : joined ? undefined : (
+    <Modal title={t(going ? 'event_signup_bed_title' : 'event_signup_title')} onClose={onClose}
+      footer={asking ? <div ref={setActionSlot} /> : going ? undefined : (
         <button type="button" disabled={busy} onClick={() => confirm()} className={modalButton('primary', { hue: 'sky' })}>
           {busy ? '…' : t('event_signup_join')}
         </button>
@@ -241,16 +239,14 @@ export const EventSignup = ({ event, tree, joined = false, onClose, onDone }: {
       <div className="space-y-4">
         <div>
           <p dir="auto" className="mb-2 truncate text-sm font-semibold text-slate-700 dark:text-slate-200">{event.title}</p>
-          <Caption>{t('event_signup_tree')}</Caption>
+          <Caption>{t('event_signup_as')}</Caption>
           <div className="mt-2 flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900">
-            {img
-              ? <Picture size={480} src={img} alt="" className="h-9 w-9 flex-none rounded-full object-cover" referrerPolicy="no-referrer" />
-              : <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-emerald-50 text-emerald-500 dark:bg-emerald-950/40"><Icons.Tree /></span>}
-            <span dir="auto" className="min-w-0 flex-1 truncate text-sm font-bold text-slate-800 dark:text-slate-100">{tree.name}</span>
+            <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-emerald-50 text-emerald-500 dark:bg-emerald-950/40"><Icons.Profile /></span>
+            <span dir="auto" className="min-w-0 flex-1 truncate text-sm font-bold text-slate-800 dark:text-slate-100">{publicName || t('someone')}</span>
           </div>
         </div>
 
-        {!joined && (
+        {!going && (
           <SettingRow
             icon={<Icons.Moon />}
             title={t('event_signup_add_bed')}
@@ -261,8 +257,8 @@ export const EventSignup = ({ event, tree, joined = false, onClose, onDone }: {
 
         {asking && w ? (
           <BedAskPanel event={event} stayWindow={w} nowMs={nowMs} busy={busy} onConfirm={confirm} actionSlot={actionSlot}
-            confirmLabel={t(joined ? 'event_signup_ask_bed' : 'event_signup_join_with_bed')} />
-        ) : joined ? (
+            confirmLabel={t(going ? 'event_signup_ask_bed' : 'event_signup_join_with_bed')} />
+        ) : going ? (
           <p className="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-center text-xs text-slate-500 dark:border-slate-700">
             {t(!w ? 'event_stay_undated' : 'event_signup_nights_past')}
           </p>

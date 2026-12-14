@@ -8262,3 +8262,80 @@ the form scrolls, an untouched form closed at once, a changed one asked; Save su
 closed, Keep editing kept the words, Discard closed. NOT walked: the other forms, the inline
 event form's pinned save, and the two-way question of a growth or a planting (their words are
 held by `tests/dialogBus.test.ts`, the wiring by the types).
+
+### 2026-12-14 — A person goes to a gathering
+
+Zoltán: "participating in an even is for the guest, not tree maybe, what do you think?" Aspen
+agreed: a tree does not travel to a retreat, a being does, and the bed it asks for was always
+the person's (a stay is bound to a uid). Then: "go with the guest-participation change (joining
+as a person, plus an "events I attended" list with a History button)."
+
+This ring changes three earlier ones for gatherings: "A tree participates through its keeper"
+(2026-10-25), the circle that "forms from those who stood there" (2026-09-27), and the signup of
+"A bed with the signup" (2026-12-13). For visions and communities nothing changes: a tree still
+stands with a vision, and a community still invites a tree.
+
+The relation. `attends`, from a person's uid to an event's id (`<uid>__attends__<eventId>`): one
+link, laid and laid down by that person. One person is one place, whatever trees they keep.
+
+Guaranteed now:
+- only the person lays their own `attends` link, and only to a gathering they may read (on the
+  origin: `firestore.rules`, the event read as `canReadPulse` reads it; on the node: the link
+  command of migration 084, through `seed.can_read_pulse`); they lay it down themselves, and
+  staff may lay it down too; no one lays it for another, staff neither (on the origin `attends`
+  is kept out of staff's link mint); on the origin it comes in the graph's own shape, at the
+  server's moment (the people list is ordered by it; the node's moment is the database's); an
+  account deleted takes its links with it;
+- a tree no longer participates in a gathering: both soils refuse a `participant` link whose
+  `to` is a pulse standing under that id, to staff too (the refusal judges the id as it stands
+  at the write; a link laid to an id before a gathering is born there is read by nothing). What
+  stood moves to the trees' anchors, each person once per gathering, the earliest moment kept:
+  on the node by migration 084, on the origin by `scripts/attend-as-persons.mjs` (a dry run
+  unless `--write`; six links to six gatherings stood there on 2026-12-14, and the run is the
+  guardian's to authorize). A link never recorded whose hand laid it, and any keeper could
+  enlist a tree, so the anchor is credited: for a moved link the going is the anchor's by
+  inheritance, not their own word. The dry run names every tree that had other keepers; on
+  2026-12-14 none of the six had;
+- the join is on the gathering's own face, beside its details and on its Participants page: one
+  tap, or, where the gathering offers beds with a night still ahead, the signup, whose two
+  writes keep their one order (the person goes, then the bed is asked; `domain/eventStay`
+  `signUpWith`); once the gathering's last day has ended the same tap reads "I was there", so
+  the History can hold what was lived;
+- the people going are listed by their public names (`domain/publicName`: an anonymous being by
+  its tree's name), and the card counts people;
+- the event circle gathers the former and every person who went to any occurrence of the
+  lineage; a circle formed from now on takes in no tree (one formed before keeps the trees it
+  took in, as any community keeps a tree it invited);
+- the profile's Events tab lists the gatherings the person goes to, the coming ones first; the
+  History button shows the ones that have passed (`domain/attendance` `attendedOnView` and
+  `gatheringEnded`, tested to agree with the forest's Past, `eventsOnView`).
+
+Not guaranteed:
+- the soil does not count places: the room (`eventMaxParticipants`) is the face's, which closes
+  the join when it is full, as it was for trees;
+- who goes is readable by anyone who knows the gathering's id, as tree participation was and as
+  every link is (links are world-readable on both soils). The face lists the people only to
+  those who may read the gathering; the links themselves are not hidden. Named in QUESTIONS;
+- the host cannot remove a person who goes; only staff can, on both soils;
+- going is the person's own word, not a record of presence: neither soil nor face refuses it
+  for a gathering that has passed, and no one confirms it;
+- leaving does not withdraw a bed asked with the signup, nor does withdrawing the bed leave.
+
+Verified: `npm run check` (1,908 tests, `tests/attendance.test.ts` among them), `npm run
+test:rules` (323: the going, its shape and moment, a circle's gathering to its tree circle,
+staff never laying another's going nor a tree at a gathering, the tree refused), `npm run
+test:seed` (267: the link door with the circle and staff, the move from a database before 084,
+the circle from people, the node's living path), `npm run test:seed:docker` (the node in its
+container: Alice goes through the link door, the circle forms from her), `npm run
+test:living:origin` (32: Chen goes, the host may not lay it for him, the circle and its
+gathering from people). A four-layer review by a second hand found eight things; all are mended
+or named here. Walked in a harness over a stub soil: Join, the
+room filling to 3 of 3, Leave reopening it, the card's count following, the profile's list and
+its History, "You were there" on a past gathering, Arabic right to left. NOT walked: the signup
+with beds since this ring, the real app on either soil, the origin's move (its dry run is the
+first step of the deploy).
+
+Found on the way, not changed here: in the living data a REFUSED link create exhausts the rules
+engine's 1,000-expression budget (the committed rules did the same for `descends_from`); a refusal
+stays a refusal, but the links create rule stands near the ceiling, and an allowed write judged
+late in its chain could one day be refused for cost alone.

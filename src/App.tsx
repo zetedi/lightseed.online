@@ -556,7 +556,6 @@ const AppContent = () => {
                                         activeTree={activeTree}
                                         onClose={() => setSelectedPulse(null)}
                                         currentUserId={lightseed?.uid}
-                                        myTrees={myTrees}
                                         hostStrictScope={activeCommunity?.strictScope}
                                         onOpenOffering={(offering) => setSelectedPulse(offering)}
                                     />

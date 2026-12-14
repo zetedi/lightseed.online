@@ -1,6 +1,7 @@
 // A BED WITH THE SIGNUP (ring 2026-12-13). A gathering may offer beds with its signup: a switch
-// on the event (`eventBeds`), turned by the hand that edits it. Where it is on, the being who
-// enlists a tree may ask, in the same gesture, for a bed on the gathering's nights — an
+// on the event (`eventBeds`), turned by the hand that edits it. Where it is on, the person who
+// goes (ring 2026-12-14: a person goes to a gathering, `attends`) may ask, in the same gesture,
+// for a bed on the gathering's nights — an
 // ordinary stay (domain/stay) of an ordinary bed, which the bed's keeper answers as any other.
 // The stay remembers the gathering it was asked with (`eventId`; `eventTitle` when the
 // gathering is public).
@@ -31,8 +32,8 @@
 //  · a bed is listed for a range only when its whole unit is free for the whole range; a bed
 //    whose nights — or whose unit-mate's nights — could not be read is not listed, and a
 //    night is called full only when every bed was read and none is free;
-//  · the signup's two writes go in one order, the tree and then the bed, and each outcome has
-//    its own word: a failed ask after the tree was enlisted says that the tree stands and the
+//  · the signup's two writes go in one order, the person's going and then the bed, and each
+//    outcome has its own word: a failed ask after the person went says that they go and the
 //    bed was not asked (signUpWith, signupWord);
 //  · a gathering that is not public is named on the stay by its id alone: the bed's keeper,
 //    who may not be allowed to see it, reads that there is one and nothing of it.
@@ -42,11 +43,11 @@
 // NOT GUARANTEED:
 //  · THE SOIL DOES NOT JUDGE THE NIGHTS AGAINST THE GATHERING. A stay that names a gathering
 //    is the guest's word, as its note is: no rule or migration asks that the gathering exists,
-//    offers beds, or holds those nights, nor that the guest's tree stands there. It grants
+//    offers beds, or holds those nights, nor that the guest goes there. It grants
 //    nothing — the keeper answers every stay. The face alone keeps the range inside the days;
 //  · WHICH BEDS ARE LISTED IS THE FACE'S LAW, NOT A PERMISSION: any signed-in being may ask
 //    any bed they can see, as before, and may write any gathering's name on the stay;
-//  · nothing is rolled back: a failed ask leaves the tree enlisted;
+//  · nothing is rolled back: a failed ask leaves the person going;
 //  · leaving the gathering does not withdraw the stay, and withdrawing the stay does not
 //    leave the gathering;
 //  · a requested, unanswered stay reads free (occupancy holds accepted stays only), so two
@@ -207,53 +208,53 @@ export const nightIsFull = (beds: readonly BedMarks[], nights: BedsNights, night
 export const bedsUnread = (beds: readonly BedMarks[], nights: BedsNights): number =>
   beds.filter(bed => !readUnit(bed, beds, nights)).length;
 
-// THE SIGNUP'S TWO WRITES, in their one order: the tree is enlisted (unless it already stands
-// there), then the bed is asked. The range is judged BEFORE either write; nothing is rolled
-// back afterwards. The hands are the caller's (hooks/useEventSignup) — this law holds the
-// order and names what happened.
+// THE SIGNUP'S TWO WRITES, in their one order: the person goes (unless they already go), then
+// the bed is asked. The range is judged BEFORE either write; nothing is rolled back afterwards.
+// The hands are the caller's (hooks/useEventSignup) — this law holds the order and names what
+// happened.
 export type SignupOutcome =
-  | { outcome: 'done'; enlisted: boolean; bedAsked: boolean }
+  | { outcome: 'done'; went: boolean; bedAsked: boolean }
   | { outcome: 'refused'; problem: string }                         // nothing was written
-  | { outcome: 'enlist_failed'; message: string }                   // nothing was written
-  | { outcome: 'bed_failed'; enlisted: boolean; message: string };  // the bed was not asked; the tree stands if it was enlisted here
+  | { outcome: 'attend_failed'; message: string }                   // nothing was written
+  | { outcome: 'bed_failed'; went: boolean; message: string };      // the bed was not asked; the person goes if they went here
 
 const messageOf = (e: unknown): string => (e instanceof Error ? e.message : '');
 
 export const signUpWith = async (
-  plan: { joined: boolean; window: StayWindow | null; nowMs: number; ask?: { fromDate: string; toDate: string } },
-  hands: { enlist: () => Promise<unknown>; askBed: () => Promise<unknown> },
+  plan: { going: boolean; window: StayWindow | null; nowMs: number; ask?: { fromDate: string; toDate: string } },
+  hands: { attend: () => Promise<unknown>; askBed: () => Promise<unknown> },
 ): Promise<SignupOutcome> => {
   if (plan.ask) {
     const problem = eventStayProblem(plan.window, plan.ask.fromDate, plan.ask.toDate, plan.nowMs);
     if (problem) return { outcome: 'refused', problem };
   }
-  const enlisting = !plan.joined;
-  if (enlisting) {
-    try { await hands.enlist(); } catch (e) { return { outcome: 'enlist_failed', message: messageOf(e) }; }
+  const went = !plan.going;
+  if (went) {
+    try { await hands.attend(); } catch (e) { return { outcome: 'attend_failed', message: messageOf(e) }; }
   }
-  if (!plan.ask) return { outcome: 'done', enlisted: enlisting, bedAsked: false };
-  try { await hands.askBed(); } catch (e) { return { outcome: 'bed_failed', enlisted: enlisting, message: messageOf(e) }; }
-  return { outcome: 'done', enlisted: enlisting, bedAsked: true };
+  if (!plan.ask) return { outcome: 'done', went, bedAsked: false };
+  try { await hands.askBed(); } catch (e) { return { outcome: 'bed_failed', went, message: messageOf(e) }; }
+  return { outcome: 'done', went, bedAsked: true };
 };
 
 // What is said of an outcome: a key the dictionary speaks, or the soil's own line. A failed
-// ask after the tree was enlisted has its own sentence — the tree stands, the bed was not
-// asked — whatever the soil said.
+// ask after the person went has its own sentence — they go, the bed was not asked — whatever
+// the soil said.
 export type SignupWord = Extract<DomainKey,
   'event_signup_toast' | 'event_signup_bed_toast' | 'stay_requested_toast' | 'event_signup_bed_failed' | 'err_participation' | 'err_stay_request'>;
 export const signupWord = (r: SignupOutcome): string => {
   switch (r.outcome) {
     case 'refused': return r.problem;
-    case 'enlist_failed': return r.message || ('err_participation' satisfies SignupWord);
-    case 'bed_failed': return r.enlisted ? ('event_signup_bed_failed' satisfies SignupWord) : r.message || ('err_stay_request' satisfies SignupWord);
-    case 'done': return (!r.bedAsked ? 'event_signup_toast' : r.enlisted ? 'event_signup_bed_toast' : 'stay_requested_toast') satisfies SignupWord;
+    case 'attend_failed': return r.message || ('err_participation' satisfies SignupWord);
+    case 'bed_failed': return r.went ? ('event_signup_bed_failed' satisfies SignupWord) : r.message || ('err_stay_request' satisfies SignupWord);
+    case 'done': return (!r.bedAsked ? 'event_signup_toast' : r.went ? 'event_signup_bed_toast' : 'stay_requested_toast') satisfies SignupWord;
   }
 };
-// Is the gesture over? When all was done — and when the tree was enlisted here though the bed
-// failed: what remains is asked again from the participants, not from a form that would
-// enlist the tree a second time.
+// Is the gesture over? When all was done — and when the person went here though the bed
+// failed: what remains is asked again from the gathering's page, not from a form that would
+// make them go a second time.
 export const signupEnded = (r: SignupOutcome): boolean =>
-  r.outcome === 'done' || (r.outcome === 'bed_failed' && r.enlisted);
+  r.outcome === 'done' || (r.outcome === 'bed_failed' && r.went);
 
 // THE CALENDAR'S SHAPE: the gathering's days laid in weeks (Sunday first, as domain/calendar
 // monthGrid), every other cell empty. A month that begins inside the span is told by its

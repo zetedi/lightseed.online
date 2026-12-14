@@ -188,7 +188,6 @@ export const BeingDetail: React.FC<{
         onOpenEvent={(event) => setSelectedPulse(event)}
         onOpenOffering={(offering) => setSelectedPulse(offering)}
         currentUserId={lightseed?.uid}
-        myTrees={myTrees}
         hostStrictScope={host?.strictScope}
       />
     </div>

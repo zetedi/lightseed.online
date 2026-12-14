@@ -1,4 +1,4 @@
-import { query, orderBy, getDocs, addDoc, serverTimestamp, doc, getDoc, where, updateDoc, limit, startAfter, QueryDocumentSnapshot, arrayUnion, onSnapshot, getCountFromServer } from 'firebase/firestore';
+import { query, orderBy, getDocs, addDoc, serverTimestamp, doc, getDoc, where, collection, updateDoc, limit, startAfter, QueryDocumentSnapshot, arrayUnion, onSnapshot, getCountFromServer } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { type Pulse, type Lifetree, type Vision, type ReachAudience } from '../../types';
 import { uuidv7 } from '../../utils/id';
@@ -200,6 +200,20 @@ export const getMyEvents = async (uid: string): Promise<Pulse[]> =>
         where('authorId', '==', uid),
         orderBy('createdAt', 'desc'),
     ))).docs.map(mapPulse);
+
+// The gatherings a person goes to (ring 2026-12-14, a person goes to a gathering): a prism over
+// their own `attends` links, then each gathering read — one the rules no longer let them read
+// (its visibility narrowed since) falls away, as does one that is gone.
+export const getAttendedEvents = async (uid: string): Promise<Pulse[]> => {
+    const links = await getDocs(query(collection(db, 'links'), where('from', '==', uid), where('rel', '==', 'attends')));
+    const events = await Promise.all(links.docs.map(async d => {
+        try {
+            const snap = await getDoc(doc(db, 'pulses', String(d.data().to)));
+            return snap.exists() ? mapPulse(snap) : null;
+        } catch { return null; }
+    }));
+    return events.filter((e): e is Pulse => !!e && e.type === 'event');
+};
 
 // Every offering a being has authored, at any level (ring 2026-12-08, the gardens): the feeds ask
 // only for the levels provable for every document, so a node-, members- or private-level

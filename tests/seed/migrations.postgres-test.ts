@@ -2872,34 +2872,35 @@ it('creates and edits events over HTTP with published pictures and rejects seale
   }finally{server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()));await db.close();}
 });
 
-it('forms one circle per event lineage concurrently and gathers only missing members',async()=>{
+it('forms one circle per event lineage concurrently from the people who went, and gathers only missing members',async()=>{
   const db=await apiDatabase(3);
   try {
     sql(`INSERT INTO pulses VALUES ('root','{"type":"event","authorId":"alice","title":"Gathering","domain":"node.example"}'),('copy','{"type":"event","authorId":"bob","lineageRootId":"root"}');
-      INSERT INTO lifetrees VALUES ('oak','{"anchorUid":"alice"}'),('willow','{"anchorUid":"bob"}'),('bed','{"treeType":"BED","anchorUid":"bed-owner"}'),('secret','{"treeType":"SECRET","anchorUid":"secret-owner"}');
-      INSERT INTO links(from_id,rel,to_id,lid) VALUES ('oak','participant','root','oak-link'),('willow','participant','copy','willow-link'),('bed','participant','root','bed-link'),('secret','participant','root','secret-link');`);
+      INSERT INTO lifetrees VALUES ('oak','{"anchorUid":"erin"}');
+      INSERT INTO links(from_id,rel,to_id,lid) VALUES ('dana','attends','root','dana-link'),('bob','attends','copy','bob-link'),('oak','participant','root','oak-link');`);
     const answers=await Promise.all([db.eventCommand('alice',{action:'form_circle',id:'root'}),db.eventCommand('bob',{action:'form_circle',id:'copy'})]);
     expect(answers[0].communityId).toBe(answers[1].communityId);expect(answers.filter((answer:any)=>!answer.gathered)).toHaveLength(1);
     const id=answers[0].communityId;
     expect(sql('SELECT count(*) FROM communities;')).toBe('1');
     expect(JSON.parse(sql(`SELECT doc FROM communities WHERE id='${id}';`))).toMatchObject({door:'invite',visibility:'invited',formation:'event',rootEventId:'root'});
-    expect(sql(`SELECT string_agg(from_id,',' ORDER BY from_id) FROM links WHERE rel='member' AND to_id='${id}';`)).toBe('alice,bob');
-    expect(sql(`SELECT string_agg(from_id,',' ORDER BY from_id) FROM links WHERE rel='participant' AND to_id='${id}';`)).toBe('oak,willow');
-    sql(`INSERT INTO lifetrees VALUES ('new-tree','{"anchorUid":"carol"}'); INSERT INTO links(from_id,rel,to_id,lid) VALUES ('new-tree','participant','copy','new-link');`);
+    // The former, and every person who went to any occurrence; a tree's old link brings no one, and no tree stands in the circle.
+    expect(sql(`SELECT string_agg(from_id,',' ORDER BY from_id) FROM links WHERE rel='member' AND to_id='${id}';`)).toBe('alice,bob,dana');
+    expect(sql(`SELECT count(*) FROM links WHERE rel='participant' AND to_id='${id}';`)).toBe('0');
+    sql(`INSERT INTO links(from_id,rel,to_id,lid) VALUES ('carol','attends','copy','carol-link');`);
     const gathered=await db.eventCommand('bob',{action:'form_circle',id:'copy'});expect(gathered).toMatchObject({communityId:id,members:1,gathered:true});
     expect((await db.eventCommand('bob',{action:'form_circle',id:'copy'})).members).toBe(0);
     expect(sql(`SELECT count(*) FROM pulses WHERE doc->>'circleCommunityId'='${id}';`)).toBe('2');
   }finally{await db.close();}
 });
-it('refuses event circles without current host authority, eligible participants or a valid remembered binding',async()=>{
+it('refuses event circles without current host authority, anyone who went or a valid remembered binding',async()=>{
   const db=await apiDatabase();
   try {
     sql(`INSERT INTO communities VALUES ('host','{"anchorUid":"owner"}');
       INSERT INTO pulses VALUES ('event','{"type":"event","authorId":"alice","communityId":"host"}');
-      INSERT INTO lifetrees VALUES ('bed','{"treeType":"BED","anchorUid":"bob"}'),('oak','{"anchorUid":"alice"}');
-      INSERT INTO links(from_id,rel,to_id,lid) VALUES ('bed','participant','event','bed-link'),('bob','keeper','host','keeper');`);
+      INSERT INTO lifetrees VALUES ('oak','{"anchorUid":"carol"}');
+      INSERT INTO links(from_id,rel,to_id,lid) VALUES ('oak','participant','event','oak-link'),('bob','keeper','host','keeper');`);
     await expect(db.eventCommand('bob',{action:'form_circle',id:'event'})).rejects.toMatchObject({code:'LS076'});
-    sql("INSERT INTO links(from_id,rel,to_id,lid) VALUES ('oak','participant','event','oak-link'); DELETE FROM links WHERE from_id='bob';");
+    sql("INSERT INTO links(from_id,rel,to_id,lid) VALUES ('carol','attends','event','carol-link'); DELETE FROM links WHERE from_id='bob';");
     await expect(db.eventCommand('bob',{action:'form_circle',id:'event'})).rejects.toMatchObject({code:'LS074'});
     sql(`UPDATE pulses SET doc=doc || '{"circleCommunityId":"host"}' WHERE id='event';`);
     await expect(db.eventCommand('alice',{action:'form_circle',id:'event'})).rejects.toMatchObject({code:'LS039'});
@@ -2914,8 +2915,7 @@ it('serializes event-circle capacity across different lineages',async()=>{
   try {
     sql(`INSERT INTO config VALUES ('limits','{"maxNodeCommunities":1}');
       INSERT INTO pulses VALUES ('first','{"type":"event","authorId":"alice"}'),('second','{"type":"event","authorId":"bob"}');
-      INSERT INTO lifetrees VALUES ('tree','{"anchorUid":"alice"}');
-      INSERT INTO links(from_id,rel,to_id,lid) VALUES ('tree','participant','first','first-link'),('tree','participant','second','second-link');`);
+      INSERT INTO links(from_id,rel,to_id,lid) VALUES ('carol','attends','first','first-link'),('carol','attends','second','second-link');`);
     const results=await Promise.allSettled([db.eventCommand('alice',{action:'form_circle',id:'first'}),db.eventCommand('bob',{action:'form_circle',id:'second'})]);
     expect(results.filter(result=>result.status==='fulfilled')).toHaveLength(1);
     expect(results.find(result=>result.status==='rejected')).toMatchObject({reason:{code:'LS002',message:'node_full_seed',detail:'1'}});
@@ -2925,14 +2925,68 @@ it('serializes event-circle capacity across different lineages',async()=>{
 it('rolls back the whole event circle when recording its lineage memory fails',async()=>{
   const db=await apiDatabase();
   try {
-    sql(`INSERT INTO pulses VALUES ('event','{"type":"event","authorId":"alice"}'); INSERT INTO lifetrees VALUES ('tree','{"anchorUid":"alice"}');
-      INSERT INTO links(from_id,rel,to_id,lid) VALUES ('tree','participant','event','participant');
+    sql(`INSERT INTO pulses VALUES ('event','{"type":"event","authorId":"alice"}');
+      INSERT INTO links(from_id,rel,to_id,lid) VALUES ('bob','attends','event','attends');
       CREATE FUNCTION public.reject_circle_memory() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'memory failed'; END $$;
       CREATE TRIGGER reject_circle_memory BEFORE UPDATE ON public.pulses FOR EACH ROW EXECUTE FUNCTION public.reject_circle_memory();`);
     await expect(db.eventCommand('alice',{action:'form_circle',id:'event'})).rejects.toThrow(/memory failed/);
     expect(sql('SELECT count(*) FROM communities;')).toBe('0');expect(sql('SELECT count(*) FROM links;')).toBe('1');
     expect(sql("SELECT doc ? 'circleCommunityId' FROM pulses WHERE id='event';")).toBe('f');
   }finally{await db.close();}
+});
+
+// A PERSON GOES TO A GATHERING (ring 2026-12-14, migration 084).
+it('lets a person go only to a gathering they may read, by their own hand, and refuses a tree at a gathering',async()=>{
+  const db=await apiDatabase();
+  try {
+    sql(`INSERT INTO pulses VALUES ('open','{"type":"event","authorId":"alice","visibility":"public"}'),
+        ('closed','{"type":"event","authorId":"alice","visibility":"private"}'),('word','{"type":"pulse","authorId":"alice","visibility":"public"}'),
+        ('grove','{"type":"event","authorId":"alice","visibility":"circle","lifetreeId":"oak"}');
+      INSERT INTO lifetrees VALUES ('oak','{"anchorUid":"bob"}');
+      INSERT INTO visions VALUES ('vision','{"authorId":"alice","visibility":"public"}');
+      INSERT INTO admins VALUES ('staff','{}');`);
+    const go=(to:string,from='bob')=>({action:'link',from,rel:'attends',to});
+    await db.linkCommand('bob',go('open'));
+    expect(sql("SELECT from_id || '>' || to_id FROM links WHERE rel='attends';")).toBe('bob>open');
+    // Not for another, not to a gathering one may not read, not to a word that is no gathering, not to nothing.
+    await expect(db.linkCommand('carol',go('open'))).rejects.toMatchObject({code:'42501'});
+    for(const to of ['closed','word','missing'])await expect(db.linkCommand('bob',go(to))).rejects.toMatchObject({code:'42501'});
+    await db.linkCommand('alice',go('closed','alice'));
+    // Laid down by its own hand alone.
+    await expect(db.linkCommand('carol',{...go('open'),action:'unlink'})).rejects.toMatchObject({code:'42501'});
+    await db.linkCommand('bob',{...go('open'),action:'unlink'});
+    expect(sql("SELECT string_agg(from_id || '>' || to_id,',') FROM links WHERE rel='attends';")).toBe('alice>closed');
+    // A tree stands with a vision still — never at a gathering.
+    await expect(db.linkCommand('bob',{action:'link',from:'oak',rel:'participant',to:'open'})).rejects.toMatchObject({code:'42501'});
+    await db.linkCommand('bob',{action:'link',from:'oak',rel:'participant',to:'vision'});
+    expect(sql("SELECT string_agg(to_id,',') FROM links WHERE rel='participant';")).toBe('vision');
+    // A circle's gathering is its tree circle's: the keeper, an observer — never a stranger.
+    await db.linkCommand('bob',go('grove'));
+    await expect(db.linkCommand('carol',go('grove','carol'))).rejects.toMatchObject({code:'42501'});
+    sql(`INSERT INTO links(from_id,rel,to_id,lid) VALUES ('carol','observer','oak','obs');`);
+    await db.linkCommand('carol',go('grove','carol'));
+    // Staff lay a going down, never lay it for another, nor a tree at a gathering.
+    await expect(db.linkCommand('staff',go('open'))).rejects.toMatchObject({code:'42501'});
+    await expect(db.linkCommand('staff',{action:'link',from:'oak',rel:'participant',to:'open'})).rejects.toMatchObject({code:'42501'});
+    await db.linkCommand('staff',{...go('grove','carol'),action:'unlink'});
+    expect(sql("SELECT string_agg(from_id || '>' || to_id,',' ORDER BY from_id) FROM links WHERE rel='attends';")).toBe('alice>closed,bob>grove');
+  }finally{await db.close();}
+});
+it('moves the participation that stood to the trees\' anchors, each person once per gathering, the earliest moment kept',async()=>{
+  await migrate(sources.filter(source=>source.name<'084_attendance.sql'));
+  sql(`INSERT INTO pulses VALUES ('event','{"type":"event","authorId":"alice"}'),('other','{"type":"event","authorId":"alice"}');
+    INSERT INTO visions VALUES ('vision','{"authorId":"alice"}');
+    INSERT INTO lifetrees VALUES ('oak','{"anchorUid":"bob"}'),('ash','{"anchorUid":"bob"}'),('elm','{"anchorUid":"carol"}'),('lost','{}');
+    INSERT INTO links(from_id,rel,to_id,lid,created_at) VALUES
+      ('oak','participant','event','l1','2026-10-02T10:00:00Z'),('ash','participant','event','l2','2026-10-01T10:00:00Z'),
+      ('elm','participant','event','l3','2026-10-03T10:00:00Z'),('elm','participant','other','l4','2026-10-04T10:00:00Z'),
+      ('lost','participant','event','l5','2026-10-05T10:00:00Z'),('oak','participant','vision','l6','2026-10-06T10:00:00Z');`);
+  await migrate();
+  expect(sql("SELECT string_agg(from_id || '>' || to_id || '@' || to_char(created_at AT TIME ZONE 'UTC','MM-DD'),',' ORDER BY from_id,to_id) FROM links WHERE rel='attends';"))
+    .toBe('bob>event@10-01,carol>event@10-03,carol>other@10-04');
+  // No tree stands at a gathering any longer; a tree's standing with a vision is untouched.
+  expect(sql("SELECT string_agg(from_id || '>' || to_id,',') FROM links WHERE rel='participant';")).toBe('oak>vision');
+  expect(sql("SELECT count(DISTINCT lid) FROM links WHERE rel='attends';")).toBe('3');
 });
 
 it('resolves portable names through current visibility without exposing private records or stale index entries',async()=>{

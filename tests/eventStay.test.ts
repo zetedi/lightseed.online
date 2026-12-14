@@ -236,35 +236,35 @@ describe('bedsFreeForNights — a bed is offered only when its whole unit is fre
   });
 });
 
-describe('signUpWith — the tree, then the bed; judged before either', () => {
+describe('signUpWith — the person goes, then the bed; judged before either', () => {
   const w = eventStayWindow(retreat)!;
   const ask = { fromDate: '2027-01-10', toDate: '2027-01-12' };
-  const hands = (fail: { enlist?: string; askBed?: string } = {}) => {
+  const hands = (fail: { attend?: string; askBed?: string } = {}) => {
     const calls: string[] = [];
     return {
       calls,
-      enlist: async () => { calls.push('enlist'); if (fail.enlist !== undefined) throw new Error(fail.enlist); },
+      attend: async () => { calls.push('attend'); if (fail.attend !== undefined) throw new Error(fail.attend); },
       askBed: async () => { calls.push('askBed'); if (fail.askBed !== undefined) throw new Error(fail.askBed); },
     };
   };
-  const plan = (extra: Partial<Parameters<typeof signUpWith>[0]> = {}) => ({ joined: false, window: w, nowMs: NOW, ...extra });
+  const plan = (extra: Partial<Parameters<typeof signUpWith>[0]> = {}) => ({ going: false, window: w, nowMs: NOW, ...extra });
 
-  it('joining alone enlists the tree and asks no bed', async () => {
+  it('going alone lays the person\'s going and asks no bed', async () => {
     const h = hands();
-    expect(await signUpWith(plan(), h)).toEqual({ outcome: 'done', enlisted: true, bedAsked: false });
-    expect(h.calls).toEqual(['enlist']);
+    expect(await signUpWith(plan(), h)).toEqual({ outcome: 'done', went: true, bedAsked: false });
+    expect(h.calls).toEqual(['attend']);
   });
-  it('with a bed: the tree first, then the bed', async () => {
+  it('with a bed: the going first, then the bed', async () => {
     const h = hands();
-    expect(await signUpWith(plan({ ask }), h)).toEqual({ outcome: 'done', enlisted: true, bedAsked: true });
-    expect(h.calls).toEqual(['enlist', 'askBed']);
+    expect(await signUpWith(plan({ ask }), h)).toEqual({ outcome: 'done', went: true, bedAsked: true });
+    expect(h.calls).toEqual(['attend', 'askBed']);
   });
-  it('a tree that already stands there asks the bed alone', async () => {
+  it('a person who already goes asks the bed alone', async () => {
     const h = hands();
-    expect(await signUpWith(plan({ joined: true, ask }), h)).toEqual({ outcome: 'done', enlisted: false, bedAsked: true });
+    expect(await signUpWith(plan({ going: true, ask }), h)).toEqual({ outcome: 'done', went: false, bedAsked: true });
     expect(h.calls).toEqual(['askBed']);
   });
-  it('a range the law refuses writes nothing — not even the tree', async () => {
+  it('a range the law refuses writes nothing — not even the going', async () => {
     for (const [bad, window, problem] of [
       [{ fromDate: '2027-01-09', toDate: '2027-01-12' }, w, 'event_stay_outside'],
       [{ fromDate: '2027-01-13', toDate: '2027-01-14' }, w, 'event_stay_outside'],
@@ -278,31 +278,31 @@ describe('signUpWith — the tree, then the bed; judged before either', () => {
     expect(await signUpWith(plan({ ask, nowMs: new Date(2027, 0, 11, 9).getTime() }), late)).toEqual({ outcome: 'refused', problem: 'stay_past' });
     expect(late.calls).toEqual([]);
   });
-  it('a failed enlisting stops there: the bed is never asked', async () => {
-    const h = hands({ enlist: 'event_full' });
-    expect(await signUpWith(plan({ ask }), h)).toEqual({ outcome: 'enlist_failed', message: 'event_full' });
-    expect(h.calls).toEqual(['enlist']);
+  it('a failed going stops there: the bed is never asked', async () => {
+    const h = hands({ attend: 'event_full' });
+    expect(await signUpWith(plan({ ask }), h)).toEqual({ outcome: 'attend_failed', message: 'event_full' });
+    expect(h.calls).toEqual(['attend']);
   });
-  it('a failed ask leaves the tree enlisted, and says which', async () => {
+  it('a failed ask leaves the person going, and says which', async () => {
     const h = hands({ askBed: 'stay_overlaps' });
-    expect(await signUpWith(plan({ ask }), h)).toEqual({ outcome: 'bed_failed', enlisted: true, message: 'stay_overlaps' });
-    expect(h.calls).toEqual(['enlist', 'askBed']);
-    expect(await signUpWith(plan({ joined: true, ask }), hands({ askBed: '' }))).toEqual({ outcome: 'bed_failed', enlisted: false, message: '' });
+    expect(await signUpWith(plan({ ask }), h)).toEqual({ outcome: 'bed_failed', went: true, message: 'stay_overlaps' });
+    expect(h.calls).toEqual(['attend', 'askBed']);
+    expect(await signUpWith(plan({ going: true, ask }), hands({ askBed: '' }))).toEqual({ outcome: 'bed_failed', went: false, message: '' });
   });
 });
 
 describe('signupWord, signupEnded — what is said of each outcome', () => {
   const cases: [SignupOutcome, string, boolean][] = [
-    [{ outcome: 'done', enlisted: true, bedAsked: false }, 'event_signup_toast', true],
-    [{ outcome: 'done', enlisted: true, bedAsked: true }, 'event_signup_bed_toast', true],
-    [{ outcome: 'done', enlisted: false, bedAsked: true }, 'stay_requested_toast', true],
+    [{ outcome: 'done', went: true, bedAsked: false }, 'event_signup_toast', true],
+    [{ outcome: 'done', went: true, bedAsked: true }, 'event_signup_bed_toast', true],
+    [{ outcome: 'done', went: false, bedAsked: true }, 'stay_requested_toast', true],
     [{ outcome: 'refused', problem: 'event_stay_outside' }, 'event_stay_outside', false],
-    [{ outcome: 'enlist_failed', message: 'event_full' }, 'event_full', false],
-    [{ outcome: 'enlist_failed', message: '' }, 'err_participation', false],
-    // The tree stands and the bed was not asked: that sentence, whatever the soil said.
-    [{ outcome: 'bed_failed', enlisted: true, message: 'stay_overlaps' }, 'event_signup_bed_failed', true],
-    [{ outcome: 'bed_failed', enlisted: false, message: 'stay_overlaps' }, 'stay_overlaps', false],
-    [{ outcome: 'bed_failed', enlisted: false, message: '' }, 'err_stay_request', false],
+    [{ outcome: 'attend_failed', message: 'event_full' }, 'event_full', false],
+    [{ outcome: 'attend_failed', message: '' }, 'err_participation', false],
+    // The person goes and the bed was not asked: that sentence, whatever the soil said.
+    [{ outcome: 'bed_failed', went: true, message: 'stay_overlaps' }, 'event_signup_bed_failed', true],
+    [{ outcome: 'bed_failed', went: false, message: 'stay_overlaps' }, 'stay_overlaps', false],
+    [{ outcome: 'bed_failed', went: false, message: '' }, 'err_stay_request', false],
   ];
   it('each outcome has its word, and the gesture ends only when nothing here remains to do', () => {
     for (const [outcome, word, ended] of cases) {

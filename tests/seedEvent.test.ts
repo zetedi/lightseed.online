@@ -67,21 +67,24 @@ it('prepares event births with server attribution and keeps picture preservation
   for(const key of ['authorId','hash','lid','imageUrls','communityId','domain'])expect(edit).not.toHaveProperty(key);
 });
 
-it('prepares one event circle from unique rooted trees and explicit invitation-only membership',async()=>{
+it('prepares one event circle from the people who went, each once, with invitation-only membership',async()=>{
   const {prepareEventCircle}=await import('../seed/api/events.mjs');
   const context={event:{type:'event'},rootId:'root',root:{type:'event',title:'Gathering',domain:'WWW.GARDEN.EXAMPLE',imageUrl:'/picture'},isHand:true,
-    trees:[{id:'oak',anchorUid:'alice'},{id:'oak',anchorUid:'alice'},{id:'willow',anchorUid:'bob'},{id:'bed',treeType:'BED',anchorUid:'bed-owner'},{id:'secret',treeType:'SECRET',anchorUid:'secret-owner'}]};
+    attendees:['alice','alice','bob','',null,{uid:'forged'}]};
   const result=prepareEventCircle({uid:'bob',input:{name:''},context,id:'circle',lid:'circle-lid',mintedAt:1793318400000});
-  expect(result).toMatchObject({action:'form',communityId:'circle',members:['bob','alice'],trees:['oak','willow'],community:{formation:'event',rootEventId:'root',anchorUid:'bob',name:'Gathering Circle',domain:'',bornOn:'garden.example',door:'invite',visibility:'invited'}});
+  expect(result).toMatchObject({action:'form',communityId:'circle',members:['bob','alice'],community:{formation:'event',rootEventId:'root',anchorUid:'bob',name:'Gathering Circle',domain:'',bornOn:'garden.example',door:'invite',visibility:'invited'}});
+  // No tree stands in the circle (ring 2026-12-14).
+  expect(result).not.toHaveProperty('trees');
   expect(result.community).not.toHaveProperty('members');expect(result.community).not.toHaveProperty('participants');
   expect(()=>prepareEventCircle({uid:'bob',input:{},context:{...context,isHand:false},id:'c',lid:'l',mintedAt:0})).toThrow();
-  expect(()=>prepareEventCircle({uid:'bob',input:{},context:{...context,trees:[{id:'bed',treeType:'BED'}]},id:'c',lid:'l',mintedAt:0})).toThrow();
+  expect(()=>prepareEventCircle({uid:'bob',input:{},context:{...context,attendees:[]},id:'c',lid:'l',mintedAt:0})).toThrow();
+  expect(()=>prepareEventCircle({uid:'bob',input:{},context:{...context,attendees:undefined},id:'c',lid:'l',mintedAt:0})).toThrow();
 });
 it('gathers into the remembered lineage circle only when its binding still stands',async()=>{
   const {prepareEventCircle}=await import('../seed/api/events.mjs');
-  const context={event:{type:'event'},rootId:'root',root:{type:'event',circleCommunityId:'circle'},isHand:true,trees:[{id:'oak',anchorUid:'alice'}],community:{formation:'event',rootEventId:'root'}};
+  const context={event:{type:'event'},rootId:'root',root:{type:'event',circleCommunityId:'circle'},isHand:true,attendees:['alice'],community:{formation:'event',rootEventId:'root'}};
   const params={uid:'bob',input:{},context,id:'unused',lid:'unused',mintedAt:0};
-  expect(prepareEventCircle(params)).toEqual({action:'gather',communityId:'circle',members:['bob','alice'],trees:['oak']});
+  expect(prepareEventCircle(params)).toEqual({action:'gather',communityId:'circle',members:['bob','alice']});
   expect(()=>prepareEventCircle({...params,context:{...context,community:{formation:'event',rootEventId:'other'}}})).toThrow(/needs review/);
   expect(()=>prepareEventCircle({...params,context:{...context,root:null}})).toThrow(/refused/);
 });

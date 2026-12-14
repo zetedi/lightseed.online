@@ -1712,20 +1712,19 @@ remain unfinished.
 
 `POST /v1/events/command` accepts `{action:"form_circle", id, name?}`.
 Event-circle preparation compiles the existing `judgeEventCircle`,
-`eventCircleDraft`, `eventCircleMemberUids` and `rootsABeing` laws into the independent
-runtime. `prepareEventCircle` deduplicates participating trees, excludes beds/secret
-trees, derives account membership from current anchors and preserves the one-circle-
-per-lineage behavior. New circles explicitly set `door: invite`: the legacy invited
+`eventCircleDraft` and `eventCircleMemberUids` laws into the independent
+runtime. `prepareEventCircle` takes the people who went (their `attends` links, migration
+084), each once, and preserves the one-circle-per-lineage behavior. New circles explicitly set `door: invite`: the legacy invited
 visibility label is not the independent membership gate. Reusing a remembered circle
 requires an existing event-circle record bound to the same root event.
 
 Formation serializes with ordinary community founding and locks lineage events,
-current host authority and captured participant trees/links. The community, member and
-participant links, and lineage memory commit atomically. Gathering into a missing or
-unrelated remembered circle refuses. Captured participants are rechecked under locks;
-new participation arriving afterward is included by a later explicit gather. Repeated
+current host authority and the captured `attends` links. The community, member links and
+lineage memory commit atomically. Gathering into a missing or
+unrelated remembered circle refuses. The captured people are rechecked under locks;
+a person who goes afterward is included by a later explicit gather. Repeated
 calls reuse the circle and add only missing links. Stored relationships are LIN links.
-The former grants membership to the participating trees' anchors; this is not evidence
+The former grants membership to the people who went; this is not evidence
 of their consent, and members can leave. Another explicit gather may add them again,
 as in the existing event-circle contract. PostgreSQL tests cover competing formation,
 node capacity, current authority, malformed host references and complete rollback.
@@ -1869,6 +1868,43 @@ needs nothing new for it: the events come through the pulses page the tab alread
 nights through the document door's `lifetree_occupancy` (world-readable, dates alone — the
 `stays_occupancy` trigger's mirror of accepted stays). One read per listed bed.
 
+### A person goes to a gathering (migration 084)
+
+Ring 2026-12-14 (`root/DECISIONS.md`): a tree does not travel to a retreat, a being does. Going
+is one link, `attends`, from the person's uid to the event. The migration mends four functions
+from the catalog with exact replacements, as 079, 081 and 082 did — every other line, 081's
+living-tree guard included, stays what it was:
+
+- **`seed.link_command`** learns `attends`: the subject must be the actor, and on `link` the
+  target must be an event pulse the actor may read (`seed.can_read_pulse`, the reading every
+  pulse door uses); `unlink` is the actor's own, or staff's (as the origin's staff delete).
+  Staff never lay another's going. Refused: 403 `forbidden`, as the origin's rules deny the same
+  write.
+- **`seed.participation_command`** refuses a `participant` link whose target is a pulse
+  standing under that id, staff's included: a tree stands with a vision or a community, never
+  at a gathering.
+- **`seed.event_circle_context`** captures the attendees of every occurrence of the lineage
+  (the `attends` links, held `for share`), refusing an empty gathering with LS076
+  (`event_circle_no_participants`, the same key as before).
+- **`seed.apply_event_circle`** mints member links for the former and the attendees alone; a
+  circle formed from here takes in no tree (one formed before keeps the trees it took in). The API's `prepareEventCircle` (`seed/api/events.mjs`) reads
+  `context.attendees`; `seed/api/node.mjs` sends member edges only.
+
+THE MOVE: every `participant` link from a tree to an event pulse becomes the tree's anchor's
+`attends` link — each person once per gathering, the earliest moment kept, a fresh lid from
+`seed.lid()` — and the trees' links to gatherings are taken away. A tree without an anchor
+brings no one. Links to visions and communities are untouched. No link recorded which keeper
+laid it, so the anchor is credited: for a moved link the going is the anchor's by inheritance.
+The origin's twin of the move is `scripts/attend-as-persons.mjs`.
+
+The API reads a person's gatherings through the graph port (`GET /v1/links?from=<uid>&rel=attends`)
+and the ordinary pulse read (`services/independent/pulses.ts` `getAttendedEvents`): a gathering
+they may no longer read falls away. Not done, and stated: no function counts places (the room
+is the shell's law, `domain/attendance` `roomIsFull`); who goes is world-readable like every
+link; the host removes no one. Tested in `tests/seed/migrations.postgres-test.ts` (the door,
+the refusals, the move from a database before 084, the circle from people) and the living
+path (`tests/living/the-node-multiplies.postgres-test.ts`).
+
 ### The paid membership (migration 083)
 
 A being a community has admitted may take one of three yearly levels, paid through the payment
@@ -2002,12 +2038,13 @@ bed's keeper reads the stay and may not be allowed to see another). The origin's
   moves its status alone, so both are frozen.
 
 Not done, and stated: no function asks that the gathering a stay names exists, offers beds or
-holds those nights, nor that the guest's tree stands there, nor whether its title is the
+holds those nights, nor that the guest goes there, nor whether its title is the
 gathering's. The name is the guest's word, as the note is, and grants nothing: the bed's
 keeper answers every stay. Which beds the shell lists for a gathering (the Light Houses that
 shelter its community, else those its author keeps) is the shell's law, not a permission
 here: a stay may be asked of any bed its guest can see, as before. Joining and asking are two
-requests from the shell (the participant link, then the stay); nothing joins them.
+requests from the shell (the person's `attends` link since migration 084, then the stay);
+nothing joins them.
 
 Apply this migration before starting the API of this commit. That API sends `eventBeds` with
 every event draft, and the functions before 082 refuse a key they do not know (an event could

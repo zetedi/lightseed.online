@@ -6,12 +6,12 @@ import {
 } from '../functions/src/eventCircle';
 import { DOMAIN_KEYS } from '../src/domain/words';
 
-// THE EVENT CIRCLE (ring 2026-09-27): the trees that stood at a gathering become a community
+// THE EVENT CIRCLE (ring 2026-09-27; its people since 2026-12-14): the people who went to a gathering become a community
 // by the event's own hand — and THE MIRROR TEST: functions/src/eventCircle.ts is the server's
 // copy of the law; every judgment is asked of both and compared.
 
 const facts = (over: Partial<Parameters<typeof formEventCircleRefusal>[0]> = {}) =>
-  ({ isEvent: true, isHand: true, rootCircleCommunityId: undefined, participantTreeCount: 2, ...over });
+  ({ isEvent: true, isHand: true, rootCircleCommunityId: undefined, attendeeCount: 2, ...over });
 const both = (f: Parameters<typeof formEventCircleRefusal>[0]) => {
   const mine = formEventCircleRefusal(f);
   expect(serverRefusal(f)).toBe(mine);
@@ -20,9 +20,9 @@ const both = (f: Parameters<typeof formEventCircleRefusal>[0]) => {
 };
 
 describe('formEventCircleRefusal — the law, in the order the server applies it', () => {
-  it('forms when the hand, the gathering and the trees are all there', () => {
+  it('forms when the hand, the gathering and the people who went are all there', () => {
     expect(both(facts())).toBeNull();
-    expect(both(facts({ participantTreeCount: 1 }))).toBeNull();
+    expect(both(facts({ attendeeCount: 1 }))).toBeNull();
   });
   it('only an event', () => { expect(both(facts({ isEvent: false }))).toBe('event_circle_not_event'); });
   it('only the hand', () => { expect(both(facts({ isHand: false }))).toBe('event_circle_not_hand'); });
@@ -35,7 +35,7 @@ describe('formEventCircleRefusal — the law, in the order the server applies it
     // The refusals come before the door, gathering or forming alike.
     expect(both(facts({ rootCircleCommunityId: 'c1', isHand: false }))).toBe('event_circle_not_hand');
   });
-  it('never from an empty gathering', () => { expect(both(facts({ participantTreeCount: 0 }))).toBe('event_circle_no_participants'); });
+  it('never from an empty gathering', () => { expect(both(facts({ attendeeCount: 0 }))).toBe('event_circle_no_participants'); });
   it('every refusal is a word the dictionary carries', () => {
     for (const k of ['event_circle_not_event', 'event_circle_not_hand', 'event_circle_no_participants', 'event_duplicate_not_hand']) {
       expect(DOMAIN_KEYS as readonly string[]).toContain(k);
@@ -62,7 +62,7 @@ describe('the circle record — the tree circle\'s shape, rooted in an event', (
     expect(eventCircleDraft({ ...p, eventImageUrl: undefined, eventDomain: undefined }).imageUrls).toEqual([]);
     expect(eventCircleDraft({ ...p, eventDomain: undefined }).bornOn).toBe('');
   });
-  it('members are the former and every tree owner, each once', () => {
+  it('members are the former and every person who went, each once', () => {
     expect(eventCircleMemberUids('bakr', ['chen', 'ana', 'chen', undefined, null, '', 'bakr'])).toEqual(['bakr', 'chen', 'ana']);
     expect(serverMembers('bakr', ['chen', 'ana', 'chen', undefined, null, '', 'bakr'])).toEqual(eventCircleMemberUids('bakr', ['chen', 'ana', 'chen', undefined, null, '', 'bakr']));
   });

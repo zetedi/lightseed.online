@@ -21,7 +21,7 @@ const resolveBeing = async (kind: BeingKind, id: string): Promise<F.LoadedBeing 
     try {
         const first = await read(kind);
         if (first) return first;
-        if (kind === 'vision') return await read('pulse');
+        if (kind === 'vision') return await read('community');
         if (kind === 'tree') return await read('community');
         return null;
     } catch { return null; }

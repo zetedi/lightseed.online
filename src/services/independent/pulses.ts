@@ -16,7 +16,7 @@ import { mergeAuthored } from '../../domain/pulseVisibility';
 import { isExplicitlyValidatedTree } from '../../utils/validation';
 import { buildThreadId, buildGroupThreadId, reachAudienceLabels } from '../../utils/reachPermissions';
 import { uuidv7 } from '../../utils/id';
-import { linksToTree } from './store';
+import { linksToTree, graphStore } from './store';
 import { myNaming } from './accounts';
 import type { Lifetree, Pulse, ReachAudience } from '../../types';
 import type { MintedBlock, PulsePageCursor } from '../firebase/pulses';
@@ -111,6 +111,13 @@ export const getMyPulseCount: typeof F.getMyPulseCount = async (uid) => (await g
 export const fetchPulses: typeof F.fetchPulses = async (lastD, domainFilter) =>
     page(domainFilter ? { domain: domainFilter.replace(/^www\./, '') } : {}, lastD, 24, p => !NON_FEED_PULSE_TYPES.has(String(p.type)));
 export const getMyEvents: typeof F.getMyEvents = async (uid) => newestFirst(await pulsesWhere({ author: uid, type: 'event' }));
+// The gatherings a person goes to: their own `attends` links, each gathering read under the
+// node's policies (one they may no longer read, or one that is gone, falls away).
+export const getAttendedEvents: typeof F.getAttendedEvents = async (uid) => {
+    const links = await graphStore.linksFrom(uid, 'attends');
+    const events = await Promise.all(links.map(l => getPulseById(l.to).catch(() => null)));
+    return events.filter((e): e is Pulse => !!e && e.type === 'event');
+};
 export const getMyOfferings: typeof F.getMyOfferings = async (uid) => newestFirst(await pulsesWhere({ author: uid, type: 'offering' }));
 export const fetchEventPulses: typeof F.fetchEventPulses = async (lastD, domainFilter, _levels, anchorUid) => {
     const res = await page({ type: 'event', ...(domainFilter ? { domain: domainFilter.replace(/^www\./, '') } : {}) }, lastD, 24, p => p.type === 'event');

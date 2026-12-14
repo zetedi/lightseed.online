@@ -1,20 +1,19 @@
 import type { DomainKey } from './words';
 
-// THE EVENT CIRCLE (ring 2026-09-27) — a community formed from the trees that stood around an
-// event. The same door a tree circle walks (domain/treeCircle → formCommunityFromCircle), from a
-// different root: a tree circle grows from shared CARE of one tree, an event circle from shared
-// PRESENCE at one gathering. Both are pre-communities born by the server's hand with no
-// address of their own (domain ''), their locus the being they grew from (rootLifetreeId /
-// rootEventId), their members the beings whose trees stood there.
+// THE EVENT CIRCLE (ring 2026-09-27; its people since 2026-12-14, a person goes to a gathering) —
+// a community formed from the people who went to an event. The same door a tree circle walks
+// (domain/treeCircle → formCommunityFromCircle), from a different root: a tree circle grows from
+// shared CARE of one tree, an event circle from shared PRESENCE at one gathering. Both are
+// pre-communities born by the server's hand with no address of their own (domain ''), their locus
+// the being they grew from (rootLifetreeId / rootEventId).
 //
 // Plain contract — GUARANTEED (functions/formCircleFromEvent, mirrored law, tests/eventCircle):
 // only the event's own hand forms it (its author, its community's keeper, or staff); ONCE PER
 // LINEAGE — the root occurrence remembers the circle (circleCommunityId, a field no client may
 // write — the event-edit rules name their keys), and every later occurrence's ask GATHERS its
-// newcomers into that circle; never from an empty gathering; every participating tree's owner
-// (across the whole lineage) and the former become members (member links, server-minted), and
-// the trees themselves stand in the circle (participant links). NOT GUARANTEED: that the participants WANTED a
-// circle — membership here is a gift the former makes, and the door stays 'invite' so no one
+// newcomers into that circle; never from an empty gathering; every person who went (an `attends`
+// link, across the whole lineage) and the former become members (member links, server-minted);
+// no tree stands in the circle. NOT GUARANTEED: that the people who went WANTED a circle — membership here is a gift the former makes, and the door stays 'invite' so no one
 // else walks in unasked; a member may leave as from any community. The circle counts toward
 // the node's 144 (it is founded, not auto-born like a tree circle).
 
@@ -27,7 +26,7 @@ export interface EventCircleFacts {
   // THE CIRCLE BELONGS TO THE LINEAGE (ring 2026-09-27): the root occurrence remembers it; a
   // string here means it stands, and the ask becomes a GATHERING of newcomers into it.
   rootCircleCommunityId?: unknown;
-  participantTreeCount: number; // across every occurrence of the lineage
+  attendeeCount: number;      // the people who went, across every occurrence of the lineage
 }
 
 export type EventCircleJudgment =
@@ -41,7 +40,7 @@ export type EventCircleJudgment =
 export const judgeEventCircle = (f: EventCircleFacts): EventCircleJudgment =>
   !f.isEvent ? { outcome: 'reject', refusal: 'event_circle_not_event' }
   : !f.isHand ? { outcome: 'reject', refusal: 'event_circle_not_hand' }
-  : f.participantTreeCount < 1 ? { outcome: 'reject', refusal: 'event_circle_no_participants' }
+  : f.attendeeCount < 1 ? { outcome: 'reject', refusal: 'event_circle_no_participants' }
   : (typeof f.rootCircleCommunityId === 'string' && f.rootCircleCommunityId !== '') ? { outcome: 'gather', communityId: f.rootCircleCommunityId }
   : { outcome: 'form' };
 
@@ -87,6 +86,6 @@ export const eventCircleDraft = (p: {
   imageUrls: typeof p.eventImageUrl === 'string' && p.eventImageUrl ? [p.eventImageUrl] : [],
 });
 
-// Who becomes a member: the former, and the owner of every participating tree — each once.
-export const eventCircleMemberUids = (formerUid: string, treeAnchorUids: readonly (string | null | undefined)[]): string[] =>
-  Array.from(new Set([formerUid, ...treeAnchorUids.filter((u): u is string => typeof u === 'string' && u !== '')]));
+// Who becomes a member: the former, and every person who went — each once.
+export const eventCircleMemberUids = (formerUid: string, attendeeUids: readonly (string | null | undefined)[]): string[] =>
+  Array.from(new Set([formerUid, ...attendeeUids.filter((u): u is string => typeof u === 'string' && u !== '')]));

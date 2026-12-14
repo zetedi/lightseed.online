@@ -906,7 +906,7 @@ export const getTendedTrees = async (uid: string): Promise<TendedTree[]> => {
         .map(tree => ({ tree, role: roles.get(tree.id)! }));
 };
 
-// Trees participating in an event or vision — a prism over its incoming 'participant' links
+// Trees standing with a vision or a community — a prism over its incoming 'participant' links
 // (from = treeId), then hydrate. Mirrors getGuardedTrees but keyed on the target entity.
 export const getParticipatingTrees = async (entityId: string): Promise<Lifetree[]> => {
     const links = await getDocs(query(collection(db, 'links'), where('to', '==', entityId), where('rel', '==', 'participant')));

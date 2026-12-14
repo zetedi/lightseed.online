@@ -1818,6 +1818,69 @@ describe('link id-binding — authority resolves by path, so the doc id must equ
   });
 });
 
+describe('a person goes to a gathering — attends, by their own hand, only where they may read (ring 2026-12-14)', () => {
+  const link = (from: string, rel: string, to: string) => ({ lid: 'x', type: 'link', rel, from, to, createdAt: serverTimestamp() });
+  const go = (uid: string, eventId: string, from = uid) => setDoc(doc(db(uid), 'links', `${from}__attends__${eventId}`), link(from, 'attends', eventId));
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const d = ctx.firestore();
+      await setDoc(doc(d, 'pulses', 'evOpen'), { authorId: ALICE, type: 'event', title: 'Open', visibility: 'public' });
+      await setDoc(doc(d, 'pulses', 'evNode'), { authorId: ALICE, type: 'event', title: 'Node', visibility: 'node' });
+      await setDoc(doc(d, 'pulses', 'evPrivate'), { authorId: ALICE, type: 'event', title: 'Private', visibility: 'private' });
+      await setDoc(doc(d, 'pulses', 'evMembers'), { authorId: ALICE, type: 'event', title: 'Members', visibility: 'community', communityId: 'com1' });
+      // A gathering of treeB's circle (BOB keeps treeB): its carers and observers may go.
+      await setDoc(doc(d, 'pulses', 'evCircle'), { authorId: ALICE, type: 'event', title: 'Circle', visibility: 'circle', lifetreeId: 'treeB' });
+    });
+  });
+
+  it('one goes to a gathering they may read', async () => {
+    await assertSucceeds(go(BOB, 'evOpen'));
+    await assertSucceeds(go(BOB, 'evNode'));
+    await assertFails(go(BOB, 'evPrivate'));
+    await assertSucceeds(go(ALICE, 'evPrivate'));   // its author
+    await assertSucceeds(go(STAFF, 'evPrivate'));   // staff go anywhere
+    await assertFails(go(BOB, 'evMembers'));        // not a member of its community
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'links', `${BOB}__member__com1`), link(BOB, 'member', 'com1')));
+    await assertSucceeds(go(BOB, 'evMembers'));
+  });
+  it("a circle's gathering is its tree circle's to go to — a keeper, an observer, never a stranger", async () => {
+    await assertSucceeds(go(BOB, 'evCircle'));       // keeps treeB
+    await assertFails(go(MALLORY, 'evCircle'));
+    await env.withSecurityRulesDisabled(async (ctx) => setDoc(doc(ctx.firestore(), 'links', `${MALLORY}__observer__treeB`), link(MALLORY, 'observer', 'treeB')));
+    await assertSucceeds(go(MALLORY, 'evCircle'));
+  });
+  it('in the graph shape, at the moment the server keeps — never backdated, never carrying more', async () => {
+    const at = (body: object) => setDoc(doc(db(BOB), 'links', `${BOB}__attends__evOpen`), { lid: 'x', type: 'link', rel: 'attends', from: BOB, to: 'evOpen', ...body });
+    await assertFails(at({ createdAt: Timestamp.fromMillis(0) }));
+    await assertFails(at({ createdAt: serverTimestamp(), weight: 9 }));
+    await assertSucceeds(at({ createdAt: serverTimestamp() }));
+  });
+  it("staff go by their own hand, never lay another's going, nor a tree at a gathering", async () => {
+    await assertFails(go(STAFF, 'evOpen', BOB));
+    await assertFails(setDoc(doc(db(STAFF), 'links', 'treeB__participant__evOpen'), link('treeB', 'participant', 'evOpen')));
+    await assertSucceeds(setDoc(doc(db(STAFF), 'links', 'treeB__participant__vision1'), link('treeB', 'participant', 'vision1')));
+  });
+  it('never for another, never to a word that is no gathering, never to nothing, never signed out', async () => {
+    await assertFails(go(MALLORY, 'evOpen', BOB));
+    await assertFails(go(BOB, 'pulseLove'));
+    await assertFails(go(BOB, 'offer1'));
+    await assertFails(go(BOB, 'missing'));
+    await assertFails(setDoc(doc(env.unauthenticatedContext().firestore(), 'links', `${BOB}__attends__evOpen`), link(BOB, 'attends', 'evOpen')));
+  });
+  it('is laid down by its own hand, and mended by staff', async () => {
+    await assertSucceeds(go(BOB, 'evOpen'));
+    await assertFails(deleteDoc(doc(db(MALLORY), 'links', `${BOB}__attends__evOpen`)));
+    await assertFails(deleteDoc(doc(db(ALICE), 'links', `${BOB}__attends__evOpen`)));   // not even the host
+    await assertSucceeds(deleteDoc(doc(db(BOB), 'links', `${BOB}__attends__evOpen`)));
+    await assertSucceeds(go(BOB, 'evOpen'));
+    await assertSucceeds(deleteDoc(doc(db(STAFF), 'links', `${BOB}__attends__evOpen`)));
+  });
+  it('a tree no longer stands at a gathering; it still stands with a vision', async () => {
+    await assertFails(setDoc(doc(db(BOB), 'links', 'treeB__participant__evOpen'), link('treeB', 'participant', 'evOpen')));
+    await assertSucceeds(setDoc(doc(db(BOB), 'links', 'treeB__participant__vision1'), link('treeB', 'participant', 'vision1')));
+  });
+});
+
 describe("beds — housed by a keeper or loose at a place; a bed never forges into a house", () => {
   const bed = (over: object = {}) => ({
     anchorUid: ALICE, name: 'Cedar bed', body: 'Welcome, traveller.',
@@ -3159,14 +3222,13 @@ describe('a tree is kept, not owned — every keeper is equal, and the anchor is
     const d = ctx.firestore();
     await setDoc(doc(d, 'lifetrees', 'keptTree'), { anchorUid: BOB, name: 'Kept', validated: true, validatorId: STAFF, visibility: 'public', loveCount: 0 });
     await setDoc(doc(d, 'links', `${ALICE}__keeper__keptTree`), { lid: 'x', type: 'link', rel: 'keeper', from: ALICE, to: 'keptTree', createdAt: 1 });
-    await setDoc(doc(d, 'pulses', 'gatherK'), { authorId: MALLORY, type: 'event', title: 'G', previousHash: 'EVENT', hash: 'e', visibility: 'public' });
   });
-  it('a keeper by link edits, enlists the tree in a gathering — the anchor holds no more', async () => {
+  it('a keeper by link edits, stands the tree with a vision — the anchor holds no more', async () => {
     await seedKept();
     await assertSucceeds(updateDoc(doc(db(ALICE), 'lifetrees', 'keptTree'), { body: 'kept together', updatedAt: 1 }));
-    await assertSucceeds(setDoc(doc(db(ALICE), 'links', 'keptTree__participant__gatherK'), { lid: 'x', type: 'link', rel: 'participant', from: 'keptTree', to: 'gatherK', createdAt: 1 }));
-    await assertSucceeds(deleteDoc(doc(db(ALICE), 'links', 'keptTree__participant__gatherK')));
-    await assertFails(setDoc(doc(db(MALLORY), 'links', 'keptTree__participant__gatherK'), { lid: 'x', type: 'link', rel: 'participant', from: 'keptTree', to: 'gatherK', createdAt: 1 }));
+    await assertSucceeds(setDoc(doc(db(ALICE), 'links', 'keptTree__participant__vision1'), { lid: 'x', type: 'link', rel: 'participant', from: 'keptTree', to: 'vision1', createdAt: 1 }));
+    await assertSucceeds(deleteDoc(doc(db(ALICE), 'links', 'keptTree__participant__vision1')));
+    await assertFails(setDoc(doc(db(MALLORY), 'links', 'keptTree__participant__vision1'), { lid: 'x', type: 'link', rel: 'participant', from: 'keptTree', to: 'vision1', createdAt: 1 }));
     // A keeper's validated tree is a validation credential, whichever keeper signs.
     await env.withSecurityRulesDisabled(async (ctx) =>
       setDoc(doc(ctx.firestore(), 'lifetrees', 'newTree'), { anchorUid: MALLORY, name: 'New', validated: false, validatorId: null, visibility: 'public', loveCount: 0 }));

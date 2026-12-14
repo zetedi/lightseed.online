@@ -3,7 +3,9 @@
 // that aren't mounted need nothing: they load fresh on mount. Lazy by design — no polling,
 // no global reloads, just a whisper across the open windows.
 
-export type RefreshTopic = 'lightHouses' | 'events' | 'pulses' | 'trees' | 'beds' | 'communities' | 'reaches';
+// 'attending': a person went to a gathering or left it (ring 2026-12-14) — the id is the
+// gathering's; never 'events', whose id without a patch would prune the gathering from a feed.
+export type RefreshTopic = 'lightHouses' | 'events' | 'pulses' | 'trees' | 'beds' | 'communities' | 'reaches' | 'attending';
 
 export interface RefreshEvent {
   topic: RefreshTopic;

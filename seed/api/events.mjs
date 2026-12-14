@@ -1,5 +1,5 @@
 import {seedEventDraft} from '../../src/domain/seedEvent.mjs';
-import {judgeEventCircle,eventCircleDraft,eventCircleMemberUids,rootsABeing,eventDuplicationPayload,eventDraftContent,publicNameOf,createBlock} from '../generated/chain.mjs';
+import {judgeEventCircle,eventCircleDraft,eventCircleMemberUids,eventDuplicationPayload,eventDraftContent,publicNameOf,createBlock} from '../generated/chain.mjs';
 // The caller must hold parent/profile/current-authority locks through the
 // atomic insert of this record, its protected proof and its descends_from link.
 export async function prepareEventDuplication({uid,parentId,context,id,lid,mintedAt}) {
@@ -33,20 +33,21 @@ export async function prepareEventBirth({uid,input,context,id,lid,nodeDomain,min
 }
 
 // Preparation only: the SQL adapter must lock the lineage root, current host,
-// participant trees/links and destination circle until the write commits.
+// the attends links of the people who went, and the destination circle until the write commits.
 export function prepareEventCircle({uid,input,context,id,lid,mintedAt}) {
   const root=context.root??{},event=context.event??{};
-  const trees=[...new Map((context.trees??[]).filter(tree=>tree&&typeof tree.id==='string'&&tree.id&&rootsABeing(tree)).map(tree=>[tree.id,tree])).values()];
+  // THE PEOPLE WHO WENT (ring 2026-12-14): the uids of every attends link to the lineage.
+  const attendees=[...new Set((context.attendees??[]).filter(person=>typeof person==='string'&&person))];
   const judgment=judgeEventCircle({isEvent:event.type==='event'&&root.type==='event',isHand:!!uid&&context.isHand===true,
-    rootCircleCommunityId:root.circleCommunityId,participantTreeCount:trees.length});
+    rootCircleCommunityId:root.circleCommunityId,attendeeCount:attendees.length});
   if(judgment.outcome==='reject')throw Object.assign(new Error('Event circle refused'),{code:'EVENT_REJECTED',refusal:judgment.refusal});
-  const members=eventCircleMemberUids(uid,trees.map(tree=>typeof tree.anchorUid==='string'?tree.anchorUid:null));
+  const members=eventCircleMemberUids(uid,attendees);
   if(judgment.outcome==='gather') {
     if(context.community?.formation!=='event'||context.community?.rootEventId!==context.rootId)throw Object.assign(new Error('Event circle needs review'),{code:'EVENT_REJECTED',refusal:'event_circle_binding_invalid'});
-    return {action:'gather',communityId:judgment.communityId,members,trees:trees.map(tree=>tree.id)};
+    return {action:'gather',communityId:judgment.communityId,members};
   }
   const draft=eventCircleDraft({eventId:context.rootId,eventTitle:root.title,eventDomain:root.domain,eventImageUrl:root.imageUrl,formerUid:uid,name:input.name});
-  return {action:'form',communityId:id,members,trees:trees.map(tree=>tree.id),community:{...draft,id,lid,
+  return {action:'form',communityId:id,members,community:{...draft,id,lid,
     // The independent join boundary reads door explicitly; invited visibility is
     // descriptive legacy metadata, not a membership gate by itself.
     door:'invite',createdAt:new Date(mintedAt).toISOString(),updatedAt:new Date(mintedAt).toISOString()}};

@@ -456,7 +456,7 @@ export const removeOrgCollab = (id: string) => deleteDoc(doc(db, 'collabs', id))
 
 // --- Tree ↔ community invites ---------------------------------------------------------
 // A community invites a LIFETREE to stand with it. The tree's owner accepts, which mints the
-// same 'participant' link trees use to join events and visions (from = treeId, to = communityId),
+// same 'participant' link trees use to stand with visions (from = treeId, to = communityId),
 // so the community's trees tab and getParticipatingTrees see it with no new machinery. The links
 // rule already allows this: the invitee IS the tree's owner.
 export interface CommunityTreeInvite {

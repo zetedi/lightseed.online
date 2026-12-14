@@ -10,6 +10,7 @@ import { say } from '../../utils/translations';
 
 import { Picture } from '../ui/Picture';
 import { useEventCommunity } from '../../hooks/useEventCommunity';
+import { useRefreshSignal } from '../../hooks/useRefreshSignal';
 import { countdownOf } from '../../domain/eventSpan';
 import { whenOf } from '../../utils/eventWhen';
 // ONE event card, shared by the home hero banner and the Events section (DRY). A solid card, so
@@ -30,15 +31,17 @@ export const EventCard = ({ event, onOpen, community, onOpenCommunity, participa
     isDark?: boolean;               // the night theme (prop-driven, like Dashboard's isDark)
 }) => {
     const { t } = useLanguage();
-    // When the caller supplies the count, use it directly; otherwise read the participant links
-    // once (the async callback sets state, so no synchronous setState in the effect body).
+    // When the caller supplies the count, use it directly; otherwise read who goes — the people's
+    // `attends` links (ring 2026-12-14) — once, and again when someone goes or leaves (the async
+    // callback sets state, so no synchronous setState in the effect body).
+    const attending = useRefreshSignal(['attending']);
     const [fetched, setFetched] = useState<number | null>(null);
     useEffect(() => {
         if (typeof participantCount === 'number') return;
         let alive = true;
-        graphStore.linksTo(event.id, 'participant').then(l => { if (alive) setFetched(l.length); }).catch(() => {});
+        graphStore.linksTo(event.id, 'attends').then(l => { if (alive) setFetched(new Set(l.map(x => x.from)).size); }).catch(() => {});
         return () => { alive = false; };
-    }, [event.id, participantCount]);
+    }, [event.id, participantCount, attending]);
     const count = typeof participantCount === 'number' ? participantCount : (fetched ?? 0);
 
     // eslint-disable-next-line react-hooks/purity -- a countdown reads "now"; frequent re-renders keep it honest
@@ -112,7 +115,7 @@ export const EventCard = ({ event, onOpen, community, onOpenCommunity, participa
                     {(max > 0 || count > 0) && (
                         <span className="flex items-baseline gap-1 rounded-md bg-black/30 px-1.5 py-0.5 leading-tight text-white backdrop-blur-sm">
                             <span className="text-xs font-bold tabular-nums">{max ? `${count}/${max}` : count}</span>
-                            <span className="text-[8px] uppercase tracking-wide text-white/75">{count === 1 && !max ? t('tree') : t('trees')}</span>
+                            <span className="text-[8px] uppercase tracking-wide text-white/75">{count === 1 && !max ? t('count_person') : t('count_people')}</span>
                         </span>
                     )}
                 </span>

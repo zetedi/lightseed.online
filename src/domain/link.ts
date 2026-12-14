@@ -48,7 +48,12 @@ import type { Being } from './being';
 // proposal; the matching reverse edge is the other community's own attestation. Reciprocity is
 // derived, never stored as status and never read for authority. The first vocabulary is limited
 // to mutual meanings so reversing an edge cannot silently change the statement.
-export type LinkRel = 'guardian' | 'keeper' | 'steward' | 'observer' | 'member' | 'joined' | 'participant' | 'join_request' | 'rooted' | 'shelters' | 'invited_by' | 'welcomed_by' | 'party' | 'keeper' | 'keeper_request' | 'grows_in' | 'collaborates_with' | 'recognises' | 'shares_resources_with' | 'accepts_coin_of' | 'descends_from' | 'held_for' | 'offered_in' | 'attests_charter' | 'grounded_in' | 'ground_request' | 'dissolve_request' | 'dissolved_into';
+export type LinkRel = 'guardian' | 'keeper' | 'steward' | 'observer' | 'member' | 'joined' | 'participant' | 'join_request' | 'rooted' | 'shelters' | 'invited_by' | 'welcomed_by' | 'party' | 'keeper' | 'keeper_request' | 'grows_in' | 'collaborates_with' | 'recognises' | 'shares_resources_with' | 'accepts_coin_of' | 'descends_from' | 'held_for' | 'offered_in' | 'attests_charter' | 'grounded_in' | 'ground_request' | 'dissolve_request' | 'dissolved_into' | 'attends';
+// 'attends' (ring 2026-12-14, a person goes to a gathering): a PERSON goes to an EVENT — from = the
+// person's uid, to = the event's id. Laid and laid down by that person alone, only to a gathering they
+// may read; one person, one place. A tree no longer participates in a gathering: the soils refuse a
+// 'participant' link whose `to` is a pulse. Grants nothing — no rule reads it for privileges; the
+// event circle's server hand reads it for its members.
 // 'dissolve_request' / 'dissolved_into' (domain/dissolution, 2026-12-11): a TREE dissolves into a tree — from = the
 // dissolving tree's id, to = the receiving tree's. The knock stands while the intent is open; the sealed link is
 // minted at the seal and stays for ever. Both are the server's alone, on both soils. Neither grants anything.
@@ -79,7 +84,7 @@ export type LinkRel = 'guardian' | 'keeper' | 'steward' | 'observer' | 'member' 
 export interface Link extends Being {
   type: 'link';
   rel: LinkRel;
-  from: string;    // the actor's id (uid) — or, for 'participant', the lifetree's id
+  from: string;    // the actor's id (uid) — or, for 'participant', the lifetree's id (to a vision or a community)
   to: string;      // the target entity's id (lifetree / community / vision / event)
   weight?: number; // attention / heat — the energy carried on the edge
   // The invitation that carried this edge through the door ('member' minted via an invite,

@@ -478,25 +478,26 @@ describe('the Grove on the independent node — the living path, walked in paral
     expect((await pulseOf(null, ids.event)).title).toBe('Grove Gathering');
   });
 
-  it(step('eventCircle', "a circle forms from the trees that stood at the gathering — by the host's hand, once"), async () => {
+  it(step('eventCircle', "a circle forms from the people who went to the gathering — by the host's hand, once"), async () => {
     // No circle from what is no event, and none from an empty gathering — even by the host.
     await refused(events('bakr', { action: 'form_circle', id: 'no-such-event' }), 404, 'event_circle_not_event');
     await refused(events('bakr', { action: 'form_circle', id: ids.event }), 409, 'event_circle_no_participants');
-    // Chen's tree stands at Bakr's event (the participant link, by the hand that keeps the tree).
-    await refused(link('bakr', ids.treeChen, 'participant', ids.event), 403, 'forbidden');
-    await done(link('chen', ids.treeChen, 'participant', ids.event));
-    // Chen stood there but does not host: refused. Bakr hosts: the circle forms.
+    // A tree no longer stands at a gathering (ring 2026-12-14), not even by its keeper's hand.
+    await refused(link('chen', ids.treeChen, 'participant', ids.event), 403, 'forbidden');
+    // Chen goes to Bakr's event (the attends link) — by Chen's own hand alone.
+    await refused(link('bakr', 'chen', 'attends', ids.event), 403, 'forbidden');
+    await done(link('chen', 'chen', 'attends', ids.event));
+    // Chen went but does not host: refused. Bakr hosts: the circle forms.
     await refused(events('chen', { action: 'form_circle', id: ids.event }), 403, 'event_circle_not_hand');
     const formed = await done(events('bakr', { action: 'form_circle', id: ids.event, name: 'The Grove Keepers' }));
     expect(formed).toMatchObject({ name: 'The Grove Keepers', members: 2 });
     ids.circle = formed.communityId;
     const circle = (await A.owner.query('SELECT doc FROM communities WHERE id=$1', [ids.circle])).rows[0].doc as Json;
     expect(circle).toMatchObject({ formation: 'event', rootEventId: ids.event, anchorUid: 'bakr', domain: '', bornOn: DOMAIN });
-    // Members and trees are links, node-minted; the event remembers its circle.
+    // Members are links, node-minted; no tree stands in the circle; the event remembers it.
     const edges = (await A.owner.query('SELECT from_id, rel FROM links WHERE to_id=$1 ORDER BY 1, 2', [ids.circle])).rows;
-    expect(edges).toEqual(expect.arrayContaining([
-      { from_id: 'bakr', rel: 'member' }, { from_id: 'chen', rel: 'member' }, { from_id: ids.treeChen, rel: 'participant' },
-    ]));
+    expect(edges).toEqual(expect.arrayContaining([{ from_id: 'bakr', rel: 'member' }, { from_id: 'chen', rel: 'member' }]));
+    expect(edges.filter((e: { rel: string }) => e.rel === 'participant')).toEqual([]);
     expect((await pulseOf('bakr', ids.event)).circleCommunityId).toBe(ids.circle);
     // Asked again with no newcomer, the circle simply stands (gathered 0); and no client hand
     // writes the event's memory of it.
@@ -522,11 +523,12 @@ describe('the Grove on the independent node — the living path, walked in paral
     const grandchild = (await done(events('bakr', { action: 'duplicate', id: copy.id }))).event as Json;
     expect(grandchild).toMatchObject({ descendsFromId: copy.id, lineageRootId: ids.event, generation: 2 });
 
-    // Ana's tree stands at the copy; Bakr's ask from the copy GATHERS her into the root's circle.
-    await done(link('ana', ids.treeAna, 'participant', copy.id));
+    // Ana goes to the copy; Bakr's ask from the copy GATHERS her into the root's circle.
+    await done(link('ana', 'ana', 'attends', copy.id));
     expect(await done(events('bakr', { action: 'form_circle', id: copy.id }))).toMatchObject({ communityId: ids.circle, members: 1, gathered: true });
     const edges = (await A.owner.query('SELECT from_id, rel FROM links WHERE to_id=$1', [ids.circle])).rows;
-    expect(edges).toEqual(expect.arrayContaining([{ from_id: 'ana', rel: 'member' }, { from_id: ids.treeAna, rel: 'participant' }]));
+    expect(edges).toEqual(expect.arrayContaining([{ from_id: 'ana', rel: 'member' }]));
+    expect(edges.filter((e: { rel: string }) => e.rel === 'participant')).toEqual([]);
     expect((await pulseOf('bakr', copy.id)).circleCommunityId).toBe(ids.circle);
     // One circle for the whole lineage: the community count did not grow.
     expect((await A.owner.query("SELECT count(*)::int AS n FROM communities WHERE doc->>'rootEventId'=$1", [ids.event])).rows[0].n).toBe(1);

@@ -197,8 +197,7 @@ export function createNode(config) {
           const context=await s.circleContext(command.id);
           const mintedAt=Date.now();
           const prepared=prepareEventCircle({uid,input:command,context,id:docId(),lid:lidAt(mintedAt),mintedAt});
-          const edges=[...prepared.members.map(from=>({from,rel:'member'})),...prepared.trees.map(from=>({from,rel:'participant'}))]
-            .map(edge=>({...edge,to:prepared.communityId,lid:lidAt(mintedAt)}));
+          const edges=prepared.members.map(from=>({from,rel:'member',to:prepared.communityId,lid:lidAt(mintedAt)}));
           return s.applyCircle(command.id,prepared,edges);
         }
         if(command.action!=='duplicate') {

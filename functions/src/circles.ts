@@ -1,12 +1,11 @@
 // CIRCLES FROM GATHERINGS (rings 2026-09-27). A tree circle grows from shared care (invites.ts
 // births it; formCommunityFromCircle graduates it). An EVENT CIRCLE grows from shared presence:
-// the trees that stood around a gathering — across its whole LINEAGE — become, by the host's
+// the people who went to a gathering (ring 2026-12-14) — across its whole LINEAGE — become, by the host's
 // hand, a community; the root occurrence remembers the circle, every later occurrence gathers
 // its newcomers into it. And the lineage itself is born here: duplicateEvent copies an
 // occurrence and mints the one edge (descends_from) no client hand may claim.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { rootsABeing } from "./treeKind";
-import { FieldValue, type Transaction, type DocumentSnapshot } from "firebase-admin/firestore";
+import { FieldValue, type Transaction } from "firebase-admin/firestore";
 import { db, isStaffUid, mintLid, keeperLinkRef } from "./core";
 import { createBlock } from "./chain";
 import { publicNameOf } from "./publicName";
@@ -91,27 +90,23 @@ export const formCircleFromEvent = onCall({ cors: true }, async (request) => {
         const root = (rootSnap.data() ?? {}) as Record<string, unknown>;
         const descendants = isEvent ? await t.get(db.collection("pulses").where("lineageRootId", "==", rootId)) : null;
         const occurrenceIds = Array.from(new Set([rootId, ...(descendants ? descendants.docs.map((d) => d.id) : [])]));
-        const linkSnaps = await Promise.all(occurrenceIds.map((id) => t.get(db.collection("links").where("to", "==", id).where("rel", "==", "participant"))));
-        const treeIds = Array.from(new Set(linkSnaps.flatMap((s) => s.docs.map((d) => String((d.data() as Record<string, unknown>).from || ""))).filter(Boolean)));
-        const trees = await Promise.all(treeIds.map((id) => t.get(db.doc(`lifetrees/${id}`))));
-        const standing: DocumentSnapshot[] = trees.filter((s) => s.exists && rootsABeing(s.data()));
+        // THE PEOPLE WHO WENT (ring 2026-12-14): every `attends` link to any occurrence of the lineage.
+        const linkSnaps = await Promise.all(occurrenceIds.map((id) => t.get(db.collection("links").where("to", "==", id).where("rel", "==", "attends"))));
+        const attendees = Array.from(new Set(linkSnaps.flatMap((s) => s.docs.map((d) => String((d.data() as Record<string, unknown>).from || ""))).filter(Boolean)));
 
-        const judgment = judgeEventCircle({ isEvent, isHand, rootCircleCommunityId: root.circleCommunityId, participantTreeCount: standing.length });
+        const judgment = judgeEventCircle({ isEvent, isHand, rootCircleCommunityId: root.circleCommunityId, attendeeCount: attendees.length });
         if (judgment.outcome === "reject") {
             throw new HttpsError(judgment.refusal === "event_circle_not_hand" ? "permission-denied" : judgment.refusal === "event_circle_not_event" ? "not-found" : "failed-precondition", judgment.refusal);
         }
-        const owners = standing.map((s) => (s.data() as Record<string, unknown>).anchorUid as string | undefined);
-        const members = eventCircleMemberUids(uid, owners);
+        const members = eventCircleMemberUids(uid, attendees);
 
         if (judgment.outcome === "gather") {
             // The circle stands at the root: gather the newcomers, remember it on this occurrence.
             const communityId = judgment.communityId;
             const existing = await Promise.all(members.map((m) => t.get(db.doc(`links/${m}__member__${communityId}`))));
-            const standingLinks = await Promise.all(standing.map((s) => t.get(db.doc(`links/${s.id}__participant__${communityId}`))));
             const communitySnap = await t.get(db.doc(`communities/${communityId}`));
             let gathered = 0;
             members.forEach((m, i) => { if (!existing[i].exists) { gathered++; setLink(t, m, "member", communityId); } });
-            standing.forEach((s, i) => { if (!standingLinks[i].exists) setLink(t, s.id, "participant", communityId); });
             if (!ev.circleCommunityId) t.update(eventRef, { circleCommunityId: communityId, updatedAt: FieldValue.serverTimestamp() });
             return { communityId, name: String(communitySnap.data()?.name || ""), members: gathered, gathered: true };
         }
@@ -129,12 +124,11 @@ export const formCircleFromEvent = onCall({ cors: true }, async (request) => {
         const max = Number.isFinite(rawMax) && rawMax >= 1 ? Math.floor(rawMax) : DEFAULT_MAX_NODE_COMMUNITIES;
         if (hostedCount >= max) throw new HttpsError("resource-exhausted", `node_full_seed::{"max":${max}}`);
 
-        // ── writes: the circle at the ROOT, its members, its trees, the memory — one transaction ──
+        // ── writes: the circle at the ROOT, its members, the memory — one transaction ──
         const draft = eventCircleDraft({ eventId: rootId, eventTitle: root.title, eventDomain: root.domain, eventImageUrl: root.imageUrl, formerUid: uid, name });
         const communityRef = db.collection("communities").doc();
         t.set(communityRef, { ...draft, lid: mintLid(), createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
         for (const member of members) setLink(t, member, "member", communityRef.id);
-        for (const s of standing) setLink(t, s.id, "participant", communityRef.id);
         t.update(rootSnap.ref, { circleCommunityId: communityRef.id, updatedAt: FieldValue.serverTimestamp() });
         if (rootSnap.id !== eventSnap.id) t.update(eventRef, { circleCommunityId: communityRef.id, updatedAt: FieldValue.serverTimestamp() });
         return { communityId: communityRef.id, name: draft.name, members: members.length, gathered: false };

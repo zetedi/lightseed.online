@@ -33,8 +33,8 @@ const resolveBeing = async (kind: BeingKind, id: string): Promise<LoadedBeing | 
   try {
     const first = await read(kind);
     if (first) return first;
-    // participant's target may be an EVENT pulse rather than a vision.
-    if (kind === 'vision') return await read('pulse');
+    // participant's target may be a COMMUNITY that invited the tree, rather than a vision.
+    if (kind === 'vision') return await read('community');
     // a keeper's target may be a community rather than a tree.
     if (kind === 'tree') return await read('community');
     return null;

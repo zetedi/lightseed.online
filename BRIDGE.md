@@ -97,6 +97,19 @@ What a being LOOKS like: `src/components/sections/BeingProfile.tsx` + `src/compo
   lineage says is `src/domain/eventLineage.ts` (root, generation, refinement, reach;
   `tests/eventLineage.test.ts`). The Duplicate pill on `EventProfile` and the copy icon in
   `EventsSection` open the copy's edit form at once; the About section shows the lineage strip.
+- **A person goes to a gathering** (ring 2026-12-14): `src/domain/attendance.ts` — who goes
+  (`attendeesOf`), the room (`roomIsFull`, the face's law), the gathering's end
+  (`gatheringEnded`), a person's gatherings on view (`attendedOnView`);
+  `tests/attendance.test.ts`. The relation `attends` (person→event) in `domain/link`,
+  `domain/subgraph`, `domain/seedGraph`, `domain/seedLink.mjs`. Faces:
+  `components/event/EventAttendance.tsx` (`AttendButton` on the gathering's front,
+  `EventAttendees` on its participants page), `event/EventCard` (people counted),
+  `profile/AttendedEvents.tsx` (with History); hands `hooks/useEventAttendance.ts`,
+  `hooks/useEventSignup.ts`; `getAttendedEvents` in both `services/*/pulses.ts`. The circle:
+  `domain/eventCircle` (`attendeeCount`), `functions/src/circles.ts`. Origin:
+  `firestore.rules` (`attendableEvent`, the participant refusal); the move
+  `scripts/attend-as-persons.mjs`. Node: `seed/schema/084_attendance.sql`,
+  `seed/api/events.mjs`, `seed/api/node.mjs`.
 - **A bed with the signup** (ring 2026-12-13): `src/domain/eventStay.ts` — the switch
   (`offersBeds`, the event's `eventBeds`), the nights of a gathering (`eventStayWindow`,
   `pickEventNight`, `eventStayProblem`), whose beds are offered (`gatheringHouses`: the houses
@@ -104,7 +117,7 @@ What a being LOOKS like: `src/components/sections/BeingProfile.tsx` + `src/compo
   `bedsUnread`), the two writes in order (`signUpWith`, `signupWord`), what the stay remembers
   (`stayEventMark`), the calendar of the event's days alone (`eventDayGrid`);
   `tests/eventStay.test.ts`. The switch sits in `EventModal` and `EventsSection`; the modal is
-  `components/event/EventSignup.tsx`, opened from `lifetree/TreeParticipants` (`signupWith`);
+  `components/event/EventSignup.tsx`, opened from `event/EventAttendance` (`AttendButton`);
   hands `hooks/useEventSignup.ts` and `hooks/useGatheringBeds.ts`. Origin: `firestore.rules`
   (the event's edit doors, the stay's `eventId`/`eventTitle`). Node:
   `seed/schema/082_event_beds.sql`.

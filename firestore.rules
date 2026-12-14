@@ -312,6 +312,21 @@ service cloud.firestore {
             && (request.resource.data.membersOf.size() < 3
                 || (request.resource.data.membersOf[2] is string && request.resource.data.membersOf[2] != '')));
     }
+    // A GATHERING ONE MAY GO TO (ring 2026-12-14, a person goes to a gathering): an event this
+    // reader may read, judged as canReadPulse judges it for a non-reach pulse — public, the node's,
+    // one's own, a community's to its members, a circle's to its tree circle. Staff go anywhere.
+    function attendableEvent(eventId) {
+      let path = /databases/$(database)/documents/pulses/$(eventId);
+      let ev = get(path).data;
+      return eventId is string && eventId != '' && exists(path)
+        && ev.get('type', '') == 'event'
+        && (ev.get('visibility', 'public') in ['public', 'node']
+            || isStaff()
+            || ev.get('authorId', '') == request.auth.uid
+            || (ev.get('visibility', 'public') == 'community' && isCommunityMember(ev.get('communityId', '')))
+            || (ev.get('visibility', 'public') == 'circle'
+                && (isTreeCircle(ev.get('treeId', '')) || isTreeCircle(ev.get('lifetreeId', '')))));
+    }
     function canReadPulse() {
       // Private reaches are NEVER public: only the author, the addressed recipient, the
       // people in the thread, and staff may read them — regardless of any visibility field.
@@ -1985,9 +2000,10 @@ service cloud.firestore {
     // 'guardian'/'joined' edges; role/member edges are server-only (the acceptTreeInvite Cloud
     // Function via the Admin SDK). Staff may create any edge (the one-time migration). Immutable.
     //
-    // 'participant' is the exception whose `from` is a LIFETREE (a tree enlisted in an event/vision):
-    // only that tree's OWNER may add or remove it. It grants NO privileges — no rule below reads a
-    // 'participant' edge — so it is safe as a self-serve, owner-gated membership marker.
+    // 'participant' is the exception whose `from` is a LIFETREE (a tree standing with a vision, or
+    // answering a community's invitation — never at a gathering since 2026-12-14, where a PERSON
+    // goes, `attends`): only that tree's keeper may add or remove it. It grants NO privileges — no
+    // rule below reads a 'participant' or an 'attends' edge — so both are safe as self-serve markers.
     match /links/{linkId} {
       allow read: if true;
       // AN OFFERING STANDS IN A GARDEN (ring 2026-12-08, the gardens; domain/offeringGardens
@@ -2090,7 +2106,14 @@ service cloud.firestore {
              && request.resource.data.rel != 'offered_in'
              // …and except attests_charter (ring 2026-12-08, the mark): the node's word about its
              // charter is its keepers' alone (nodeAttestsCharter above).
-             && request.resource.data.rel != 'attests_charter')
+             && request.resource.data.rel != 'attests_charter'
+             // …and except attends (ring 2026-12-14): going is the person's own word — staff go
+             // by their own hand like anyone (the clause below), and mend by the delete clause;
+             // and a tree's participant never reaches a pulse, not even by staff's mint (as on the
+             // node, whose participation command refuses it to staff too).
+             && request.resource.data.rel != 'attends'
+             && (request.resource.data.rel != 'participant'
+                 || !exists(/databases/$(database)/documents/pulses/$(request.resource.data.to))))
         || (isSignedIn() && request.resource.data.rel == 'attests_charter'
             && charterAttestationInShape()
             && nodeAttestsCharter(request.resource.data.from, request.resource.data.to))
@@ -2116,9 +2139,21 @@ service cloud.firestore {
             && request.resource.data.rel == 'keeper_request'
             && (exists(/databases/$(database)/documents/communities/$(request.resource.data.to))
                 || exists(/databases/$(database)/documents/lifetrees/$(request.resource.data.to))))
+        // A tree stands with a vision, or answers a community's invitation — never at a
+        // gathering: a person goes there (ring 2026-12-14), so no participant link reaches a pulse.
         || (isSignedIn() && request.resource.data.rel == 'participant'
             && isTreeKeeper(request.resource.data.from)
-            && !isSecretTreeId(request.resource.data.from))
+            && !isSecretTreeId(request.resource.data.from)
+            && !exists(/databases/$(database)/documents/pulses/$(request.resource.data.to)))
+        // A PERSON GOES TO A GATHERING (ring 2026-12-14): one's own `attends` link, only to an
+        // event one may read, in the graph's own shape and at the server's moment (the people
+        // list is ordered by it). Laid down by its own hand (the from == uid delete clause);
+        // staff may lay it down too (the staff delete clause), never lay it for another.
+        || (isSignedIn() && request.resource.data.rel == 'attends'
+            && request.resource.data.from == request.auth.uid
+            && request.resource.data.keys().hasOnly(['lid', 'type', 'rel', 'from', 'to', 'createdAt'])
+            && request.resource.data.createdAt == request.time
+            && attendableEvent(request.resource.data.to))
         // A tree stands in ANOTHER community's forest (ring 2026-08-24) — through the
         // community's own door: OPEN, the tree's owner steps in self-serve; any door, the
         // keeper welcomes the tree. Grants nothing; the forest queries alone read it.

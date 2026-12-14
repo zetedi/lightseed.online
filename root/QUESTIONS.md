@@ -278,6 +278,12 @@ Raised by Zoltán when the vision was freed from its tree (ring 2026-11-17).
   appreciated. Is a vision a place light passes through, or a being that may hold it?
 - Should a birth ground be as permanent as a birth? Today either side may release any ground,
   the Root Vision's included.
+- Who goes to a gathering (`attends`, ring 2026-12-14) is a link, and every link is readable by
+  anyone who knows the ids: the face lists the people only to those who may read the gathering,
+  but a private gathering's guests are not hidden from one who knows its id. Should some
+  relations be read only where their ends may be read — and on which soil first?
+- May the host of a gathering take a person off its list (a mistaken join, one who never came),
+  or is going only ever the person's own word?
 - A tree's keeper can already enlist the tree in a vision (`participant`), unasked. Is that a
   lighter gesture that should remain ("this tree stands with that dream"), or was it always a
   ground waiting for the other side's yes?

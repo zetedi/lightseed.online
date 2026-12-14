@@ -398,17 +398,25 @@ describe('the Grove — the living path, walked in parallel', () => {
     ids.event = eRef.id;
   });
 
-  it(step('eventCircle', "a circle forms from the trees that stood at the gathering — by the host's hand, once (ring 2026-09-27)"), async () => {
+  it(step('eventCircle', "a circle forms from the people who went to the gathering — by the host's hand, once (rings 2026-09-27, 2026-12-14)"), async () => {
     const form = (p: Persona, name = '', eventId = ids.event) =>
       httpsCallable<{ eventId: string; name: string }, { communityId: string; name: string; members: number }>(p.fns, 'formCircleFromEvent')({ eventId, name });
     // No circle from what is no event, and none from an empty gathering — even by the host.
     await expect(form(bakr, '', 'no-such-event')).rejects.toThrow(/event_circle_not_event/);
     await expect(form(bakr)).rejects.toThrow(/event_circle_no_participants/);
-    // Chen's tree stands at Bakr's event (the participant link, the client's own hand).
-    await setDoc(doc(chen.db, 'links', linkId(ids.treeChen, 'participant', ids.event)), {
+    // A tree no longer stands at a gathering (ring 2026-12-14): Chen's tree is refused there.
+    await expect(setDoc(doc(chen.db, 'links', linkId(ids.treeChen, 'participant', ids.event)), {
       lid: uuidv7(), type: 'link', rel: 'participant', from: ids.treeChen, to: ids.event, createdAt: serverTimestamp(),
+    })).rejects.toThrow();
+    // Chen goes to Bakr's event (the attends link, Chen's own hand) — and only Chen's hand lays
+    // it: not even the host's (Ana, the node's staff hand, may mend any link, so she is not asked).
+    await expect(setDoc(doc(bakr.db, 'links', linkId(chen.uid, 'attends', ids.event)), {
+      lid: uuidv7(), type: 'link', rel: 'attends', from: chen.uid, to: ids.event, createdAt: serverTimestamp(),
+    })).rejects.toThrow();
+    await setDoc(doc(chen.db, 'links', linkId(chen.uid, 'attends', ids.event)), {
+      lid: uuidv7(), type: 'link', rel: 'attends', from: chen.uid, to: ids.event, createdAt: serverTimestamp(),
     });
-    // Chen stood there but does not host: refused. Bakr hosts: the circle forms.
+    // Chen went but does not host: refused. Bakr hosts: the circle forms.
     await expect(form(chen)).rejects.toThrow(/event_circle_not_hand/);
     const formed = (await form(bakr, 'The Grove Keepers')).data;
     expect(formed.name).toBe('The Grove Keepers');
@@ -419,10 +427,10 @@ describe('the Grove — the living path, walked in parallel', () => {
     expect(circle.anchorUid).toBe(bakr.uid);
     expect(circle.domain).toBe('');
     expect(circle.bornOn).toBe(DOMAIN);
-    // Members and trees are links, server-minted; the event remembers its circle.
+    // Members are links, server-minted; no tree stands in the circle; the event remembers it.
     expect((await getDoc(doc(bakr.db, 'links', linkId(bakr.uid, 'member', formed.communityId)))).exists()).toBe(true);
     expect((await getDoc(doc(chen.db, 'links', linkId(chen.uid, 'member', formed.communityId)))).exists()).toBe(true);
-    expect((await getDoc(doc(chen.db, 'links', linkId(ids.treeChen, 'participant', formed.communityId)))).exists()).toBe(true);
+    expect((await getDoc(doc(chen.db, 'links', linkId(ids.treeChen, 'participant', formed.communityId)))).exists()).toBe(false);
     expect(((await getDoc(doc(bakr.db, 'pulses', ids.event))).data() as Record<string, unknown>).circleCommunityId).toBe(formed.communityId);
     // Asked again with no newcomer, the circle simply stands (gathered 0); and no client hand
     // writes the event's memory of it.
@@ -453,14 +461,14 @@ describe('the Grove — the living path, walked in parallel', () => {
     const grandchild = (await httpsCallable<{ eventId: string }, Record<string, unknown>>(bakr.fns, 'duplicateEvent')({ eventId: String(copy.id) })).data;
     expect(grandchild).toMatchObject({ descendsFromId: copy.id, lineageRootId: ids.event, generation: 2 });
 
-    // Ana's tree stands at the copy; Bakr's ask from the copy GATHERS her into the root's circle.
-    await setDoc(doc(ana.db, 'links', linkId(ids.treeAna, 'participant', String(copy.id))), {
-      lid: uuidv7(), type: 'link', rel: 'participant', from: ids.treeAna, to: String(copy.id), createdAt: serverTimestamp(),
+    // Ana goes to the copy; Bakr's ask from the copy GATHERS her into the root's circle.
+    await setDoc(doc(ana.db, 'links', linkId(ana.uid, 'attends', String(copy.id))), {
+      lid: uuidv7(), type: 'link', rel: 'attends', from: ana.uid, to: String(copy.id), createdAt: serverTimestamp(),
     });
     const gathered = (await httpsCallable<{ eventId: string; name: string }, { communityId: string; members: number; gathered: boolean }>(bakr.fns, 'formCircleFromEvent')({ eventId: String(copy.id), name: '' })).data;
     expect(gathered).toMatchObject({ communityId: ids.circle, members: 1, gathered: true });
     expect((await getDoc(doc(ana.db, 'links', linkId(ana.uid, 'member', ids.circle)))).exists()).toBe(true);
-    expect((await getDoc(doc(ana.db, 'links', linkId(ids.treeAna, 'participant', ids.circle)))).exists()).toBe(true);
+    expect((await getDoc(doc(ana.db, 'links', linkId(ids.treeAna, 'participant', ids.circle)))).exists()).toBe(false);
     expect(((await getDoc(doc(bakr.db, 'pulses', String(copy.id)))).data() as Record<string, unknown>).circleCommunityId).toBe(ids.circle);
     // One circle for the whole lineage: the community count did not grow.
     expect((await adminDbA().collection('communities').where('rootEventId', '==', ids.event).get()).size).toBe(1);

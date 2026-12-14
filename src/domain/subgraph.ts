@@ -121,7 +121,8 @@ export function pathTo(walk: SubgraphWalk, beingId: string): { beingId: string; 
 
 // WHAT A RELATION JOINS (the walk's map of the LIN): the kind of being at each end of a rel.
 // `keeper` names the tree first (a miss falls to the community), `participant` the vision first
-// (a miss falls to the event's pulse) — the backends resolve the miss, the map is one.
+// (a miss falls to the community that invited the tree) — the backends resolve the miss, the map
+// is one. A gathering is gone to by a person (`attends`), never by a tree.
 export type WalkKind = 'person' | 'tree' | 'community' | 'vision' | 'lightHouse' | 'pulse';
 export const REL_ENDPOINTS: Readonly<Record<string, { from: WalkKind; to: WalkKind }>> = {
   guardian: { from: 'person', to: 'tree' },
@@ -130,6 +131,7 @@ export const REL_ENDPOINTS: Readonly<Record<string, { from: WalkKind; to: WalkKi
   observer: { from: 'person', to: 'tree' },
   member: { from: 'person', to: 'community' },
   joined: { from: 'person', to: 'vision' },
+  attends: { from: 'person', to: 'pulse' },     // a person goes to a gathering (ring 2026-12-14)
   participant: { from: 'tree', to: 'vision' },
   grounded_in: { from: 'vision', to: 'tree' },   // a consented ground (domain/grounding)
   dissolved_into: { from: 'tree', to: 'tree' },  // a sealed dissolution (domain/dissolution)

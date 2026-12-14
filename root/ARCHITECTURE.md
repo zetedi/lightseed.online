@@ -283,6 +283,8 @@ import transaction/workflow, not guarantees provided by a merge report.
   participant tree lists. Secret trees cannot enlist; lists exclude beds and secret
   trees. The opaque target reference grants no access or admission and does not
   implement event-capacity reservation; complete event/vision services remain pending.
+  Since migration 084 the command refuses a gathering: a tree stands with a vision or a
+  community, and a person goes to a gathering (`attends`, ring 2026-12-14).
 - Migration 027 exposes visions with author-based privacy and precise newest-first
   pagination. Joining or keeping the root tree does not grant private-vision access.
   Legacy direct reads remain compatible while broad discovery stays restricted.
@@ -493,11 +495,12 @@ staff edits preserve identity, lineage, original seal and proof. An unplaced eve
 be adopted once by the keeper of its own domain community, never moved elsewhere.
 Shared span/link laws validate content; omitted edit pictures preserve imported references.
 Chain-bearing records refuse standalone edits. Migration 048 enables event-circle
-formation and gathering through the same API: current host authority, eligible captured
-participants and lineage bindings are locked and rechecked. The shared node-capacity
-lock prevents competing foundations exceeding the cap. Community, member/participant
+formation and gathering through the same API: current host authority, the captured
+people who went (their `attends` links, since migration 084) and lineage bindings are locked
+and rechecked. The shared node-capacity
+lock prevents competing foundations exceeding the cap. Community, member
 links and lineage memory commit together; repeated asks reuse the circle. New circles
-have an invite door. Membership is the former's gift, not participant consent; members
+have an invite door. Membership is the former's gift, not the consent of those who went; members
 may leave and an explicit later gather may add them again. PostgreSQL tests cover
 concurrency, capacity, authority loss and rollback. Browser controls, event deletion
 policy and original-app integration remain unfinished.
@@ -854,7 +857,8 @@ the node's plan (world-readable, staff-written). None of the four crosses to ano
 (`domain/bundle`: excluded) — they rest on this node's payment account. Money here is euros on
 the rail; it is not light, and no light record refers to it.
 `links`: the LIN: `from__rel__to`; rels: guardian, keeper, steward, observer,
-member, joined, participant, join_request, **rooted** (Light House→tree),
+member, joined, participant (tree→vision or community), **attends** (person→event, ring
+2026-12-14), join_request, **rooted** (Light House→tree),
 **shelters** (Light House→community), **invited_by** (newcomer→community; append-only
 provenance, grants nothing; see domain/communityDoor), and the first **Interbeing Matrix**
 attestations (`collaborates_with`, `recognises`, `shares_resources_with`; community→community),
@@ -951,11 +955,11 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   records (events, offerings, decisions, person-reaches). Trees and visions are born at
   their root (head == genesis, height 0). The chain-seal stamp (`community.chainLocked`) no
   longer changes what is written: every server-born block is canonical.
-- **The event circle** (ring 2026-09-27): `functions/formCircleFromEvent` births a community
-  from an event's participating trees — the tree circle's shape (`formation: 'event'`,
-  `rootEventId`, no address, `visibility: 'invited'`), member links for the former and every
-  tree's owner, participant links for the trees, `circleCommunityId` stamped on the event (no
-  client key set names it). Law in `domain/eventCircle`, mirrored, `tests/eventCircle.test.ts`.
+- **The event circle** (ring 2026-09-27; its people since 2026-12-14): `functions/formCircleFromEvent`
+  births a community from the people who went to an event (their `attends` links, across the
+  lineage) — the tree circle's shape (`formation: 'event'`, `rootEventId`, no address,
+  `visibility: 'invited'`), member links for the former and every person who went, no tree in
+  it, `circleCommunityId` stamped on the event (no client key set names it). Law in `domain/eventCircle`, mirrored, `tests/eventCircle.test.ts`.
   `functions/duplicateEvent` births a new occurrence in the duplicator's name, mints its
   `descends_from` edge and the lineage cache (`descendsFromId`, `lineageRootId`, `generation`),
   and the face opens its edit. A copy is born WITHOUT A DATE (2026-12-08): it carries the
@@ -1122,8 +1126,9 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   `sections/EventsSection`) and turned only by a hand that may edit the event (the origin's
   edit doors (f) and (f2) name the key; on the node `seed.rule_pulses_051` and the events
   command, migration 082). The law is `domain/eventStay`. Where the switch reads on
-  (`offersBeds`: the boolean `true` on an event) and a night is still ahead, enlisting a tree
-  on the participants page opens `event/EventSignup`: the tree, and a switch to add a bed. The
+  (`offersBeds`: the boolean `true` on an event) and a night is still ahead, going (on the
+  gathering's front or its participants page) opens `event/EventSignup`: the person who goes,
+  and a switch to add a bed. The
   nights are chosen on a calendar that holds the gathering's days and no other
   (`eventStayWindow`, `eventDayGrid`, `pickEventNight`: arrive on a day of the gathering, leave
   on a later one, at the latest the last; one day has the one night after it). WHOSE BEDS
@@ -1133,19 +1138,45 @@ side effect: neither the being nor pulse path mints a token, ray, balance or rew
   author keeps. Their housed beds are listed as far as the reader may see them, each only when
   its whole unit (`domain/bedUnit`) was read and is free for every chosen night
   (`bedsFreeForNights`; `hooks/useGatheringBeds`, over readings both soils already had, a
-  failed reading told apart from an empty one). Joining stays the `participant` link; the bed
+  failed reading told apart from an empty one). Going is the person's `attends` link (ring
+  2026-12-14); the bed
   is an ordinary stay the bed's keeper answers, carrying `eventId` and — for a public gathering
   alone — `eventTitle` (`stayEventMark`; both soils hold them as short strings, frozen after
   birth), and the keeper's list names the gathering (`beds/BedCalendar`). Two writes in the
   law's order, the range judged first (`signUpWith`, lent its hands by
-  `hooks/useEventSignup`); a failed ask leaves the tree enlisted and the face says so
-  (`signupWord`). A tree already standing there may ask for a bed, and the reader's own asks
+  `hooks/useEventSignup`); a failed ask leaves the person going and the face says so
+  (`signupWord`). One who already goes may ask for a bed, and the reader's own asks
   for the gathering are listed with a way to withdraw (`EventBedAsks`). Not guaranteed: no
   soil judges the stay's nights against the gathering — its name on a stay is the guest's word
   and grants nothing; which beds are listed is the face's law, not a permission; leaving the
   gathering does not withdraw the stay; an unanswered request reads free; the host does not
   choose among the beds and is not told of the asks; no soft hold is placed from the modal;
   the document doors hold the switch's key, not its value.
+- **A person goes to a gathering** (ring 2026-12-14): a tree does not travel to a retreat, a
+  being does. Going is one link, `attends`, from the person's uid to the event, laid and laid
+  down by that person (`domain/attendance`, `tests/attendance.test.ts`). THE ORIGIN: the link
+  create clause admits it only from the caller's own uid to an event the caller may read
+  (`attendableEvent` — public, node, own, a community's to its members, a circle's to its tree
+  circle, staff anywhere), in the graph's own shape at the server's moment; the generic
+  own-link delete lays it down, and the staff delete; staff's link mint never lays it, nor a
+  tree's `participant` to a pulse; the `participant` clause refuses a `to` that is a pulse.
+  THE NODE: migration 084 mends the link command (`attends`, subject = actor, or staff to unlink;
+  `seed.can_read_pulse` on link), the participation command (no pulse target, staff included)
+  and the event circle (`event_circle_context` captures the attendees, `apply_event_circle`
+  mints member links only); it moves the participation that stood to the trees' anchors, each
+  person once per gathering, the earliest moment kept — the anchor credited, since no link
+  recorded which keeper laid it. The origin's twin
+  of that move is `scripts/attend-as-persons.mjs` (dry run unless `--write`). THE FACES: the
+  Join button on the gathering's front and the people on its participants page
+  (`event/EventAttendance`, read once per page by `hooks/useEventAttendance`, public names via
+  `getPersonName`), the card counting people (`event/EventCard`), the profile's Events tab
+  listing the gatherings the person goes to with a History button for the ones that ended
+  (`profile/AttendedEvents`, `getAttendedEvents` on both soils, `attendedOnView` — the same
+  "past" as the forest's). A gathering whose last day has ended offers "I was there". Not
+  guaranteed: the room (`eventMaxParticipants`) is the face's law (`roomIsFull`), no soil
+  counts places; who goes is readable by anyone who knows the gathering's id, as every link
+  is; the host removes no one (staff do); leaving does not withdraw a bed asked with the
+  signup. `TreeParticipants` keeps the vision path only.
 - **A membership is paid on its own rail** (ring 2026-12-13): a being a community has admitted
   may take one of three yearly levels, paid through the payment rail (Stripe) of the legal body
   the node's charter names (`node.json` `money.receiver`; `domain/charter` `isCharterMoney`).

@@ -249,7 +249,8 @@ volumes:
   const retoldEvent=(await post('/v1/events/command',{action:'edit',id:createdEvent.id,title:'Retold gathering',body:'Private words',visibility:'private'})).event;
   assert.equal(retoldEvent.hash,createdEvent.hash);assert.equal((await get('/v1/pulses?id='+createdEvent.id)).status,404);
 
-  await sql(`INSERT INTO links(from_id,rel,to_id,lid) VALUES ('mint-tree','participant','${createdEvent.id}','event-participant-docker');`);
+  // A person goes to the gathering (ring 2026-12-14): Alice's own attends link, through the door.
+  assert.equal((await post('/v1/links/command',{action:'link',from:'alice',rel:'attends',to:createdEvent.id})).linked,true);
   const eventCircle=await post('/v1/events/command',{action:'form_circle',id:createdEvent.id,name:'Docker circle'});
   assert.equal(eventCircle.gathered,false);assert.equal(eventCircle.members,1);
   const gatheredCircle=await post('/v1/events/command',{action:'form_circle',id:createdEvent.id});
@@ -388,7 +389,8 @@ volumes:
   // What every landed soil must carry — asked of the inline check's database and of the keeping's alike.
   const soilCarries = async db => {
     const ask = query => compose(['exec', '-T', 'db', 'psql', '-X', '-qAt', '-U', 'lightseed', '-d', db, '-c', query]);
-    assert.equal((await ask('SELECT (SELECT count(*) FROM links), (SELECT count(*) FROM secret_links), (SELECT count(*) FROM communities);')).trim(), '6|1|3');
+    // Five links: the gathering's circle took in Alice, who went, and no tree (ring 2026-12-14).
+    assert.equal((await ask('SELECT (SELECT count(*) FROM links), (SELECT count(*) FROM secret_links), (SELECT count(*) FROM communities);')).trim(), '5|1|3');
     assert.equal((await ask("SELECT doc->>'lid' FROM persons WHERE id='alice';")).trim(), savedProfile.lid);
     assert.equal((await ask(`SELECT count(*) FROM lifetrees WHERE id='${planted.id}' AND doc->>'name'='Willow';`)).trim(), '1');
     assert.equal((await ask(`SELECT hash=encode(digest(convert_to(preimage,'UTF8'),'sha256'),'hex') FROM seed.offering_birth_proofs WHERE offering_id='${createdOffering.id}';`)).trim(), 't');

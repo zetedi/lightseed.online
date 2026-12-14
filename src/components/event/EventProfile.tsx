@@ -21,8 +21,9 @@ import { ProfileLayout } from '../ui/ProfileLayout';
 import { SectionTitle } from '../ui/SectionTitle';
 import { SectionMenu, SectionItem } from '../ui/SectionMenu';
 import { PulseInsightPanel } from '../pulse/PulseInsightPanel';
-import { TreeParticipants } from '../lifetree/TreeParticipants';
 import { EventBedAsks } from './EventSignup';
+import { AttendButton, EventAttendees } from './EventAttendance';
+import { useEventAttendance } from '../../hooks/useEventAttendance';
 import { offersBeds, eventStayWindow, hasNightsAhead } from '../../domain/eventStay';
 import { todayStr } from '../../domain/calendar';
 import { useLanguage } from '../../contexts/LanguageContext';
@@ -37,7 +38,7 @@ import { HeroBack, DETAIL_PAGE } from '../ui/DetailPage';
 // The event view, rendered through the shared profile scaffold (ProfileHero + ProfileLayout) so an
 // event reads like the community / lifetree / lightseed profiles rather than a generic pulse. Events
 // are pulses of type 'event'; this is the read view — editing still goes through EventModal (onEdit).
-// The "Participants" section is where participating trees will land (a later step adds the data).
+// The "Participants" section lists the people who go (ring 2026-12-14, a person goes to a gathering).
 interface EventProfileProps {
     pulse: Pulse;
     activeTree?: Lifetree | null;
@@ -53,7 +54,6 @@ interface EventProfileProps {
     // Where the offering this event is held for opens (its own face).
     onOpenOffering?: (offering: Pulse) => void;
     currentUserId?: string;
-    myTrees?: Lifetree[];
     // The community's colours: the event header links to the theme; the body stays neutral.
     theme?: { primary?: string };
     // The host's scoping — a strict-scoped host shows one place by definition, so the
@@ -63,7 +63,7 @@ interface EventProfileProps {
 
 type EventSection = 'about' | 'participants' | 'reflect';
 
-export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDuplicate, onOpenCommunity, onOpenEvent, onOpenOffering, currentUserId, myTrees, theme, hostStrictScope }: EventProfileProps) => {
+export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDuplicate, onOpenCommunity, onOpenEvent, onOpenOffering, currentUserId, theme, hostStrictScope }: EventProfileProps) => {
     const { t } = useLanguage();
     const { isAdmin, isSuperAdmin } = useSession();
     // Deletion mirrors the rules: the author may, and staff may. The amber dot marks the
@@ -89,7 +89,6 @@ export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDu
     // one hand that forms (functions/formCircleFromEvent), this panel carries the ask and the
     // name. The event remembers its circle, so the panel becomes a door once formed.
     const [circleName, setCircleName] = useState('');
-    const [participantCount, setParticipantCount] = useState<number | null>(null);
     const [forming, setForming] = useState(false);
     // This occurrence's own memory of the circle, and the LINEAGE it stands in (domain/eventLineage):
     // the circle belongs to the root; a later occurrence gathers its newcomers into it.
@@ -115,9 +114,12 @@ export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDu
         return () => { alive = false; };
     }, [pulse.id]);
     const [duplicating, setDuplicating] = useState(false);
+    // WHO GOES (domain/attendance, ring 2026-12-14): read once for the page — the front's button,
+    // the participants list, and the circle's gate share it.
+    const attendance = useEventAttendance(pulse.id, currentUserId);
     const circleRefusal = formEventCircleRefusal({
         isEvent: pulse.type === 'event', isHand: !!canEdit, rootCircleCommunityId: rootCircleId,
-        participantTreeCount: participantCount ?? 0,
+        attendeeCount: attendance.attendees.length,
     });
     const handleFormCircle = async () => {
         if (forming) return;
@@ -248,6 +250,8 @@ export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDu
                         <SectionTitle title={t('event_details')} sub={t('event_details_sub')} />
                         {/* A flyer is seen whole (ring 2026-10-18): the frame follows the picture. */}
                         <PictureGallery images={images} alt={pulse.title} className="mb-6" fit="contain" eager />
+                        {/* Going is on the gathering's own face (ring 2026-12-14), not only behind a tab. */}
+                        {currentUserId && <div className="mb-6"><AttendButton event={pulse} attendance={attendance} /></div>}
                         {(whenText || pulse.eventLocation || pulse.eventMaxParticipants || bedsAhead || showPlace) && (
                             <div className="mb-6 grid gap-2 rounded-2xl border border-slate-100 bg-slate-50 p-4 text-sm text-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:border-slate-800">
                                 {whenText && <div><span className="font-bold">{t('when')}:</span> {whenText}{spanDays && spanDays > 1 ? ` · ${say('event_span_days', { n: spanDays })}` : ''}</div>}
@@ -302,8 +306,7 @@ export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDu
                 {section === 'participants' && (
                     <div>
                         <SectionTitle title={t('participants')} sub={t('event_participants_sub')} />
-                        <TreeParticipants entityId={pulse.id} currentUserId={currentUserId} myTrees={myTrees} maxParticipants={pulse.eventMaxParticipants ?? undefined} onCount={setParticipantCount}
-                            signupWith={bedsWithSignup ? pulse : undefined} />
+                        <EventAttendees event={pulse} attendance={attendance} />
                         {/* The reader's own bed asks for this gathering (domain/eventStay) — read only
                             where the gathering offers beds; every stay of theirs is on their profile. */}
                         {currentUserId && bedsWithSignup && <EventBedAsks event={pulse} currentUserId={currentUserId} />}
@@ -321,7 +324,7 @@ export const EventProfile = ({ pulse, activeTree, onClose, canEdit, onEdit, onDu
                                     </button>
                                 </div>
                             </div>
-                        ) : canEdit && participantCount !== null && (
+                        ) : canEdit && attendance.loaded && (
                             <div className="mt-6 rounded-2xl border border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-900/50">
                                 <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{t('event_circle_title')}</p>
                                 <p className="mt-1 text-xs text-slate-500">{t('event_circle_desc')}</p>

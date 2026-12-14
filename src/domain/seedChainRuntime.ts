@@ -15,7 +15,6 @@ export {judgeAlignmentAcceptance,alignmentTwinContent} from './alignment';
 export {eventDuplicationPayload} from './eventDuplication';
 export {eventDraftContent} from './eventDraft';
 export {judgeEventCircle,eventCircleDraft,eventCircleMemberUids} from './eventCircle';
-export {rootsABeing} from './secretTree';
 // THE ORGANS (ring 2026-11-02): the light mint, the spend, the unmint, the decision seal and the
 // domain proofs, as the API's own law — the same source the browser and the functions mirror.
 export {judgeWitness,kindleDayKeyFromMs,releaseRay,NODE_GLOW_HOME,prismSplit,DEFAULT_GLOW_SHARE_DENOMINATOR,RAY_UNITS} from './light';
